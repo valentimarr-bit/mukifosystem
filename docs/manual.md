@@ -46,6 +46,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 | Política de privacidade | `/privacidade.html` | público (link pedido pelo Google) |
 | Termos de uso | `/termos.html` | público |
 | Confirmar e-mail (o link que chega no e-mail) | `/confirmar-email.html` | público: quem toca no link |
+| Volta do app InfinitePay (cobrança no celular) | `/tap.html` | público: abre sozinha depois que o app InfinitePay cobra; não precisa de login |
 | Gestão | `/gestao.html` | gerência e dono |
 | Venda (balcão) | `/venda.html` | balcão |
 | Produção | `/producao.html` | cozinha e bar |
@@ -142,6 +143,7 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 - Dinheiro: o sistema calcula o **troco**.
 - O pedido pago desce para a **Produção** e dá baixa no estoque pela ficha técnica.
 - A **trava de estoque** impede vender o que não tem (pode ser desligada).
+- **Cobrar no celular** (aproximação do cartão): o celular de quem está logado vira a maquininha, pelo app InfinitePay. Toque em **📱 Cobrar no celular (aproximação)** no cobrar, escolha **Débito** ou **Crédito** e aproxime o cartão do celular. Quando o pagamento volta, a venda fecha sozinha; se o app não abrir, aparece o aviso para instalar. Se a cobrança ficar pendente, use **📱 Abrir no celular de novo**. Só aparece com a maquininha no celular ligada (ver abaixo).
 
 ## 5. Produção {modulo=producao}
 - **Cancelar pedido:** botão "✖ Cancelar pedido" no fim de cada cartão (para quem tem a permissão **Cancelar pedidos**; vem ligada para gerentes). O motivo é obrigatório. Se o pedido já foi pago, escolha como o dinheiro volta: no **saldo do cliente** (só quem tem conta; pago com saldo volta sozinho), **devolvido no balcão** ou **sem devolução**. Marque se os itens voltam para o estoque (vem marcado quando ainda não começou o preparo). Os pontos do cliente daquele pedido saem. O cliente vê "Pedido cancelado pelo bar".
@@ -249,6 +251,14 @@ Todo cliente começa com 100 pontos. Perde: chamado que não aparece (−15), de
 - A tela traz a **tabela comparativa** de taxas (inclui Getnet, Asaas, AbacatePay, InfinitePay) e um **simulador** com o seu movimento.
 - O aviso de pagamento do gateway nunca é aceito sem conferência: o sistema consulta o gateway e só aprova se estiver pago e com o mesmo valor.
 - Pix pago depois que o pedido venceu não é aprovado sozinho: devolva o valor ao cliente.
+
+### Maquininha no celular (InfinitePay) {modulo=financeiro}
+Quem não quer cadastrar cartão usa o próprio celular como maquininha, pelo app InfinitePay (botão 📱 Cobrar no celular na venda).
+- **Ligar**: marque **Ligada**, digite o **InfiniteTag** da conta (sem o $) e o **CNPJ** da conta do InfinitePay (só números) e toque em **Salvar**. Não são senhas, e o sistema nunca guarda dados do cartão.
+- **Celular**: cada celular precisa do app InfinitePay instalado e logado na conta do bar (o dono pode criar acesso para funcionários no app). Funciona em Android com NFC e iPhone XS ou mais novo.
+- **Conferência InfiniteTap** (na mesma tela, só o Dono): as cobranças pagas no celular do dia, com hora, comanda, valor, NSU, autorização e quem cobrou. Confira com o extrato do app InfinitePay (mesmo NSU e mesmo valor).
+- Se o app devolver um valor diferente do cobrado, a venda **não** fecha: a linha aparece como **confira no app** e a equipe decide.
+- O retorno vem do celular, por isso ele só é aceito com o link de uso único criado na venda (vale 15 minutos). Pagamento repetido com o mesmo NSU não é registrado duas vezes.
 
 ### Monitor de Pix (`/pix.html`)
 Para Pix que cai **direto na chave**, sem gateway.

@@ -2,6 +2,19 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-30 — cobrar no celular (InfiniteTap)
+**Feito**
+- `migrations/0044_infinitetap.sql`: `cobranca.via_celular`; tabelas `tap_token` (só o hash, 15 min, uso único) e `tap_pagamento` (NSU único, aut, valor informado, situação `confirmado`/`revisar`, operador, dados sem o token).
+- `src/infinitetap.js`: config (`infinitetap_ativo/handle/doc`), deeplink em centavos, `iniciarTap`, `retornoTap` (valida token, order_id, NSU, valor; idempotente), conferência (`GET /api/pagamentos/infinitetap/conferencia`, só Dono).
+- `src/venda.js`: cobrar com `celular: true` (só débito/crédito, sem maquininha); `POST /api/venda/cobrancas/:id/tap/iniciar`; `POST /api/venda/tap/retorno` público (fora do módulo e do login; `ROTAS_SEM_EMAIL`). Maquininhas devolvem `celular`.
+- Telas: botão 📱 Cobrar no celular em `public/venda.html` (com "Abrir no celular de novo" nas pendentes); `public/tap.html` (retorno); configuração e conferência em `public/pagamentos.html`.
+- Auditoria: rótulos novos; o campo `k` (token) vai mascarado.
+- Testes: `test/infinitetap.test.js` (13). Migração 0044 em todas as listas de teste.
+**Em aberto**
+- Não testado no celular real: o formato exato do retorno do InfinitePay (nomes de parâmetros `nsu`, `aut`, `amount`, erro) e a unidade do `amount` (o código lê dígitos puros como centavos e, em dúvida, manda para conferência). Testar com uma cobrança de R$ 1,00.
+- Links de loja na tela de venda são de busca genérica (Play) e do site; confirmar as lojas oficiais.
+- `InfiniteTag`: a validação aceita letras, números e `_` (2 a 40). Confirmar o formato real.
+
 ## 2026-11-30 — confirmação de e-mail (branch `email-confirmacao`)
 **Feito**
 - `migrations/0043_email_confirmacao.sql`: `email_confirmado_em` em `cliente` e `usuario`; tabela `email_confirmacao` (só o hash do token, validade 48 h, uso único).

@@ -27,7 +27,7 @@ const MSG_FRACA = 'Escolha uma senha mais difícil (não use 123456).';
 // Com a senha pendente, só estas rotas funcionam.
 const ROTAS_COM_SENHA_PENDENTE = ['/api/auth/eu', '/api/auth/trocar-senha', '/api/auth/sair'];
 // Sem e-mail cadastrado a API recusa tudo, menos estas rotas (para a pessoa cadastrar o e-mail e sair).
-export const ROTAS_SEM_EMAIL = ['/api/auth/eu', '/api/auth/meu-email', '/api/auth/sair', '/api/auth/trocar-senha', '/api/auth/cookie'];
+export const ROTAS_SEM_EMAIL = ['/api/auth/eu', '/api/auth/meu-email', '/api/auth/sair', '/api/auth/trocar-senha', '/api/auth/cookie', '/api/venda/tap/retorno'];
 // Login de demonstração: um botão que entra sem senha, só para ver as telas, e só de leitura.
 // Vem desligado; para ligar, crie LOGIN_DEMO = sim na Cloudflare.
 export const NOME_DEMO = 'Demonstração';

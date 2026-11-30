@@ -61,6 +61,8 @@ button,.setor,.prod{touch-action:manipulation;-webkit-tap-highlight-color:transp
 
 <dialog id="dCobrar"><h3 style="margin:0">Cobrar <span id="dValor"></span></h3>
   <div class="formas" id="formas"><button data-f="pix">Pix</button><button data-f="debito">Débito</button><button data-f="credito">Crédito</button><button data-f="dinheiro">Dinheiro</button></div>
+  <div id="celBox" hidden><button class="grande" id="bCel" style="width:100%">📱 Cobrar no celular (aproximação)</button>
+    <div id="celEscolha" class="formas" hidden><button data-cel="debito">Débito</button><button data-cel="credito">Crédito</button></div></div>
   <div id="boxMaq"><label class="mut">Maquininha</label><select class="f" id="maq"></select></div>
   <label class="mut">Valor desta cobrança (para dividir a conta, diminua)</label><input id="valor" inputmode="decimal">
   <div id="boxDin" hidden>
@@ -70,12 +72,16 @@ button,.setor,.prod{touch-action:manipulation;-webkit-tap-highlight-color:transp
   </div>
   <div class="mut ruim" id="dErro"></div><button class="grande" id="dOk">Cobrar</button><button class="grande sec" id="dFecha">Voltar</button></dialog>
 <div id="msg"></div>
+<div id="semApp" hidden style="margin:12px 14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)"><b>Não abriu o app InfinitePay.</b>
+  <p class="mut" style="margin:6px 0">Instale o app InfinitePay e entre na conta do bar. Depois toque em “Cobrar no celular” de novo.</p>
+  <p style="margin:6px 0"><a href="https://play.google.com/store/search?q=InfinitePay&amp;c=apps" target="_blank" rel="noopener">Google Play</a> · <a href="https://www.infinitepay.io/" target="_blank" rel="noopener">App Store e site da InfinitePay</a></p>
+  <button class="grande sec" onclick="this.parentNode.hidden=true">Fechar</button></div>
 <script src="/entrar.js"></script><script src="/menu.js"></script><script src="/espera.js"></script>
 <script>
 Tema.ligarSeletor(document.getElementById('tema'));
 const $ = (s) => document.querySelector(s), R$ = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-let espera = null, token = Mukifo.token(), cardapio = [], cat = -1, busca = '', comandas = [], atual = null, maqs = [], forma = null;
+let espera = null, token = Mukifo.token(), cardapio = [], cat = -1, busca = '', comandas = [], atual = null, maqs = [], forma = null, celLigado = false;
 const msg = (t, ruim) => { const m = $('#msg'); m.textContent = t; m.style.color = ruim ? 'var(--bad)' : 'var(--txt)'; m.style.display = 'block'; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.display = 'none', 5000); };
 async function api(url, metodo = 'GET', corpo) {
   const r = await fetch(url, { method: metodo, body: corpo ? JSON.stringify(corpo) : undefined, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token } });
@@ -102,8 +108,8 @@ function desenharComanda() {
     `<div class="lin"><span class="n">${esc(i.nome)}<br><span class="mut">${R$(i.preco)}</span></span><button data-p="${i.produto_id}" data-d="-1">−</button><b>${i.quantidade}</b><button data-p="${i.produto_id}" data-d="1">+</button></div>`).join('') : '<p class="mut">Pedido vazio. Toque nos produtos.</p>');
   $('#total').textContent = R$(c?.total ?? 0);
   $('#cobsPend').innerHTML = (c?.cobrancas ?? []).filter((x) => x.status === 'pendente').map((x) =>
-    `<div class="cob"><b>${R$(x.valor)}</b> · ${esc(x.forma)}${x.maquininha ? ' na <b>' + esc(x.maquininha) + '</b>' : ''}<br>
-     <button class="grande ok" data-conf="${x.id}">Recebido ✓</button><button class="grande sec" data-canc="${x.id}">Cancelar cobrança</button></div>`).join('')
+    `<div class="cob"><b>${R$(x.valor)}</b> · ${esc(x.forma)}${x.via_celular ? ' <b>no celular</b>' : x.maquininha ? ' na <b>' + esc(x.maquininha) + '</b>' : ''}<br>
+     ${x.via_celular ? `<button class="grande" data-tap="${x.id}">📱 Abrir no celular de novo</button>` : ''}<button class="grande ok" data-conf="${x.id}">Recebido ✓</button><button class="grande sec" data-canc="${x.id}">Cancelar cobrança</button></div>`).join('')
     + (c && c.pago ? `<p class="bom">Já pago: ${R$(c.pago)}</p>` : '');
   $('#bCobrar').disabled = !c || c.restante <= 0; $('#bCancelar').style.display = c && !c.pago ? '' : 'none';
 }
@@ -147,11 +153,12 @@ $('#cmd').onclick = tentar(async (e) => { const b = e.target.closest('button'); 
 $('#itens').onclick = (e) => { const b = e.target.closest('button[data-p]'); if (b) tocar(+b.dataset.p, +b.dataset.d); };
 $('#cobsPend').onclick = tentar(async (e) => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.conf) depois(await api(`/api/venda/cobrancas/${b.dataset.conf}/confirmar`, 'POST', {}));
-  if (b.dataset.canc) depois(await api(`/api/venda/cobrancas/${b.dataset.canc}/cancelar`, 'POST', {})); });
+  if (b.dataset.canc) depois(await api(`/api/venda/cobrancas/${b.dataset.canc}/cancelar`, 'POST', {}));
+  if (b.dataset.tap) await abrirTap(b.dataset.tap); });
 $('#bCancelar').onclick = tentar(async () => { await esvaziar(); if (confirm('Descartar este pedido?')) { await api(`/api/venda/comandas/${atual.id}/cancelar`, 'POST', {}); atual = null; await lerComandas(); } });
 
 $('#bCobrar').onclick = async () => { await esvaziar(); if (!atual?.id) return; forma = null; $('#dErro').textContent = ''; $('#dValor').textContent = R$(atual.restante); $('#valor').value = String(atual.restante).replace('.', ',');
-  document.querySelectorAll('#formas button').forEach((b) => b.classList.remove('on')); $('#boxMaq').hidden = true; $('#boxDin').hidden = true;
+  document.querySelectorAll('#formas button').forEach((b) => b.classList.remove('on')); $('#boxMaq').hidden = true; $('#boxDin').hidden = true; $('#celBox').hidden = !celLigado; $('#celEscolha').hidden = true;
   $('#maq').innerHTML = '<option value="">Automática (padrão)</option>' + maqs.filter((m) => m.ativa).map((m) => `<option value="${m.id}">${esc(m.nome)}</option>`).join(''); $('#dCobrar').showModal(); };
 $('#formas').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; forma = b.dataset.f; document.querySelectorAll('#formas button').forEach((x) => x.classList.toggle('on', x === b)); $('#boxMaq').hidden = forma === 'dinheiro'; $('#boxDin').hidden = forma !== 'dinheiro'; if (forma === 'dinheiro') { $('#recebido').value = ''; calcTroco(); } };
 const num = (v) => parseFloat(String(v).replace(',', '.'));
@@ -252,7 +259,30 @@ $('#bCam').onclick = tentar(async () => {
 
 async function iniciar() { if (!token) return Mukifo.pedir(() => { token = Mukifo.token(); iniciar(); }); window.Menu && Menu.barra();
   cardapio = (await (await fetch('/api/venda/cardapio', { cache: 'no-store' })).json()).categorias; desenharCardapio();
-  try { maqs = (await api('/api/venda/maquininhas')).maquininhas; } catch {} await lerComandas(); atualizarResumo(); lerRetiradas().catch(() => {}); }
+  try { const mq = await api('/api/venda/maquininhas'); maqs = mq.maquininhas; celLigado = !!mq.celular; } catch {} await lerComandas(); atualizarResumo(); lerRetiradas().catch(() => {}); }
+// Cobrar no celular (InfiniteTap): cria a cobrança, pede o link ao servidor e abre o app InfinitePay neste celular.
+async function abrirTap(cid) {
+  const t = await api(`/api/venda/cobrancas/${cid}/tap/iniciar`, 'POST', {});
+  $('#semApp').hidden = true;
+  msg('Abrindo o app InfinitePay…');
+  setTimeout(() => { if (!document.hidden) $('#semApp').hidden = false; }, 2000);   // se o app não abriu, a página continua aqui
+  location.href = t.deeplink;
+}
+$('#bCel').onclick = () => { $('#celEscolha').hidden = !$('#celEscolha').hidden; $('#dErro').textContent = ''; };
+$('#celEscolha').onclick = async (e) => { const b = e.target.closest('[data-cel]'); if (!b) return;
+  let cid = null;
+  try { $('#dErro').textContent = '';
+    const r = await api(`/api/venda/comandas/${atual.id}/cobrar`, 'POST', { forma: b.dataset.cel, celular: true, valor: parseFloat(String($('#valor').value).replace(',', '.')) });
+    $('#dCobrar').close(); depois(r);
+    if (!r.celular) { msg('Modo teste: a cobrança foi dada como recebida, sem passar cartão.'); return; }
+    cid = r.cobranca_id;
+    await abrirTap(cid);
+  } catch (err) {
+    if (!cid) { $('#dErro').textContent = err.message; return; }
+    try { depois(await api(`/api/venda/cobrancas/${cid}/cancelar`, 'POST', {})); } catch {}   // não ficou cobrança presa
+    msg(err.message, true);
+  } };
+
 iniciar().catch((e) => msg(e.message, true));
 if (location.hash === '#retirada' && token) $('#aR').click();
 setInterval(() => { if (!document.hidden && token && !$('#dCobrar').open && !emVoo && !pend.size && !atual?.provisoria) { recarregarCardapio(); lerComandas().catch(() => {}); lerRetiradas().catch(() => {}); } }, 15000);

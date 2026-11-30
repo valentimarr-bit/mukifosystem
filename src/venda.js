@@ -11,6 +11,7 @@ import { enviarCobranca, naviConfigurado } from './pagamentos/navi.js';
 import { recargasPendentes, confirmarRecarga } from './carteira.js';
 import { carregarPromocoes } from './promocao.js';
 import { precoDaHora, dentroDaAgenda } from './dominio/promocao.js';
+import { iniciarTap, retornoTap, tapLigado, MSG_DESLIGADA } from './infinitetap.js';
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -33,7 +34,7 @@ async function lerComanda(db, id) {
   if (!p) return null;
   const [{ results: itens }, { results: cobrancas }] = await Promise.all([
     db.prepare('SELECT id, produto_id, nome, quantidade, preco FROM item_pedido WHERE pedido_id = ? ORDER BY id').bind(id).all(),
-    db.prepare(`SELECT c.id, c.forma, c.valor, c.status, c.maquininha_id, m.nome AS maquininha, c.criada_em, c.paga_em
+    db.prepare(`SELECT c.id, c.forma, c.valor, c.status, c.maquininha_id, m.nome AS maquininha, c.via_celular, c.criada_em, c.paga_em
                 FROM cobranca c LEFT JOIN maquininha m ON m.id = c.maquininha_id WHERE c.pedido_id = ? ORDER BY c.criada_em, c.id`).bind(id).all()]);
   const pago = r2(cobrancas.filter((c) => c.status === 'paga').reduce((s, c) => s + c.valor, 0));
   const pendente = r2(cobrancas.filter((c) => c.status === 'pendente').reduce((s, c) => s + c.valor, 0));
@@ -120,10 +121,11 @@ async function getCardapio(db) {
 }
 
 async function maquininhasEModo(db) {
-  const [{ results }, cfg] = await Promise.all([
+  const [{ results }, cfg, celular] = await Promise.all([
     db.prepare('SELECT id, nome, serie, provedor, ativa, padrao FROM maquininha ORDER BY id').all(),
-    db.prepare("SELECT valor FROM configuracao WHERE chave = 'roteamento'").first()]);
-  return { maquininhas: results.map((m) => ({ ...m, ativa: !!m.ativa, padrao: !!m.padrao })), modo: cfg?.valor === 'equilibrar' ? 'equilibrar' : 'padrao' };
+    db.prepare("SELECT valor FROM configuracao WHERE chave = 'roteamento'").first(),
+    tapLigado(db)]);
+  return { maquininhas: results.map((m) => ({ ...m, ativa: !!m.ativa, padrao: !!m.padrao })), modo: cfg?.valor === 'equilibrar' ? 'equilibrar' : 'padrao', celular };
 }
 
 async function novaComanda(db, corpo, operador) {
@@ -189,8 +191,12 @@ async function cobrar(db, env, id, corpo, eu) {
   if (valor > c.restante + 0.005) return erro(`O valor passa do que falta cobrar (R$ ${c.restante.toFixed(2).replace('.', ',')}).`);
 
   const teste = await modoTeste(db);   // no modo teste todo pagamento é dado como recebido, sem maquininha
+  // Celular (InfiniteTap): cartão cobrado pelo app InfinitePay no celular de quem está logado. Sem maquininha; o link é criado em tap/iniciar.
+  const celular = corpo?.celular === true && !teste;
+  if (corpo?.celular === true && !['debito', 'credito'].includes(forma)) return erro('No celular só dá para cobrar em débito ou crédito.');
+  if (celular && !(await tapLigado(db))) return erro(MSG_DESLIGADA, 409);
   let maquininha = null, motivo = null;
-  if (forma !== 'dinheiro' && !teste) {
+  if (forma !== 'dinheiro' && !teste && !celular) {
     const { maquininhas, modo } = await maquininhasEModo(db);
     const { results } = await db.prepare("SELECT maquininha_id, COUNT(*) AS n FROM cobranca WHERE status = 'pendente' AND maquininha_id IS NOT NULL GROUP BY maquininha_id").all();
     const e = escolherMaquininha({ explicita: corpo?.maquininha_id ?? null, modo, maquininhas, pendentes: new Map(results.map((r) => [r.maquininha_id, r.n])) });
@@ -200,13 +206,13 @@ async function cobrar(db, env, id, corpo, eu) {
   const cid = `cob-${id8()}${id8()}`;
   const paga = forma === 'dinheiro' || teste;
   await db.batch([
-    db.prepare(`INSERT INTO cobranca (id, pedido_id, maquininha_id, forma, valor, status, operador, paga_em) VALUES (?, ?, ?, ?, ?, ?, ?, ${paga ? "datetime('now')" : 'NULL'})`)
-      .bind(cid, id, maquininha?.id ?? null, forma, valor, paga ? 'paga' : 'pendente', teste ? 'teste' : eu.nome),
+    db.prepare(`INSERT INTO cobranca (id, pedido_id, maquininha_id, forma, valor, status, operador, paga_em, via_celular) VALUES (?, ?, ?, ?, ?, ?, ?, ${paga ? "datetime('now')" : 'NULL'}, ?)`)
+      .bind(cid, id, maquininha?.id ?? null, forma, valor, paga ? 'paga' : 'pendente', teste ? 'teste' : eu.nome, celular ? 1 : 0),
     db.prepare("UPDATE pedido SET status = 'aguardando_pagamento' WHERE id = ? AND status = 'aberta'").bind(id),
   ]);
   const envio = maquininha ? await enviarCobranca(env, { id: cid, forma, valor, pedido: id }, maquininha) : { modo: 'manual' };
   const comanda = await conferirQuitacao(db, id, eu.nome);
-  return json({ ok: true, cobranca_id: cid, maquininha: maquininha?.nome ?? null, motivo, envio, naviConfigurado: naviConfigurado(env), comanda }, 201);
+  return json({ ok: true, cobranca_id: cid, celular, maquininha: maquininha?.nome ?? null, motivo, envio, naviConfigurado: naviConfigurado(env), comanda }, 201);
 }
 
 async function mudarCobranca(db, cid, acao, eu) {
@@ -278,6 +284,10 @@ export async function rotearVenda(request, env, url) {
     if (NO_WORKER && r.ok) cacheCardapio = { ate: Date.now() + 5000, corpo: await r.clone().text() };
     return r;
   }
+  if (m === 'POST' && p === '/api/venda/tap/retorno') {   // público: o app InfinitePay devolve o pagamento pelo navegador do celular (o token de uso único autoriza)
+    let c0 = {}; try { c0 = await request.json(); } catch { /* vazio */ }
+    return retornoTap(db, c0);
+  }
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha', 401);
   let corpo = {};
@@ -344,6 +354,7 @@ export async function rotearVenda(request, env, url) {
     if (k[2] === 'cobrar') return cobrar(db, env, k[1], corpo, eu);
     return cancelarComanda(db, k[1]);
   }
+  if (m === 'POST' && (k = p.match(/^\/api\/venda\/cobrancas\/([\w-]+)\/tap\/iniciar$/))) return iniciarTap(db, url, k[1], eu);
   if (m === 'POST' && (k = p.match(/^\/api\/venda\/cobrancas\/([\w-]+)\/(confirmar|cancelar)$/))) return mudarCobranca(db, k[1], k[2], eu);
   return null;
 }
