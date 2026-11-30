@@ -2,6 +2,15 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-29 (3) — no ar + recuperar senha por e-mail
+**Feito**
+- PRs #9, #11 e #12 no ar (segurança, velocidade, pedidos do Julinho, ajuste de fotos 4:3, promoção do Kit dos Guri com o nome de produção).
+- "Esqueci a senha" por e-mail para todos os logins (código de 6 dígitos, 10 min). Provedor principal: Gmail do bar conectado pelo Dono (OAuth, `gmail.send`); reserva Brevo/Resend. Migração 0041.
+
+**Próximo (dono)**
+- Google Cloud: projeto, Gmail API, consentimento "Em produção", cliente OAuth Web com retorno `/api/email/google/retorno`; `GMAIL_CLIENT_ID`/`GMAIL_CLIENT_SECRET` na Cloudflare; Conta → Conectar Gmail → Enviar teste.
+- Cadastrar o e-mail de cada login (Conta).
+
 ## 2026-11-29 — Fotos em 4:3 com ajuste (branch j-fotos)
 - Feito: migração 0039 (`original_b64`, `original_mime`, `enquadramento`); `src/fotos.js` com `GET/PUT /api/fotos/:tipo/:id/original` (login); `public/fotos.js` com `Fotos.ajustar` (editor em tela cheia, 800 × 600), geometria pura testável e `novaFoto`/`ajustarFoto`/`enviar`; gestão (Produtos → Editar e aba Fotos) com Ajustar enquadramento; miniaturas 4:3. `test/fotos_original.test.js` e `test/fotos_geometria.test.js`; `npm test` com 232 passando.
 - Em aberto: editor não foi visto num celular de verdade; cliente.html e compras já mostravam 4:3 e não mudaram.

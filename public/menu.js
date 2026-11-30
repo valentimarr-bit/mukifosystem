@@ -121,6 +121,35 @@ window.Menu = (() => {
     location.href = '/entrar.html';
   }
 
+  /** Uma vez por sessão: quem ainda não tem e-mail vê uma faixa para cadastrar (pode fechar). */
+  function lembrarEmail(u) {
+    if (!u || u.email || u.demo || !u.id || sessionStorage.getItem('mkLembrarEmail')) return;
+    sessionStorage.setItem('mkLembrarEmail', '1');
+    const faixa = document.createElement('div'); faixa.id = 'mkEmailLembrete';
+    faixa.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--card,#1b1b1b);border-bottom:1px solid var(--line,#2c2c2c);font:15px/1.4 system-ui,sans-serif;color:var(--txt,#f2f2f2)';
+    const txt = document.createElement('span'); txt.style.cssText = 'flex:1;min-width:200px'; txt.textContent = '📧 Cadastre seu e-mail. Assim você troca a senha sozinho, se esquecer.';
+    const campo = document.createElement('input'); campo.type = 'email'; campo.placeholder = 'seu@email.com'; campo.autocomplete = 'email';
+    campo.style.cssText = 'min-height:44px;padding:0 10px;font-size:16px;border-radius:10px;border:1px solid var(--line,#2c2c2c);background:var(--input,#111);color:var(--txt,#f2f2f2);flex:1;min-width:200px';
+    const salvar = document.createElement('button'); salvar.type = 'button'; salvar.textContent = 'Salvar';
+    salvar.style.cssText = 'min-height:44px;padding:0 14px;border-radius:10px;border:0;background:var(--acc,#ffb347);color:var(--on-acc,#111);font-weight:600;cursor:pointer';
+    const depois = document.createElement('button'); depois.type = 'button'; depois.textContent = 'Agora não';
+    depois.style.cssText = 'min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line,#2c2c2c);background:transparent;color:var(--txt,#f2f2f2);cursor:pointer';
+    const msg = document.createElement('span'); msg.style.cssText = 'width:100%;color:var(--bad,#ff8a80);font-size:14px';
+    faixa.append(txt, campo, salvar, depois, msg);
+    document.getElementById('mkBarra').after(faixa);
+    depois.onclick = () => faixa.remove();
+    salvar.onclick = async () => {
+      salvar.disabled = true; msg.textContent = '';
+      try {
+        const r = await fetch('/api/auth/meu-email', { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + window.Mukifo.token() }, body: JSON.stringify({ email: campo.value }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.erro || 'Não foi possível salvar o e-mail.');
+        if (cache) cache.email = j.email;
+        faixa.remove();
+      } catch (e) { msg.textContent = e.message; salvar.disabled = false; }
+    };
+  }
+
   /** Barra fina no topo: Início, quem é, Minha senha e Sair. Não duplica. */
   async function barra() {
     if (barraFeita || document.getElementById('mkBarra')) return;
@@ -140,6 +169,7 @@ window.Menu = (() => {
         const cargo = cargoDe(u);
         quem.append(nome);
         if (cargo) quem.append(' · ' + cargo);
+        lembrarEmail(u);
       }
     } catch {}
   }

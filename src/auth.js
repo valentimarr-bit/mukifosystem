@@ -1,6 +1,7 @@
 // Login do Mukifo: primeiro acesso cria o superadmin; ele pode trocar a senha e passar o cargo.
 import { json } from './api.js';
 import { modulosDe, MODULOS, IDS, PADRAO_GERENTE, PADRAO_ATENDENTE, papelDe, NOME_CARGO, CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
+import { enviarEmail, provedorEmail } from './email.js';
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 const DIAS_SESSAO = 14;
@@ -91,7 +92,7 @@ export async function usuarioDoToken(token, env, metodo = 'GET', caminhoAtual = 
   if (!env.DB) return null;
   // Os módulos desligados pelo Dono vêm na mesma consulta do login (uma ida ao banco só).
   const u = await env.DB.prepare(
-    `SELECT u.id, u.nome, u.papel, u.cargo, u.trocar_senha, u.modulos,
+    `SELECT u.id, u.nome, u.papel, u.cargo, u.trocar_senha, u.modulos, u.email,
             (SELECT valor FROM configuracao WHERE chave = '${CHAVE_DESLIGADOS}') AS desligados
      FROM sessao s JOIN usuario u ON u.id = s.usuario_id
      WHERE s.token_hash = ? AND s.expira_em > datetime('now') AND u.ativo = 1`).bind(await hashToken(token)).first();
@@ -108,7 +109,7 @@ export async function usuarioDoToken(token, env, metodo = 'GET', caminhoAtual = 
   }
   const papel = papelDe(u);
   const desligados = lerDesligados(u.desligados);
-  return { id: u.id, nome: u.nome, papel, cargo: NOME_CARGO[papel], modulos: modulosDe(u, desligados), desligados, trocarSenha: !!u.trocar_senha };
+  return { id: u.id, nome: u.nome, papel, cargo: NOME_CARGO[papel], modulos: modulosDe(u, desligados), desligados, trocarSenha: !!u.trocar_senha, email: u.email ?? null };
 }
 
 /** Lê os módulos desligados pelo Dono (uma consulta). Sem banco ou sem valor: nada desligado. */
@@ -116,6 +117,82 @@ export async function desligadosDo(db) {
   if (!db) return [];
   const r = await db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(CHAVE_DESLIGADOS).first();
   return lerDesligados(r?.valor);
+}
+
+// ---- e-mail da equipe e "Esqueci a senha" pelo código de 6 dígitos ----
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+const MSG_EMAIL_USO = 'Esse e-mail já está em uso por outro login.';
+const MSG_ESQUECI = 'Se esse e-mail estiver cadastrado, enviamos um código.';
+const CODIGO_MIN = 10, CODIGO_TENTATIVAS = 5, ENVIOS_POR_EMAIL = 3, ENVIOS_POR_IP = 10;
+
+/** Confere o e-mail digitado. Vazio = sem e-mail (valor null). */
+export function emailValido(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return { valor: null };
+  if (s.length > 190 || !EMAIL_RE.test(s)) return { erro: 'E-mail inválido. Confira se digitou certo (ex.: nome@gmail.com).' };
+  return { valor: s.toLowerCase() };
+}
+async function emailEmUso(db, email, idIgnorado) {
+  return !!(await db.prepare('SELECT 1 AS x FROM usuario WHERE lower(email) = ? AND id <> ?').bind(email, idIgnorado).first());
+}
+// Contador por hora na tabela tentativa (chave com a hora): conta cada pedido, exista a conta ou não.
+async function contarPedido(db, chave) {
+  await db.prepare('INSERT INTO tentativa (chave, falhas) VALUES (?, 1) ON CONFLICT(chave) DO UPDATE SET falhas = falhas + 1').bind(chave).run();
+  return (await db.prepare('SELECT falhas FROM tentativa WHERE chave = ?').bind(chave).first())?.falhas ?? 0;
+}
+const codigoSeis = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+const hashCodigoEmail = (codigo, id) => hashToken(`recuperar-email|${id}|${codigo}`);
+const htmlCodigo = (codigo) => `<div style="font-family:system-ui,sans-serif;font-size:18px;color:#222">
+  <p>Olá! Seu código para trocar a senha do Mukifo é:</p>
+  <p style="font-size:40px;font-weight:700;letter-spacing:.2em">${codigo}</p>
+  <p>Ele vale por ${CODIGO_MIN} minutos. Digite na tela “Esqueci a senha”.</p>
+  <p>Se não foi você, ignore este e-mail. Ninguém troca sua senha sem esse código.</p></div>`;
+
+async function esqueciEmail(request, env, corpo) {
+  const db = env.DB;
+  if (!(await provedorEmail(env, db))) return erro('O envio de e-mail ainda não foi configurado. Peça ao dono.', 503);
+  const hora = new Date().toISOString().slice(0, 13);
+  const ip = request.headers.get('cf-connecting-ip') ?? 'sem-ip';
+  if ((await contarPedido(db, `esqueci-ip|${ip}|${hora}`)) > ENVIOS_POR_IP) return erro('Muitos pedidos seguidos. Espere 1 hora e tente de novo.', 429);
+  const neutra = json({ ok: true, mensagem: MSG_ESQUECI });   // mesma resposta exista a conta ou não
+  const email = String(corpo.email ?? '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return neutra;
+  if ((await contarPedido(db, `esqueci-mail|${email}|${hora}`)) > ENVIOS_POR_EMAIL) return neutra;
+  const u = await db.prepare('SELECT id, nome, email FROM usuario WHERE lower(email) = ? AND ativo = 1 AND nome <> ?').bind(email, NOME_DEMO).first();
+  if (!u) return neutra;
+  await db.prepare('UPDATE codigo_senha SET usado = 1 WHERE usuario_id = ? AND usado = 0').bind(u.id).run();   // o código anterior deixa de valer
+  const codigo = codigoSeis();
+  await db.prepare(`INSERT INTO codigo_senha (usuario_id, codigo_hash, expira_em) VALUES (?, ?, datetime('now', '+${CODIGO_MIN} minutes'))`)
+    .bind(u.id, await hashCodigoEmail(codigo, u.id)).run();
+  const texto = `Seu código para trocar a senha do Mukifo é: ${codigo}\n\nEle vale por ${CODIGO_MIN} minutos.\n\nSe não foi você, ignore este e-mail.`;
+  await enviarEmail(env, { db, para: u.email, assunto: 'Código para trocar sua senha do Mukifo', texto, html: htmlCodigo(codigo) });
+  return neutra;
+}
+
+async function redefinirEmail(request, env, corpo) {
+  const db = env.DB;
+  const email = String(corpo.email ?? '').trim().toLowerCase();
+  const senha = corpo.senha;
+  const e = validarNovaSenha(senha); if (e) return erro(e);
+  if (FRACAS.includes(String(senha).toLowerCase())) return erro(MSG_FRACA);
+  const falha = erro('Código inválido ou vencido. Peça um novo código.', 400);
+  const u = await db.prepare('SELECT id, nome, papel, cargo FROM usuario WHERE lower(email) = ? AND ativo = 1 AND nome <> ?').bind(email, NOME_DEMO).first();
+  if (!u) return falha;
+  const c = await db.prepare(`SELECT rowid AS rid, codigo_hash, tentativas FROM codigo_senha
+     WHERE usuario_id = ? AND usado = 0 AND expira_em > datetime('now') ORDER BY rowid DESC LIMIT 1`).bind(u.id).first();
+  if (!c || c.tentativas >= CODIGO_TENTATIVAS) return falha;
+  if (!igual(await hashCodigoEmail(String(corpo.codigo ?? '').replace(/\D/g, ''), u.id), c.codigo_hash)) {
+    await db.prepare('UPDATE codigo_senha SET tentativas = tentativas + 1 WHERE rowid = ?').bind(c.rid).run();
+    return c.tentativas + 1 >= CODIGO_TENTATIVAS ? erro('Código errado muitas vezes. Peça um novo código.', 400) : falha;
+  }
+  const sal = aleatorio(16);
+  await db.batch([
+    db.prepare('UPDATE usuario SET senha_hash = ?, senha_sal = ?, trocar_senha = 0 WHERE id = ?').bind(await hashSenha(senha, sal), sal, u.id),
+    db.prepare('UPDATE codigo_senha SET usado = 1 WHERE usuario_id = ?').bind(u.id),
+    db.prepare('DELETE FROM sessao WHERE usuario_id = ?').bind(u.id),   // quem estava logado com a senha antiga cai
+  ]);
+  const token = await novaSessao(db, u.id);
+  return comCookie(json({ ok: true, token, usuario: { id: u.id, nome: u.nome, papel: papelDe(u) }, trocarSenha: false }), token, DIAS_SESSAO);
 }
 
 const validarNovaSenha = (s) => (typeof s === 'string' && s.length >= 6 ? null : 'A senha precisa ter pelo menos 6 caracteres.');
@@ -209,6 +286,9 @@ export async function rotearAuth(request, env, url) {
     return comCookie(json({ ok: true, token, usuario: { id: u.id, nome: u.nome, papel: papelDe(u) }, trocarSenha: !!u.trocar_senha }), token, DIAS_SESSAO);
   }
 
+  if (m === 'POST' && p === '/api/auth/esqueci') return esqueciEmail(request, env, corpo);
+  if (m === 'POST' && p === '/api/auth/redefinir') return redefinirEmail(request, env, corpo);
+
   // Daqui para baixo precisa estar logado.
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha.', 401);
@@ -239,6 +319,15 @@ export async function rotearAuth(request, env, url) {
       db.prepare('DELETE FROM sessao WHERE usuario_id = ? AND token_hash <> ?').bind(eu.id, await hashToken(token)), // derruba os outros aparelhos
     ]);
     return json({ ok: true });
+  }
+
+  // Qualquer pessoa logada põe o próprio e-mail (vazio = tirar).
+  if (m === 'PUT' && p === '/api/auth/meu-email') {
+    if (!eu.id || eu.demo) return erro('Este login não tem e-mail para mudar.');
+    const r = emailValido(corpo.email); if (r.erro) return erro(r.erro);
+    if (r.valor && await emailEmUso(db, r.valor, eu.id)) return erro(MSG_EMAIL_USO, 409);
+    await db.prepare('UPDATE usuario SET email = ? WHERE id = ?').bind(r.valor, eu.id).run();
+    return json({ ok: true, email: r.valor });
   }
 
   // ---- painel de permissões (só o superadmin) ----
@@ -279,6 +368,11 @@ export async function rotearAuth(request, env, url) {
     if (corpo.cargo !== undefined && !CARGOS.includes(corpo.cargo)) return erro('Cargo inválido.');
     if (corpo.senha !== undefined) { const e = validarNovaSenha(corpo.senha); if (e) return erro(e); }
     const campos = [], valores = [];
+    if (corpo.email !== undefined) {
+      const r = emailValido(corpo.email); if (r.erro) return erro(r.erro);
+      if (r.valor && await emailEmUso(db, r.valor, alvo.id)) return erro(MSG_EMAIL_USO, 409);
+      campos.push('email = ?'); valores.push(r.valor);
+    }
     if (typeof corpo.ativo === 'boolean') { campos.push('ativo = ?'); valores.push(corpo.ativo ? 1 : 0); }
     if (corpo.cargo !== undefined) { campos.push('cargo = ?'); valores.push(corpo.cargo === 'atendente' ? 'atendente' : null); }
     let sal = null;
@@ -295,9 +389,9 @@ export async function rotearAuth(request, env, url) {
     if (eu.papel !== 'superadmin') return erro('Só o superadmin pode fazer isso.', 403);
 
     if (m === 'GET' && p === '/api/usuarios') {
-      const { results } = await db.prepare('SELECT id, nome, papel, cargo, ativo, criado_em, modulos FROM usuario WHERE nome <> ? ORDER BY id').bind(NOME_DEMO).all();
+      const { results } = await db.prepare('SELECT id, nome, papel, cargo, ativo, criado_em, modulos, email FROM usuario WHERE nome <> ? ORDER BY id').bind(NOME_DEMO).all();
       // Sem os desligados de propósito: o painel mostra o que foi salvo para a pessoa, senão salvar a tela apagaria a escolha.
-      return json(results.map((u) => ({ id: u.id, nome: u.nome, papel: papelDe(u), ativo: u.ativo, criado_em: u.criado_em, modulos: modulosDe(u), personalizado: u.modulos != null })));
+      return json(results.map((u) => ({ id: u.id, nome: u.nome, papel: papelDe(u), ativo: u.ativo, criado_em: u.criado_em, modulos: modulosDe(u), personalizado: u.modulos != null, email: u.email ?? null })));
     }
     if (m === 'POST' && p === '/api/usuarios') {
       const nome = String(corpo.nome ?? '').trim();
@@ -306,10 +400,12 @@ export async function rotearAuth(request, env, url) {
       const e = validarNovaSenha(corpo.senha); if (e) return erro(e);
       const cargo = corpo.cargo === undefined ? 'gerente' : corpo.cargo;
       if (!CARGOS.includes(cargo)) return erro('Cargo inválido.');
+      const em = emailValido(corpo.email); if (em.erro) return erro(em.erro);
+      if (em.valor && await emailEmUso(db, em.valor, -1)) return erro(MSG_EMAIL_USO, 409);
       const sal = aleatorio(16);
       try {
-        await db.prepare(`INSERT INTO usuario (nome, senha_hash, senha_sal, papel, cargo, trocar_senha) VALUES (?, ?, ?, 'gerente', ?, 1)`)
-          .bind(nome, await hashSenha(corpo.senha, sal), sal, cargo === 'atendente' ? 'atendente' : null).run();
+        await db.prepare(`INSERT INTO usuario (nome, senha_hash, senha_sal, papel, cargo, trocar_senha, email) VALUES (?, ?, ?, 'gerente', ?, 1, ?)`)
+          .bind(nome, await hashSenha(corpo.senha, sal), sal, cargo === 'atendente' ? 'atendente' : null, em.valor).run();
       } catch { return erro('Já existe alguém com esse nome.', 409); }
       return json({ ok: true });
     }

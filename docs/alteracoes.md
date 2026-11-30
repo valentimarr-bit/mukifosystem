@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-11-29 — Esqueci a senha pelo e-mail para toda a equipe (botão na tela Entrar; código de 6 números, 10 minutos; cada login tem e-mail em Conta; Dono liga o Gmail do bar em Conta → E-mail do sistema, com Brevo e Resend de reserva)
 - 2026-11-29 — **Promoção do Kit dos Guri (whisky)**: a cópia "KIT DOS GURI (WHISKY) PROMO" virou promoção pausada do KIT DOS GURI (WHISKY), como as outras 5 (Produtos → Editar → Promoção → Ativar).
 - 2026-11-29 — **Fotos em 4:3 com ajuste de enquadramento (migração 0039)**: toda foto sai no formato 4:3 do cardápio; ao escolher ou tirar foto abre **Ajustar foto** (arrastar, pinça, roda do mouse, barra Tamanho de cabe inteira a 4×, Girar, Centralizar, prévia do app); a original fica guardada e **Ajustar enquadramento** reabre no recorte salvo. **Enviar várias fotos** entra centralizada, sem editor (`/gestao.html`, Fotos e Produtos → Editar, `/compras/`, `/cliente.html`; API `/api/fotos/:tipo/:id/original`).
 - 2026-11-29 — **Promoções convertidas (migração 0038)**: os 6 produtos PROMO (Mukifo, Jagerbomb, Kurtz n' Coke, Kit dos Guri, Litrão Brahma e Litrão Original) viraram promoção pausada do produto normal, com o preço do PROMO, e saíram do cardápio (ficaram arquivados, histórico preservado). Para ligar: abra o produto → 🏷️ Promoção → marque dias e horário → Ativar (`/gestao.html`).

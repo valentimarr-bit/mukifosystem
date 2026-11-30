@@ -49,3 +49,4 @@
 | 2026-11-29 | "Excluir produto" = arquivar (`ativo = 0`) quando já foi vendido ou usado; apaga de vez só o que nunca foi usado. Arquivados podem ser restaurados. |
 | 2026-11-29 | Módulos podem ser desligados para todo mundo, só pelo Dono (`configuracao.modulos_desligados`); nada é apagado. Desligar Venda não fecha o app do cliente (pendente decisão do dono). |
 | 2026-11-29 | Promoção = preço promocional agendado no próprio produto (dias, horário, datas; menor preço vence; madrugada conta como o dia anterior). Produto-promoção com receita própria ganha "agenda" de quando aparece. Itens PROMO existentes só mudam após aprovação de `docs/promo-revisao.md`. |
+| 2026-11-29 | Recuperação de senha da equipe por e-mail (não SMS). Gmail do bar via OAuth como envio principal; Brevo e Resend como reserva. Resposta neutra (não revela se o e-mail existe). Código de emergência do dono continua. |
