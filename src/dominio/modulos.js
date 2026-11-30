@@ -30,7 +30,29 @@ export function papelDe(u) {
 
 export const NOME_CARGO = { superadmin: 'Dono', gerente: 'Gerente', atendente: 'Atendente' };
 
-export function modulosDe(u) {
+/** Chave na tabela configuracao onde ficam os módulos que o Dono desligou (JSON: lista de ids). */
+export const CHAVE_DESLIGADOS = 'modulos_desligados';
+
+/** Lê o valor guardado na configuração e devolve só ids válidos. Vazio, quebrado ou ausente = nada desligado. */
+export function lerDesligados(valor) {
+  try {
+    const l = JSON.parse(valor ?? '[]');
+    return Array.isArray(l) ? [...new Set(l.filter((x) => IDS.includes(x)))] : [];
+  } catch { return []; }
+}
+
+/** Módulos que continuam ligados para todo mundo (inclusive o Dono). */
+export function modulosAtivos(desligados = []) {
+  return IDS.filter((id) => !desligados.includes(id));
+}
+
+/** Módulos que a pessoa enxerga: o que o cargo/lista dá, menos o que o Dono desligou (vale para todos, inclusive o superadmin). */
+export function modulosDe(u, desligados = []) {
+  const base = modulosDaPessoa(u);
+  return base.filter((id) => !desligados.includes(id));
+}
+
+function modulosDaPessoa(u) {
   if (!u || u.papel === 'superadmin') return [...IDS];
   const padrao = papelDe(u) === 'atendente' ? PADRAO_ATENDENTE : PADRAO_GERENTE;
   if (u.modulos == null) return [...padrao];

@@ -2,6 +2,10 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-29 — Módulos ligados e desligados pelo Dono (branch j-modulos)
+- Feito: `modulos_desligados` em `configuracao`; `modulosDe(u, desligados)` tira o desligado de todos; `GET /api/modulos` (qualquer logado) e `PUT /api/modulos` (só Dono); guarda da API com a mensagem própria; card na Conta; painel de permissões mostra os desligados; testes em `test/modulos_desligados.test.js`.
+- Decisão em aberto: cardápio público segue aberto mesmo com Venda desligado (documentado no manual).
+
 ## 2026-11-29 — velocidade do app do cliente
 Plano e revisão por Opus; execução por Haiku (pedido do dono: "o Opus manda e os Haiku executam").
 **Feito**

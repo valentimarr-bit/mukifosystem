@@ -244,6 +244,9 @@
     <div class="bar"><input type="text" autocomplete="username" hidden aria-hidden="true" tabindex="-1"><input id="cSenhaAtual" type="password" placeholder="Senha atual" autocomplete="current-password"><input id="cSenhaNova" type="password" placeholder="Senha nova (mín. 6)" autocomplete="new-password"><button class="btn prim" id="cTrocar">Trocar senha</button></div>
 
     <div id="areaSuper" hidden>
+      <h3>Módulos do sistema</h3>
+      <p class="mut">Desligado = some para todo mundo, inclusive para você. Nada é apagado. Ligue de volta quando quiser.</p>
+      <div id="modulosDono" class="card" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px"></div>
       <h3>Pessoas com acesso</h3>
       <table><thead><tr><th>Nome</th><th>Cargo</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table>
       <h3>O que cada pessoa enxerga</h3>
@@ -681,12 +684,28 @@ async function carregarConta() {
     $('#areaSuper').hidden = usuario.papel !== 'superadmin';
     if (usuario.papel === 'superadmin') {
       const us = await chamarConta('/api/usuarios', null, 'GET');
+      carregarModulosDono();
       Cadastros.carregarPermissoes();
       $('#tbUsuarios').innerHTML = us.map((u) => `<tr><td>${esc(u.nome)}</td><td>${esc(ROTULO_CARGO[u.papel] ?? u.papel)}</td><td>${u.papel === 'superadmin' ? '' : `<div class="bar"><button class="btn" data-senha-id="${u.id}" data-nome="${esc(u.nome)}">Redefinir senha</button><button class="btn" data-ativo-id="${u.id}" data-ativo="${u.ativo ? 1 : 0}">${u.ativo ? 'Desativar' : 'Ativar'}</button>${u.papel === 'gerente' ? `<button class="btn" data-passar="${u.id}" data-nome="${esc(u.nome)}">Passar o cargo de dono</button>` : ''}</div>`}</td></tr>`).join('');
       carregarVenda();
     }
   } catch (e) { msgConta(e.message, 'neg'); }
 }
+// Módulos do sistema (só o Dono): um interruptor por módulo, gravado na hora.
+async function carregarModulosDono() {
+  const cfg = await chamarConta('/api/modulos', null, 'GET');
+  const off = new Set(cfg.desligados);
+  $('#modulosDono').innerHTML = cfg.modulos.map((m) => `<label class="chk" style="display:flex;align-items:center;gap:10px;padding:6px 0;${off.has(m.id) ? 'opacity:.6' : ''}"><input type="checkbox" role="switch" data-modulo="${esc(m.id)}" ${off.has(m.id) ? '' : 'checked'} style="width:22px;height:22px;flex:none"><span>${esc(m.nome)}</span><span class="mut">${off.has(m.id) ? 'desligado' : 'ligado'}</span></label>`).join('');
+}
+$('#modulosDono').onchange = async (e) => {
+  const t = e.target.closest('[data-modulo]'); if (!t) return;
+  const desligados = [...document.querySelectorAll('#modulosDono [data-modulo]')].filter((x) => !x.checked).map((x) => x.dataset.modulo);
+  try {
+    await chamarConta('/api/modulos', { desligados }, 'PUT');
+    msgConta(desligados.includes(t.dataset.modulo) ? 'Módulo desligado para todo mundo.' : 'Módulo ligado de novo.');
+    await carregarModulosDono(); await aplicarPermissoes(); Cadastros.carregarPermissoes();
+  } catch (er) { t.checked = !t.checked; msgConta(er.message, 'neg'); }
+};
 let maqLista = [];
 async function carregarVenda() {
   const pix = await chamarConta('/api/venda/pix', null, 'GET');

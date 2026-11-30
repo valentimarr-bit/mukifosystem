@@ -28,7 +28,7 @@ window.Cadastros = (() => {
     const cfg = await api('/api/modulos'), us = (await api('/api/usuarios')).filter((u) => u.papel !== 'superadmin');
     const box = $('#permissoes');
     box.innerHTML = us.length ? us.map((u) => `<div class="card" data-u="${u.id}" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px"><b>${esc(u.nome)}</b> <span class="mut">· ${esc(CARGO[u.papel] ?? u.papel)} ${u.personalizado ? '(personalizado)' : '(padrão do cargo)'}</span>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px;margin:8px 0">${cfg.modulos.map((m) => `<label class="chk"><input type="checkbox" value="${m.id}" ${u.modulos.includes(m.id) ? 'checked' : ''}> ${esc(m.nome)}</label>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px;margin:8px 0">${cfg.modulos.map((m) => { const off = (cfg.desligados ?? []).includes(m.id); return `<label class="chk" style="${off ? 'opacity:.5' : ''}"><input type="checkbox" value="${m.id}" ${u.modulos.includes(m.id) ? 'checked' : ''}> ${esc(m.nome)}${off ? ' <span class="mut">(desligado pelo dono)</span>' : ''}</label>`; }).join('')}</div>
       <div class="bar"><button class="btn prim" data-salvar>Salvar</button><button class="btn" data-padrao>Voltar ao padrão do cargo</button></div></div>`).join('') : '<p class="mut">Adicione uma pessoa acima para escolher o que ela enxerga.</p>';
     box.onclick = async (e) => {
       const card = e.target.closest('[data-u]'); if (!card) return; const id = card.dataset.u;

@@ -63,6 +63,7 @@ export async function portaria(request, env, url) {
   if (!eu) return redirecionar('/entrar.html?volta=' + encodeURIComponent(url.pathname));
   if (eu.trocarSenha) return redirecionar('/entrar.html?trocar=1');
 
+  // eu.modulos já sai sem os módulos que o Dono desligou (usuarioDoToken): página de módulo desligado cai aqui e vai para o início.
   const exigido = MAPA[caminho];
   if (exigido !== QUALQUER_EQUIPE && !exigido.some((modulo) => eu.modulos.includes(modulo))) {
     return redirecionar('/inicio.html?sem=1');

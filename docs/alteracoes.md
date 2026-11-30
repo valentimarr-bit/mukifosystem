@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-11-29 — **Módulos do sistema ligados e desligados pelo Dono**: na aba Conta, card "Módulos do sistema" (só o Dono) com um interruptor por módulo; desligado some para todo mundo (inclusive o Dono), da menu, abas e permissões, e a API recusa com "Este módulo está desligado pelo dono." (`/api/modulos`).
 - 2026-11-29 — **App do cliente abre mais rápido e gasta menos celular**: a tela de pedidos só pede os dados do servidor de novo depois que a resposta anterior chegou, e as fotos não travam a abertura da tela; os atalhos 🏆 e 🎱 do topo abrem as páginas direto (`/cliente.html`).
 - 2026-11-26 — **Leitura do QR mais rápida**: a câmera fica aberta entre um cliente e outro (pausa enquanto o resultado está na tela), lê várias vezes por segundo, o leitor do iPhone já vem carregado, e pedido de 1 item sai numa ida só ao servidor (`/venda.html`, aba Retirada).
 - 2026-11-26 — **Sistema mais rápido**: servidor perto do banco de dados, acompanhamento do pedido e Produção com bem menos consultas, cardápio em paralelo, Produção sem redesenhar à toa (`/cliente.html`, `/producao.html`).

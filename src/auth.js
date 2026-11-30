@@ -1,6 +1,6 @@
 // Login do Mukifo: primeiro acesso cria o superadmin; ele pode trocar a senha e passar o cargo.
 import { json } from './api.js';
-import { modulosDe, MODULOS, IDS, PADRAO_GERENTE, PADRAO_ATENDENTE, papelDe, NOME_CARGO } from './dominio/modulos.js';
+import { modulosDe, MODULOS, IDS, PADRAO_GERENTE, PADRAO_ATENDENTE, papelDe, NOME_CARGO, CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 const DIAS_SESSAO = 14;
@@ -84,10 +84,16 @@ export function usuarioLogado(request, env) {
 
 /** Quem é o dono de um token de sessão (ou da chave de emergência)? Usado pela API (Bearer) e pelo cookie das páginas. */
 export async function usuarioDoToken(token, env, metodo = 'GET', caminhoAtual = '') {
-  if (env.ADMIN_TOKEN && igual(token, env.ADMIN_TOKEN)) return { id: null, nome: 'chave-de-emergência', papel: 'superadmin', modulos: modulosDe({ papel: 'superadmin' }) };
+  if (env.ADMIN_TOKEN && igual(token, env.ADMIN_TOKEN)) {
+    const desligados = await desligadosDo(env.DB);
+    return { id: null, nome: 'chave-de-emergência', papel: 'superadmin', modulos: modulosDe({ papel: 'superadmin' }, desligados), desligados };
+  }
   if (!env.DB) return null;
+  // Os módulos desligados pelo Dono vêm na mesma consulta do login (uma ida ao banco só).
   const u = await env.DB.prepare(
-    `SELECT u.id, u.nome, u.papel, u.cargo, u.trocar_senha, u.modulos FROM sessao s JOIN usuario u ON u.id = s.usuario_id
+    `SELECT u.id, u.nome, u.papel, u.cargo, u.trocar_senha, u.modulos,
+            (SELECT valor FROM configuracao WHERE chave = '${CHAVE_DESLIGADOS}') AS desligados
+     FROM sessao s JOIN usuario u ON u.id = s.usuario_id
      WHERE s.token_hash = ? AND s.expira_em > datetime('now') AND u.ativo = 1`).bind(await hashToken(token)).first();
   if (!u) return null;
   // Quem ainda tem a senha de fábrica (ou a senha dada pelo Dono) só pode ver quem é, trocar a senha e sair.
@@ -97,10 +103,19 @@ export async function usuarioDoToken(token, env, metodo = 'GET', caminhoAtual = 
     if (!demoLigado(env)) return null;
     // A demonstração só olha: qualquer pedido que escreve (exceto sair) é recusado.
     if (metodo !== 'GET' && metodo !== 'HEAD' && caminhoAtual !== '/api/auth/sair') return null;
-    return { id: u.id, nome: u.nome, papel: u.papel, modulos: MODULOS_DEMO, demo: true };
+    const desligados = lerDesligados(u.desligados);
+    return { id: u.id, nome: u.nome, papel: u.papel, modulos: MODULOS_DEMO.filter((m) => !desligados.includes(m)), desligados, demo: true };
   }
   const papel = papelDe(u);
-  return { id: u.id, nome: u.nome, papel, cargo: NOME_CARGO[papel], modulos: modulosDe(u), trocarSenha: !!u.trocar_senha };
+  const desligados = lerDesligados(u.desligados);
+  return { id: u.id, nome: u.nome, papel, cargo: NOME_CARGO[papel], modulos: modulosDe(u, desligados), desligados, trocarSenha: !!u.trocar_senha };
+}
+
+/** Lê os módulos desligados pelo Dono (uma consulta). Sem banco ou sem valor: nada desligado. */
+export async function desligadosDo(db) {
+  if (!db) return [];
+  const r = await db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(CHAVE_DESLIGADOS).first();
+  return lerDesligados(r?.valor);
 }
 
 const validarNovaSenha = (s) => (typeof s === 'string' && s.length >= 6 ? null : 'A senha precisa ter pelo menos 6 caracteres.');
@@ -228,16 +243,26 @@ export async function rotearAuth(request, env, url) {
 
   // ---- painel de permissões (só o superadmin) ----
   let km;
+  // Lista de módulos e quais estão desligados: qualquer pessoa logada lê (as telas precisam saber o que sumiu).
   if (p === '/api/modulos' && m === 'GET') {
-    if (eu.papel !== 'superadmin') return erro('Só o superadmin pode fazer isso.', 403);
-    return json({ modulos: MODULOS, padrao_gerente: PADRAO_GERENTE, padrao_atendente: PADRAO_ATENDENTE });
+    return json({ modulos: MODULOS, desligados: eu.desligados ?? [], padrao_gerente: PADRAO_GERENTE, padrao_atendente: PADRAO_ATENDENTE });
+  }
+  // Ligar ou desligar módulos para todo mundo: só o Dono. Desligado some e a API recusa; nada é apagado.
+  if (p === '/api/modulos' && m === 'PUT') {
+    if (eu.papel !== 'superadmin') return erro('Só o Dono pode ligar ou desligar módulos.', 403);
+    if (!Array.isArray(corpo.desligados) || corpo.desligados.some((x) => !IDS.includes(x))) return erro('Lista de módulos inválida.');
+    const lista = [...new Set(corpo.desligados.map(String))];
+    await db.prepare(`INSERT INTO configuracao (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor`)
+      .bind(CHAVE_DESLIGADOS, JSON.stringify(lista)).run();
+    return json({ ok: true, desligados: lista });
   }
   if (m === 'PUT' && (km = p.match(/^\/api\/usuarios\/(\d+)\/modulos$/))) {
     if (eu.papel !== 'superadmin') return erro('Só o superadmin pode fazer isso.', 403);
     const alvo = await db.prepare('SELECT id, papel, cargo FROM usuario WHERE id = ? AND nome <> ?').bind(Number(km[1]), NOME_DEMO).first();
     if (!alvo) return erro('Pessoa não encontrada.', 404);
     if (alvo.papel === 'superadmin') return erro('O superadmin sempre enxerga tudo.', 409);
-    if (corpo.padrao === true) { await db.prepare('UPDATE usuario SET modulos = NULL WHERE id = ?').bind(alvo.id).run(); return json({ ok: true, modulos: modulosDe({ papel: alvo.papel, cargo: alvo.cargo, modulos: null }) }); }
+    const off = eu.desligados ?? [];
+    if (corpo.padrao === true) { await db.prepare('UPDATE usuario SET modulos = NULL WHERE id = ?').bind(alvo.id).run(); return json({ ok: true, modulos: modulosDe({ papel: alvo.papel, cargo: alvo.cargo, modulos: null }, off) }); }
     const lista = Array.isArray(corpo.modulos) ? [...new Set(corpo.modulos.map(String))] : null;
     if (!lista || lista.some((x) => !IDS.includes(x))) return erro('Lista de módulos inválida.');
     await db.prepare('UPDATE usuario SET modulos = ? WHERE id = ?').bind(JSON.stringify(lista), alvo.id).run();
@@ -271,6 +296,7 @@ export async function rotearAuth(request, env, url) {
 
     if (m === 'GET' && p === '/api/usuarios') {
       const { results } = await db.prepare('SELECT id, nome, papel, cargo, ativo, criado_em, modulos FROM usuario WHERE nome <> ? ORDER BY id').bind(NOME_DEMO).all();
+      // Sem os desligados de propósito: o painel mostra o que foi salvo para a pessoa, senão salvar a tela apagaria a escolha.
       return json(results.map((u) => ({ id: u.id, nome: u.nome, papel: papelDe(u), ativo: u.ativo, criado_em: u.criado_em, modulos: modulosDe(u), personalizado: u.modulos != null })));
     }
     if (m === 'POST' && p === '/api/usuarios') {
