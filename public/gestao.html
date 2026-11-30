@@ -1052,7 +1052,7 @@ async function catalogoFotos(tipo) {
   if (!fCatalogo[tipo]) {
     fCatalogo[tipo] = tipo === 'produtos'
       ? (await api('/api/produtos')).map((x) => ({ id: x.id, nome: x.produto }))
-      : (await api('/api/estoque?dia=quinta')).itens.map((x) => ({ id: x.insumo_id, nome: x.insumo }));
+      : (await api('/api/insumos')).map((x) => ({ id: x.id, nome: x.nome }));
   }
   return fCatalogo[tipo];
 }
@@ -1171,17 +1171,22 @@ $('#aSalvar').addEventListener('click', async () => {
   } catch (e) { $('#aMsg').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
 });
 
-async function aplicarPermissoes() { try { const j = await chamarConta('/api/auth/eu', null, 'GET'); Mukifo.atualizarUsuario?.(j.usuario); Cadastros.aplicarModulos(j.usuario.modulos); } catch {} }
-// Primeiro as permissões (esconde abas sem módulo); depois abre a aba do endereço (#aba) se ela estiver visível, senão a primeira visível.
+// Usa o Menu.eu() (um só /api/auth/eu para a página toda). Sem Menu, pede direto.
+async function aplicarPermissoes() { try { const usuario = window.Menu ? await Menu.eu() : (await chamarConta('/api/auth/eu', null, 'GET')).usuario; if (!usuario) return; Mukifo.atualizarUsuario?.(usuario); Cadastros.aplicarModulos(usuario.modulos); } catch {} }
+// Permissões e estoque andam juntos: o estoque começa já, sem esperar o login, quando a aba pedida é a de estoque.
+// Depois das permissões, abre a aba do endereço (#aba) se ela estiver visível, senão a primeira visível.
 async function iniciarTelas() {
   if (window.Menu && Mukifo.token()) Menu.barra();
+  const pedida = location.hash.slice(1);
+  const primeira = document.querySelector('#navAbas button[data-aba]')?.dataset.aba;
+  const vaiEstoque = pedida === 'estoque' || (!pedida && primeira === 'estoque');
+  const estoque = vaiEstoque ? carregarEstoque() : null;
   await aplicarPermissoes();
   const visiveis = [...document.querySelectorAll('#navAbas button[data-aba]')].filter((b) => !b.hidden);
-  const pedida = location.hash.slice(1);
   const alvo = visiveis.find((b) => b.dataset.aba === pedida) ?? visiveis[0];
   if (!alvo) return;
   alvo.click();
-  if (alvo.dataset.aba === 'estoque') carregarEstoque();   // só com o módulo de estoque
+  if (alvo.dataset.aba === 'estoque' && !estoque) carregarEstoque();   // só com o módulo de estoque
 }
 if (Mukifo.token()) window.addEventListener('load', iniciarTelas); else Mukifo.pedir(() => iniciarTelas());
 </script>

@@ -76,7 +76,7 @@ button,.setor,.prod{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <p class="mut" style="margin:6px 0">Instale o app InfinitePay e entre na conta do bar. Depois toque em “Cobrar no celular” de novo.</p>
   <p style="margin:6px 0"><a href="https://play.google.com/store/search?q=InfinitePay&amp;c=apps" target="_blank" rel="noopener">Google Play</a> · <a href="https://www.infinitepay.io/" target="_blank" rel="noopener">App Store e site da InfinitePay</a></p>
   <button class="grande sec" onclick="this.parentNode.hidden=true">Fechar</button></div>
-<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/espera.js"></script>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/espera.js" defer></script>
 <script>
 Tema.ligarSeletor(document.getElementById('tema'));
 const $ = (s) => document.querySelector(s), R$ = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
@@ -257,9 +257,13 @@ $('#bCam').onclick = tentar(async () => {
   };
   lendo = true; laco(); });
 
+// Os quatro pedidos da abertura saem juntos; cada parte é desenhada assim que chega.
 async function iniciar() { if (!token) return Mukifo.pedir(() => { token = Mukifo.token(); iniciar(); }); window.Menu && Menu.barra();
-  cardapio = (await (await fetch('/api/venda/cardapio', { cache: 'no-store' })).json()).categorias; desenharCardapio();
-  try { const mq = await api('/api/venda/maquininhas'); maqs = mq.maquininhas; celLigado = !!mq.celular; } catch {} await lerComandas(); atualizarResumo(); lerRetiradas().catch(() => {}); }
+  const cardapioP = fetch('/api/venda/cardapio', { cache: 'no-store' }).then((r) => r.json()).then((j) => { cardapio = j.categorias; desenharCardapio(); });
+  const maqP = api('/api/venda/maquininhas').then((mq) => { maqs = mq.maquininhas; celLigado = !!mq.celular; }).catch(() => {});
+  const comandasP = lerComandas().then(() => atualizarResumo());
+  const retiradasP = lerRetiradas().catch(() => {});
+  await Promise.all([cardapioP, maqP, comandasP, retiradasP]); }
 // Cobrar no celular (InfiniteTap): cria a cobrança, pede o link ao servidor e abre o app InfinitePay neste celular.
 async function abrirTap(cid) {
   const t = await api(`/api/venda/cobrancas/${cid}/tap/iniciar`, 'POST', {});

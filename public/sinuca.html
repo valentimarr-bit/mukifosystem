@@ -92,7 +92,7 @@ let buscaT; document.addEventListener('input', (e) => {
     try { const j = await api('/api/sinuca/jogadores?q=' + encodeURIComponent(q)); box.innerHTML = j.jogadores.map((x) => `<button class="btn sec" style="min-height:44px;font-size:16px" data-a="adv" data-id="${esc(x.id)}" data-nome="${esc(x.nome)}">${esc(x.nome)}</button>`).join('') + (j.jogadores.length ? '' : '<div class="mut">Ninguém com esse nome. Pode enviar assim mesmo: o balcão confere.</div>'); } catch {} }, 300);
 });
 const relogio = () => { const r = $('#rest'); if (r && est?.minha?.expira_em) { const s = Math.max(0, Math.round((new Date(est.minha.expira_em) - Date.now()) / 1000)); r.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } };
-setInterval(() => { if (!document.hidden) carregar(); }, 5000); setInterval(relogio, 1000);
+setInterval(() => { if (!document.hidden) carregar(); }, 10000); setInterval(relogio, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 carregar();

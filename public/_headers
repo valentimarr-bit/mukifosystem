@@ -6,10 +6,79 @@
   Permissions-Policy: camera=(self), geolocation=(self), microphone=()
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://accounts.google.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/campeonato.html
+  Cache-Control: no-cache
+
+/canais.html
+  Cache-Control: no-cache
+
+/cliente.html
+  Cache-Control: no-cache
+
+/confirmar-email.html
+  Cache-Control: no-cache
+
+/entrar.html
+  Cache-Control: no-cache
+
+/fiscal.html
+  Cache-Control: no-cache
+
+/gestao.html
+  Cache-Control: no-cache
+
+/inicio.html
+  Cache-Control: no-cache
+
+/manual.html
+  Cache-Control: no-cache
+
+/mesas.html
+  Cache-Control: no-cache
+
+/pagamentos.html
+  Cache-Control: no-cache
+
+/pix.html
+  Cache-Control: no-cache
+
+/placar.html
+  Cache-Control: no-cache
+
+/privacidade.html
+  Cache-Control: no-cache
+
+/producao.html
+  Cache-Control: no-cache
+
+/sinuca.html
+  Cache-Control: no-cache
+
+/tap.html
+  Cache-Control: no-cache
+
+/termos.html
+  Cache-Control: no-cache
+
+/torneio.html
+  Cache-Control: no-cache
+
+/venda.html
+  Cache-Control: no-cache
+
+/compras/*
+  Cache-Control: no-cache
+
 /qrcode.js
   Cache-Control: public, max-age=86400
 /fotos.js
-  Cache-Control: public, max-age=300
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
 /tema.js
   Cache-Control: public, max-age=300, stale-while-revalidate=86400
 /entrar.js
