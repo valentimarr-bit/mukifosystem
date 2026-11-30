@@ -8,7 +8,7 @@ import { cobrarPix, pixDaRef } from './pagamentos/gateways.js';
 import { clienteLogado, bloqueioEmail } from './clientes.js';
 import { textosPedido } from './textos.js';
 import { debitarSaldo } from './carteira.js';
-import { esperaDoDia } from './venda.js';
+import { esperaDoDiaCacheada } from './venda.js';
 import { carregarPromocoes } from './promocao.js';
 import { precoDaHora, dentroDaAgenda } from './dominio/promocao.js';
 
@@ -26,10 +26,16 @@ function iguais(a, b) {                                                         
   return d === 0;
 }
 
+// Dados do Pix mudam só quando o Dono salva: ficam 60 s por isolate (o app lê a cada pedido e a cada consulta de status).
+// Devolve sempre uma cópia: quem chama pode alterar o objeto (criarPedido troca a chave em teste) sem mexer no cache.
+let cachePix = null;
 export async function lerPix(db) {
+  if (cachePix?.db === db && cachePix.ate > Date.now()) return { ...cachePix.valor };
   const { results } = await db.prepare("SELECT chave, valor FROM configuracao WHERE chave IN ('pix_chave','pix_nome','pix_cidade')").all();
   const c = Object.fromEntries(results.map((r) => [r.chave, r.valor]));
-  return { chave: c.pix_chave ?? '', nome: c.pix_nome ?? 'MUKIFO', cidade: c.pix_cidade ?? 'PORTO ALEGRE' };
+  const valor = { chave: c.pix_chave ?? '', nome: c.pix_nome ?? 'MUKIFO', cidade: c.pix_cidade ?? 'PORTO ALEGRE' };
+  cachePix = { db, ate: Date.now() + 60000, valor };
+  return { ...valor };
 }
 export async function salvarPix(db, corpo) {
   const chave = String(corpo?.chave ?? '').trim();
@@ -37,6 +43,7 @@ export async function salvarPix(db, corpo) {
   const nome = String(corpo?.nome ?? '').trim() || 'MUKIFO', cidade = String(corpo?.cidade ?? '').trim() || 'PORTO ALEGRE';
   await db.batch([['pix_chave', chave], ['pix_nome', nome.slice(0, 25)], ['pix_cidade', cidade.slice(0, 15)]]
     .map(([k, v]) => db.prepare('INSERT INTO configuracao (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor').bind(k, v)));
+  cachePix = null;   // o próximo lerPix já lê o Pix novo
   return json({ ok: true, ...(await lerPix(db)) });
 }
 
@@ -152,7 +159,7 @@ async function verStatus(db, request, id) {
     db.prepare(`SELECT i.nome, i.quantidade, i.entregue_qtd AS entregue, COALESCE(pr.pronta_entrega, 0) AS pronta FROM item_pedido i
                 LEFT JOIN produto pr ON pr.id = i.produto_id WHERE i.pedido_id = ? ORDER BY i.id`).bind(id).all(),
     ['recebido', 'preparando'].includes(p.status) ? filaDoPedido(db, id, p) : null,
-    esperaDoDia(db),
+    esperaDoDiaCacheada(db),   // 20 s por isolate: a tela consulta a cada 3,5 s
     p.status === 'aguardando_pagamento' ? Promise.all([lerPix(db), pixDoPedido(db, id)]).then(([pixBar, viaGateway]) =>
       viaGateway ?? gerarPix({ ...pixBar, valor: p.total, txid: `MKF${p.dia.replaceAll('-', '')}${p.numero}` })) : null,
     p.status === 'cancelado' ? db.prepare('SELECT 1 AS x FROM cancelamento WHERE pedido_id = ?').bind(id).first() : null]);
@@ -210,13 +217,17 @@ export async function rotearCliente(request, env, url) {
 }
 
 // ---- balcão: conferir o QR do cliente ----
-export async function listarRetiradas(db) {
+/** Pedidos do app à espera de retirada e pagamentos aguardando (dados, sem Response: quem chama monta a resposta). */
+export async function dadosRetiradas(db) {
   const [{ results }, { results: aguardando }] = await Promise.all([
     db.prepare(`SELECT id, numero, nome_cliente, status, total, pago_em FROM pedido
      WHERE origem = 'celular' AND status IN ('recebido', 'preparando', 'pronto') ORDER BY pago_em, id`).all(),
     db.prepare(`SELECT p.id, p.numero, p.nome_cliente, p.total, p.expira_em, c.id AS cobranca_id FROM pedido p JOIN cobranca c ON c.pedido_id = p.id AND c.status = 'pendente'
      WHERE p.origem = 'celular' AND p.status = 'aguardando_pagamento' AND p.expira_em >= datetime('now') ORDER BY p.criado_em`).all()]);
-  return json({ pedidos: results, aguardando });
+  return { pedidos: results, aguardando };
+}
+export async function listarRetiradas(db) {
+  return json(await dadosRetiradas(db));
 }
 
 export async function validarRetirada(db, corpo, eu) {
@@ -276,8 +287,8 @@ async function filaDoPedido(db, id, eu = null) {
   eu ??= await db.prepare('SELECT pago_em, dia, preparo_em FROM pedido WHERE id = ?').bind(id).first();
   if (!eu?.pago_em) return null;
   const abertos = "dia = ? AND pago_em IS NOT NULL AND pronto_em IS NULL AND ((origem = 'celular' AND status IN ('recebido', 'preparando')) OR (origem = 'balcao' AND status = 'entregue'))";
-  const [a, t] = await Promise.all([
-    db.prepare(`SELECT COUNT(*) AS n FROM pedido WHERE ${abertos} AND id <> ? AND (pago_em < ? OR (pago_em = ? AND id < ?))`).bind(eu.dia, id, eu.pago_em, eu.pago_em, id).first(),
-    db.prepare(`SELECT COUNT(*) AS n FROM pedido WHERE ${abertos}`).bind(eu.dia).first()]);
-  return { a_frente: a.n, na_fila: t.n, posicao: a.n + 1, em_preparo: !!eu.preparo_em };
+  // uma consulta só: quantos abertos no total, e quantos vêm antes deste pedido (antes eram duas consultas)
+  const f = await db.prepare(`SELECT COALESCE(SUM(CASE WHEN id <> ? AND (pago_em < ? OR (pago_em = ? AND id < ?)) THEN 1 ELSE 0 END), 0) AS a, COUNT(*) AS t FROM pedido WHERE ${abertos}`)
+    .bind(id, eu.pago_em, eu.pago_em, id, eu.dia).first();
+  return { a_frente: f.a, na_fila: f.t, posicao: f.a + 1, em_preparo: !!eu.preparo_em };
 }

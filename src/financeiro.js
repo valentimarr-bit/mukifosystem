@@ -2,6 +2,7 @@
 // Só quem tem o módulo "financeiro" no painel de permissões (o superadmin sempre tem), exceto o caixa do turno (qualquer pessoa logada lança sangria/suprimento e fecha o caixa).
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
+import { deBase64 } from './fotos.js';
 import { diaDoTurno } from './venda.js';
 import { periodo } from './desempenho.js';
 import { cnpjValido, chaveValida, lerChave, soDigitos } from './dominio/fiscal.js';
@@ -86,7 +87,7 @@ async function anexo(db, request, id, eu) {
   if (m === 'GET') {
     const f = await db.prepare('SELECT mime, dados_b64, nome FROM despesa_anexo WHERE despesa_id = ?').bind(id).first();
     if (!f) return erro('Sem arquivo.', 404);
-    return new Response(Uint8Array.from(atob(f.dados_b64), (ch) => ch.charCodeAt(0)), { headers: { 'content-type': f.mime, 'cache-control': 'private, no-store', 'content-disposition': `inline; filename="nota-${id}.${f.mime === 'application/pdf' ? 'pdf' : 'jpg'}"` } });
+    return new Response(deBase64(f.dados_b64), { headers: { 'content-type': f.mime, 'cache-control': 'private, no-store', 'content-disposition': `inline; filename="nota-${id}.${f.mime === 'application/pdf' ? 'pdf' : 'jpg'}"` } });
   }
   if (m === 'DELETE') { await db.prepare('DELETE FROM despesa_anexo WHERE despesa_id = ?').bind(id).run(); return json({ ok: true }); }
   if (m !== 'PUT') return null;

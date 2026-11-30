@@ -129,7 +129,7 @@ async function desenhar() {
   if (Date.now() < trava) return;
   const foco = document.activeElement, guarda = foco && foco.matches?.('input') && foco.value ? { chave: foco.id || foco.dataset.mesa, v: foco.value } : null;
   try { MukifoChave.trocar($('#m'), modId ? await modalidade() : await lista()); if (aberta) desenharFolha(); } catch (e) { if (!$('#m').children.length || $('#m').textContent === 'Carregando…') $('#m').innerHTML = `<div class="card erro">${esc(e.message)}</div>`; }
-  clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !document.activeElement?.matches?.('input,details[open] *')) desenhar(); }, 5000);
+  clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !document.activeElement?.matches?.('input,details[open] *')) desenhar(); }, 10000);
 }
 const pega = (el, f) => el.closest('details,.card').querySelector(`[data-f=${f}]`).value;
 document.addEventListener('click', async (e) => {

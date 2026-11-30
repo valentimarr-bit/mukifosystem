@@ -1,4 +1,8 @@
-// Divide um arquivo .sql em comandos (respeita textos entre aspas e comentários --).
+// CREATE TRIGGER tem ponto e vírgula dentro do BEGIN ... END: só termina quando abertos e fechados batem.
+const ehGatilho = (s) => /^\s*CREATE\s+(TEMP\s+)?TRIGGER\b/i.test(s);
+const fechado = (s) => (s.match(/\bEND\b/gi) ?? []).length >= (s.match(/\b(BEGIN|CASE)\b/gi) ?? []).length;
+
+// Divide um arquivo .sql em comandos (respeita textos entre aspas, comentários -- e corpos de CREATE TRIGGER).
 export function comandosSql(texto) {
   const cmds = [];
   let atual = '', aspas = false;
@@ -7,6 +11,7 @@ export function comandosSql(texto) {
     if (aspas) { atual += c; if (c === "'") aspas = false; continue; } // '' vira dois toggles: ok
     if (c === "'") { aspas = true; atual += c; continue; }
     if (c === '-' && texto[i + 1] === '-') { while (i < texto.length && texto[i] !== '\n') i++; atual += '\n'; continue; }
+    if (c === ';' && ehGatilho(atual) && !fechado(atual)) { atual += c; continue; }
     if (c === ';') { const s = atual.trim(); if (s) cmds.push(s); atual = ''; continue; }
     atual += c;
   }

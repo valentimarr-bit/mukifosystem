@@ -73,7 +73,7 @@ async function carregarHistorico(db) {
 
 async function estoqueAtual(db) {
   const { results } = await db.prepare(
-    'SELECT i.nome, COALESCE(SUM(m.quantidade), 0) AS q FROM insumo i LEFT JOIN movimento_estoque m ON m.insumo_id = i.id GROUP BY i.id').all();
+    'SELECT i.nome, i.saldo AS q FROM insumo i').all();
   return new Map(results.map((r) => [r.nome, r.q]));
 }
 
@@ -249,8 +249,13 @@ async function postContagem(db, body) {
 }
 
 /** Registra uma compra: entrada no estoque e atualização do preço. Devolve {erro} ou {compra_id, total}. */
-export async function registrarCompra(db, { fornecedor, data, usuario, itens }) {
-  const insumos = new Map((await carregarInsumos(db)).map((i) => [i.nome, i]));
+/** Insumos ativos por nome (para passar a registrarCompra sem reler a cada compra). */
+export async function mapaInsumosPorNome(db) {
+  return new Map((await carregarInsumos(db)).map((i) => [i.nome, i]));
+}
+
+export async function registrarCompra(db, { fornecedor, data, usuario, itens, insumos: cache }) {
+  const insumos = cache ?? await mapaInsumosPorNome(db);
   for (const it of itens) if (!insumos.has(it.insumo) || !(Number(it.quantidade) > 0)) return { erro: `Item inválido: ${it.insumo}` };
   const forn = fornecedor ? await db.prepare('SELECT id FROM fornecedor WHERE nome = ?').bind(fornecedor).first() : null;
   const total = r2(itens.reduce((t, i) => t + (Number(i.valor_pago) || 0), 0));
@@ -443,7 +448,7 @@ async function visualDaCasa(request, env, db) {
 
 // ---------------- roteador ----------------
 
-export async function rotearApi(request, env, url) {
+export async function rotearApi(request, env, url, ctx) {
   const db = env.DB;
   if (!db) return erro('Banco de dados ainda não configurado (fase 2: ver README)', 503);
   const m = request.method;
@@ -513,7 +518,7 @@ export async function rotearApi(request, env, url) {
   if (p.startsWith('/api/conta/carteira')) return rotearCarteira(request, env, url);
   if (p.startsWith('/api/conta/')) return rotearConta(request, env, url);
   if (p === '/api/clientes' || p.startsWith('/api/clientes/')) return rotearClientes(request, env, url);
-  if (p === '/api/producao' || p.startsWith('/api/producao/')) return rotearProducao(request, env, url);
+  if (p === '/api/producao' || p.startsWith('/api/producao/')) return rotearProducao(request, env, url, ctx);
   if (p === '/api/cancelamentos' || /^\/api\/pedidos\/[\w-]+\/cancelar$/.test(p)) return rotearCancelamento(request, env, url);
   if (p === '/api/fornecedores' || p.startsWith('/api/fornecedores/')) return rotearFornecedores(request, env, url);
   if (p === '/api/planilhas' || p.startsWith('/api/planilhas/')) return rotearPlanilhas(request, env, url);

@@ -89,8 +89,7 @@ $('#fila').onclick = async (e) => { const bc = e.target.closest('[data-cancelar]
 $('#som').onclick = () => { som = !som; $('#som').textContent = '🔔 Som: ' + (som ? 'ligado' : 'desligado'); if (som) bipe(); };
 function iniciar() { if (!token) return Mukifo.pedir(() => { token = Mukifo.token(); iniciar(); }); window.Menu && Menu.barra(); clearInterval(timer); atualizar(); timer = setInterval(() => { if (!document.hidden) atualizar(); }, 4000); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && token) atualizar(); });
-const puxarCanais = () => { if (token && !document.hidden) fetch('/api/canais/sincronizar', { method: 'POST', headers: { authorization: 'Bearer ' + token } }).catch(() => {}); };
-setInterval(puxarCanais, 30000);
+// Sem timer de sincronização de canais aqui: o cron por minuto do Worker já sincroniza (e não há botão manual nesta tela).
 let cancelando = null;
 function abrirCancelar(d) { cancelando = d.cancelar; $('#cNum').textContent = d.num; $('#cMotivo').value = ''; $('#cErro').textContent = '';
   document.querySelectorAll('[name=est]').forEach((r) => r.checked = false); $('#cEstoque').checked = d.st === 'recebido'; $('#dCancelar').showModal(); $('#cMotivo').focus(); }

@@ -1,6 +1,8 @@
 // Auditoria: grava quem fez o quê (toda chamada que muda algo, e todo login) e deixa o superadmin consultar.
 import { json } from './api.js';
 import { usuarioLogado, hashToken } from './auth.js';
+import { clienteLogado } from './clientes.js';
+import { inicioDoDia, fimDoDia } from './dominio/datas.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const RETENCAO_DIAS = 180;
@@ -46,8 +48,8 @@ export async function identificarAtor(request, env, corpoLogin) {
   const eu = await usuarioLogado(request, env).catch(() => null);
   if (eu) return { tipo: 'equipe', nome: eu.nome, papel: eu.papel };
   const t = request.headers.get('X-Sessao-Cliente');
-  if (t && env.DB) {
-    const c = await env.DB.prepare("SELECT c.nome FROM cliente_sessao s JOIN cliente c ON c.id = s.cliente_id WHERE s.token_hash = ? AND s.expira_em > datetime('now')").bind(await hashToken(t)).first().catch(() => null);
+  if (t && env.DB) {   // a mesma consulta da conta do cliente, já guardada na requisição: a rota não repete a leitura
+    const c = await clienteLogado(request, env).catch(() => null);
     if (c) return { tipo: 'cliente', nome: c.nome, papel: null };
   }
   const tentativa = corpoLogin?.nome ?? corpoLogin?.login;   // login com senha errada: registra quem tentou entrar
@@ -80,8 +82,8 @@ export async function rotearAuditoria(request, env, url) {
   const onde = [], b = [];
   if (s.get('pessoa')) { onde.push('ator_nome = ?'); b.push(s.get('pessoa')); }
   if (['equipe', 'cliente', 'visitante'].includes(s.get('tipo'))) { onde.push('ator_tipo = ?'); b.push(s.get('tipo')); }
-  if (ok(s.get('de'))) { onde.push("date(datetime(quando, '-3 hours')) >= ?"); b.push(s.get('de')); }
-  if (ok(s.get('ate'))) { onde.push("date(datetime(quando, '-3 hours')) <= ?"); b.push(s.get('ate')); }
+  if (ok(s.get('de'))) { onde.push('quando >= ?'); b.push(inicioDoDia(s.get('de'))); }
+  if (ok(s.get('ate'))) { onde.push('quando < ?'); b.push(fimDoDia(s.get('ate'))); }
   if (s.get('so_erros') === '1') onde.push('status >= 400');
   const q = (s.get('q') ?? '').trim().toLowerCase().replace(/[%_]/g, '');
   if (q) { onde.push("(LOWER(acao) LIKE ? OR LOWER(COALESCE(resumo, '')) LIKE ? OR LOWER(rota) LIKE ?)"); b.push(`%${q}%`, `%${q}%`, `%${q}%`); }
