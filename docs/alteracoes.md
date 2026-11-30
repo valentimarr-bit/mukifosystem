@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-11-30 — **Estoque e relatórios mais rápidos**: saldo de cada insumo guardado e atualizado sozinho (cache de `movimento_estoque`, que continua sendo a verdade); a trava de venda e a tela de estoque leem esse saldo. Desempenho e Auditoria usam índices por data (sem funções no campo); a lista de clientes ficou mais leve; a exportação de vendas tem limite de 1 ano e avisa quando corta em 20.000 linhas. Migração 0045.
 - 2026-11-30 — **Cobrar no celular (InfiniteTap)**: a venda tem o botão 📱 Cobrar no celular (débito ou crédito); o celular vira maquininha pelo app InfinitePay e a venda fecha sozinha quando volta (`/venda.html`, página de retorno `/tap.html`). O Dono liga e configura InfiniteTag e CNPJ, e confere os pagamentos pelo NSU na seção "Conferência InfiniteTap" (`/pagamentos.html`). Migração 0044.
 - 2026-11-30 — **Manual some com módulo desligado**: quando o Dono desliga um módulo (aba Conta), a parte dele no manual (seção e item do índice) fica escondida; o manual lê a lista em `/api/modulos` com o login de quem abre a página (`/manual.html`). Os títulos de `docs/manual.md` ganharam `{modulo=id}`.
 - 2026-11-30 — **Ver a senha**: todo campo de senha (entrar, trocar senha, criar conta, esqueci a senha, app do cliente) tem o botão 👁 para mostrar ou esconder o que foi digitado.

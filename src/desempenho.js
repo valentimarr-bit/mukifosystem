@@ -3,6 +3,7 @@ import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { diaDoTurno } from './venda.js';
 import { normalizarNome } from './dominio/estoque.js';
+import { inicioDoDia, fimDoDia } from './dominio/datas.js';
 
 const r2 = (x) => Math.round((x ?? 0) * 100) / 100;
 const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
@@ -58,16 +59,29 @@ export async function extras(db, de, ate) {
   const [ops, cli, novos, pontos] = await Promise.all([
     q(`SELECT COALESCE(operador, 'sem registro') AS operador, COUNT(*) AS vendas, SUM(total) AS fat FROM pedido p WHERE ${VENDA} AND origem IN ('balcao', 'celular') AND dia BETWEEN ? AND ? GROUP BY operador ORDER BY fat DESC`, de, ate),
     db.prepare(`SELECT COUNT(*) AS pedidos, COUNT(DISTINCT cliente_id) AS clientes, COALESCE(SUM(total), 0) AS fat FROM pedido p WHERE ${VENDA} AND cliente_id IS NOT NULL AND dia BETWEEN ? AND ?`).bind(de, ate).first(),
-    db.prepare("SELECT COUNT(*) AS n FROM cliente WHERE date(datetime(criado_em, '-3 hours')) BETWEEN ? AND ?").bind(de, ate).first(),
-    db.prepare("SELECT COALESCE(SUM(CASE WHEN pontos > 0 THEN pontos END), 0) AS dados FROM ponto_mov WHERE date(datetime(criado_em, '-3 hours')) BETWEEN ? AND ?").bind(de, ate).first(),
+    db.prepare("SELECT COUNT(*) AS n FROM cliente WHERE criado_em >= ? AND criado_em < ?").bind(inicioDoDia(de), fimDoDia(ate)).first(),
+    db.prepare("SELECT COALESCE(SUM(CASE WHEN pontos > 0 THEN pontos END), 0) AS dados FROM ponto_mov WHERE criado_em >= ? AND criado_em < ?").bind(inicioDoDia(de), fimDoDia(ate)).first(),
   ]);
   return { operadores: ops.map((o) => ({ ...o, fat: r2(o.fat) })), clientes: { pedidos: cli.pedidos, distintos: cli.clientes, fat: r2(cli.fat), novos: novos.n, pontos_dados: pontos.dados } };
 }
 
-export async function periodo(db, de, ate) {
+// Custo de ficha por produto e lista de produtos: não dependem do período, então são lidos uma vez por pedido.
+export function cadastroCustos(db) {
+  const q = (sql) => db.prepare(sql).all().then((r) => r.results);
+  return Promise.all([
+    q(`WITH fc AS (SELECT ft.produto_id AS id, SUM(ft.quantidade / i.conteudo * COALESCE(i.preco_unidade, i.preco_referencia, 0)) AS cmv
+         FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id GROUP BY ft.produto_id)
+       SELECT p.id, p.nome_normalizado AS norm,
+         COALESCE(fc.cmv, 0) + COALESCE((SELECT SUM(ci.quantidade * COALESCE(f2.cmv, 0)) FROM combo_item ci LEFT JOIN fc f2 ON f2.id = ci.produto_id WHERE ci.combo_id = p.id), 0) AS cmv
+       FROM produto p LEFT JOIN fc ON fc.id = p.id`),
+    q('SELECT id, nome, categoria FROM produto'),
+  ]).then(([custos, produtos]) => ({ custos, produtos }));
+}
+
+export async function periodo(db, de, ate, cad = cadastroCustos(db)) {
   const q = (sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results);
   const um = (sql, ...b) => db.prepare(sql).bind(...b).first();
-  const [tot, dias, hora, formas, maqs, origens, itens, canc, perdas, compras, custos, produtos] = await Promise.all([
+  const [tot, dias, hora, formas, maqs, origens, itens, canc, perdas, compras, { custos, produtos }] = await Promise.all([
     um(`SELECT COALESCE(SUM(CASE WHEN origem <> 'relatorio' THEN 1 ELSE 0 END), 0) AS vendas, COALESCE(SUM(total), 0) AS fat,
            COALESCE(SUM(CASE WHEN origem <> 'relatorio' THEN total END), 0) AS fat_reais,
            COALESCE((SELECT SUM(ip.quantidade) FROM item_pedido ip JOIN pedido q ON q.id = ip.pedido_id WHERE q.origem <> 'relatorio' AND q.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento') AND q.dia BETWEEN ? AND ?), 0) AS itens
@@ -85,13 +99,9 @@ export async function periodo(db, de, ate) {
     um(`SELECT COALESCE(SUM(CASE WHEN tipo = 'perda' THEN -custo END), 0) AS perdas,
                COALESCE(SUM(CASE WHEN tipo = 'diferenca_contagem' AND custo < 0 THEN -custo END), 0) AS sumiu,
                COALESCE(SUM(CASE WHEN tipo = 'diferenca_contagem' AND custo > 0 THEN custo END), 0) AS sobrou
-        FROM movimento_estoque WHERE date(datetime(criado_em, '-3 hours')) BETWEEN ? AND ?`, de, ate),
+        FROM movimento_estoque WHERE criado_em >= ? AND criado_em < ?`, inicioDoDia(de), fimDoDia(ate)),
     um('SELECT COALESCE(SUM(total), 0) AS total, COUNT(*) AS n FROM compra WHERE data BETWEEN ? AND ?', de, ate),
-    q(`SELECT p.id, p.nome_normalizado AS norm,
-        (SELECT COALESCE(SUM(ft.quantidade / i.conteudo * COALESCE(i.preco_unidade, i.preco_referencia, 0)), 0) FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = p.id)
-        + (SELECT COALESCE(SUM(ci.quantidade * (SELECT COALESCE(SUM(ft.quantidade / i.conteudo * COALESCE(i.preco_unidade, i.preco_referencia, 0)), 0) FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = ci.produto_id)), 0) FROM combo_item ci WHERE ci.combo_id = p.id) AS cmv
-        FROM produto p`),
-    q('SELECT id, nome, categoria FROM produto'),
+    cad,
   ]);
 
   const porId = new Map(custos.map((c) => [c.id, c.cmv])), porNome = new Map(custos.map((c) => [c.norm, c]));
@@ -133,11 +143,12 @@ export async function getDesempenho(request, env, url) {
   const n = Math.round((new Date(ate) - new Date(de)) / 864e5) + 1;
   if (n > 366) return json({ erro: 'Escolha no máximo 1 ano.' }, 400);
   const antesAte = somarDias(de, -1), antesDe = somarDias(de, -n);
+  const cad = cadastroCustos(db);   // lido uma vez e usado pelos dois períodos
   const [atual, anterior, alertas, esgot, tmp, tmpAnt, ext] = await Promise.all([
-    periodo(db, de, ate), periodo(db, antesDe, antesAte),
-    db.prepare(`SELECT COUNT(*) AS n FROM insumo i WHERE ativo = 1 AND minimo_alerta IS NOT NULL AND COALESCE((SELECT SUM(quantidade) FROM movimento_estoque WHERE insumo_id = i.id), 0) <= minimo_alerta`).first(),
+    periodo(db, de, ate, cad), periodo(db, antesDe, antesAte, cad),
+    db.prepare("SELECT COUNT(*) AS n FROM insumo i WHERE ativo = 1 AND minimo_alerta IS NOT NULL AND i.saldo <= minimo_alerta").first(),
     db.prepare(`SELECT COUNT(*) AS n FROM insumo i WHERE ativo = 1 AND (EXISTS (SELECT 1 FROM movimento_estoque WHERE insumo_id = i.id AND tipo <> 'venda') OR EXISTS (SELECT 1 FROM contagem WHERE insumo_id = i.id))
-                AND COALESCE((SELECT SUM(quantidade) FROM movimento_estoque WHERE insumo_id = i.id), 0) <= 0`).first(),
+                AND i.saldo <= 0`).first(),
     tempos(db, de, ate), tempos(db, antesDe, antesAte), extras(db, de, ate),
   ]);
   const antes = new Map(anterior.produtos.map((x) => [normalizarNome(x.nome), x]));

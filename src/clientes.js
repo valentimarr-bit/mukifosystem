@@ -206,12 +206,20 @@ export async function rotearClientes(request, env, url) {
   const db = env.DB, m = request.method, p = url.pathname;
   const atendente = eu?.papel === 'atendente' || eu?.cargo === 'Atendente';   // atendente não mexe em saldo nem senha do cliente
   if (m === 'GET' && p === '/api/clientes') {
-    const q = `%${(url.searchParams.get('q') ?? '').trim().toLowerCase().replace(/[%_]/g, '')}%`;
-    const { results } = await db.prepare(`SELECT c.*, (SELECT COUNT(*) FROM pedido p WHERE p.cliente_id = c.id AND p.status IN ('recebido','preparando','pronto','entregue')) AS pedidos,
-      (SELECT MAX(p.dia) FROM pedido p WHERE p.cliente_id = c.id) AS ultima_visita FROM cliente c
-      WHERE LOWER(c.nome) LIKE ?1 OR c.celular LIKE ?1 OR LOWER(COALESCE(c.email, '')) LIKE ?1 ORDER BY c.pontos_total DESC, c.criado_em DESC LIMIT 300`).bind(q).all();
-    const porNivel = {}; for (const x of results) { const n = nivelDe(x.pontos_total).nome; porNivel[n] = (porNivel[n] ?? 0) + 1; }
-    return json({ total: results.length, por_nivel: porNivel, clientes: results.map((x) => ({ id: x.id, nome: x.nome, celular: x.celular, email: x.email, pontos: x.pontos, pontos_total: x.pontos_total, nivel: nivelDe(x.pontos_total).nome, emoji: nivelDe(x.pontos_total).emoji, pedidos: x.pedidos, ultima_visita: x.ultima_visita, ativo: !!x.ativo, criado_em: x.criado_em, celular_verificado: !!x.celular_verificado_em })) });
+    const termo = (url.searchParams.get('q') ?? '').trim().toLowerCase().replace(/[%_]/g, '');
+    const pre = termo ? [`%${termo}%`] : [];
+    const W = termo ? "WHERE (LOWER(c.nome) LIKE ?1 OR c.celular LIKE ?1 OR LOWER(COALESCE(c.email, '')) LIKE ?1)" : '';
+    const ate = (n) => [...pre, n];   // limites do nível entram depois do termo da busca
+    const niveis = NIVEIS.map((x, i) => ({ nome: x.nome, min: x.min, max: NIVEIS[i + 1]?.min ?? 1e15 }));
+    const [{ results }, tot, ...porNivelN] = await Promise.all([
+      db.prepare(`SELECT c.*, (SELECT COUNT(*) FROM pedido p WHERE p.cliente_id = c.id AND p.status IN ('recebido','preparando','pronto','entregue')) AS pedidos,
+        (SELECT MAX(p.dia) FROM pedido p WHERE p.cliente_id = c.id) AS ultima_visita FROM cliente c
+        ${W} ORDER BY c.pontos_total DESC, c.criado_em DESC LIMIT 300`).bind(...pre).all(),
+      db.prepare(`SELECT COUNT(*) AS n FROM cliente c ${W}`).bind(...pre).first(),
+      ...niveis.map((x) => db.prepare(`SELECT COUNT(*) AS n FROM cliente c ${W ? W + ' AND' : 'WHERE'} c.pontos_total >= ?${pre.length + 1} AND c.pontos_total < ?${pre.length + 2}`).bind(...ate(x.min).concat([x.max])).first()),
+    ]);
+    const porNivel = {}; niveis.forEach((x, i) => { const n = porNivelN[i]?.n ?? 0; if (n) porNivel[x.nome] = n; });
+    return json({ total: tot.n, por_nivel: porNivel, clientes: results.map((x) => ({ id: x.id, nome: x.nome, celular: x.celular, email: x.email, pontos: x.pontos, pontos_total: x.pontos_total, nivel: nivelDe(x.pontos_total).nome, emoji: nivelDe(x.pontos_total).emoji, pedidos: x.pedidos, ultima_visita: x.ultima_visita, ativo: !!x.ativo, criado_em: x.criado_em, celular_verificado: !!x.celular_verificado_em })) });
   }
   const k = p.match(/^\/api\/clientes\/([\w-]+)(\/pontos|\/codigo-senha|\/saldo)?$/); if (!k) return null;
   if (m === 'POST' && (k[2] === '/saldo' || k[2] === '/codigo-senha') && atendente) return erro('Só gerente ou dono pode fazer isso.', 403);

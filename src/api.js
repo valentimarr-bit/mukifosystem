@@ -73,7 +73,7 @@ async function carregarHistorico(db) {
 
 async function estoqueAtual(db) {
   const { results } = await db.prepare(
-    'SELECT i.nome, COALESCE(SUM(m.quantidade), 0) AS q FROM insumo i LEFT JOIN movimento_estoque m ON m.insumo_id = i.id GROUP BY i.id').all();
+    'SELECT i.nome, i.saldo AS q FROM insumo i').all();
   return new Map(results.map((r) => [r.nome, r.q]));
 }
 
@@ -249,8 +249,13 @@ async function postContagem(db, body) {
 }
 
 /** Registra uma compra: entrada no estoque e atualização do preço. Devolve {erro} ou {compra_id, total}. */
-export async function registrarCompra(db, { fornecedor, data, usuario, itens }) {
-  const insumos = new Map((await carregarInsumos(db)).map((i) => [i.nome, i]));
+/** Insumos ativos por nome (para passar a registrarCompra sem reler a cada compra). */
+export async function mapaInsumosPorNome(db) {
+  return new Map((await carregarInsumos(db)).map((i) => [i.nome, i]));
+}
+
+export async function registrarCompra(db, { fornecedor, data, usuario, itens, insumos: cache }) {
+  const insumos = cache ?? await mapaInsumosPorNome(db);
   for (const it of itens) if (!insumos.has(it.insumo) || !(Number(it.quantidade) > 0)) return { erro: `Item inválido: ${it.insumo}` };
   const forn = fornecedor ? await db.prepare('SELECT id FROM fornecedor WHERE nome = ?').bind(fornecedor).first() : null;
   const total = r2(itens.reduce((t, i) => t + (Number(i.valor_pago) || 0), 0));

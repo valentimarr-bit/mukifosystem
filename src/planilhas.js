@@ -2,9 +2,10 @@
 // Regras: o arquivo é conferido por inteiro ANTES de gravar; se houver qualquer erro, nada é gravado.
 // Célula em branco = "não mexer" (nos cadastros que já existem).
 import { json } from './api.js';
-import { registrarCompra } from './api.js';
+import { registrarCompra, mapaInsumosPorNome } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { normalizarNome } from './dominio/estoque.js';
+import { inicioDoDia, fimDoDia } from './dominio/datas.js';
 import { validarDespesa } from './financeiro.js';
 import { diaDoTurno } from './venda.js';
 
@@ -178,11 +179,11 @@ const DATASETS = {
     descricao: 'Preencha só a coluna “Contado”. Para cada item contado, o sistema acerta o estoque e guarda a diferença. Em branco = não contou.',
     colunas: [C('insumo', 'Item', 'Vodka Smirnoff 1 L'), C('embalagem', 'Embalagem', 'Garrafa 1 L', 'Só para você se orientar'), C('sistema', 'No sistema', 0, 'Só para você se orientar'), C('contado', 'Contado', 12, 'Em embalagens (aceita 0,5)')],
     async exportar(db) {
-      const { results } = await db.prepare('SELECT i.nome AS insumo, i.embalagem, ROUND(COALESCE((SELECT SUM(quantidade) FROM movimento_estoque WHERE insumo_id = i.id), 0), 3) AS sistema, i.tipo FROM insumo i WHERE i.ativo = 1 ORDER BY i.tipo, i.nome').all();
+      const { results } = await db.prepare('SELECT i.nome AS insumo, i.embalagem, ROUND(i.saldo, 3) AS sistema, i.tipo FROM insumo i WHERE i.ativo = 1 ORDER BY i.tipo, i.nome').all();
       return results.map((x) => ({ ...x, contado: '' }));
     },
     async importar(db, linhas, eu) {
-      const { results } = await db.prepare('SELECT i.id, i.nome, COALESCE(i.preco_unidade, i.preco_referencia) AS preco, COALESCE((SELECT SUM(quantidade) FROM movimento_estoque WHERE insumo_id = i.id), 0) AS atual FROM insumo i').all();
+      const { results } = await db.prepare('SELECT i.id, i.nome, COALESCE(i.preco_unidade, i.preco_referencia) AS preco, i.saldo AS atual FROM insumo i').all();
       const I = new Map(results.map((i) => [semAcento(i.nome), i])), vistos = new Set(), r = { stmts: [], criados: 0, atualizados: 0, erros: [], avisos: [] }, agora = new Date().toISOString();
       linhas.forEach((l, k) => {
         const n = k + 2, e = (m) => r.erros.push({ linha: n, erro: m });
@@ -238,7 +239,8 @@ const DATASETS = {
         const q = num(l.quantidade); if (!(q > 0)) return e('Quantidade inválida.'); const v = vazio(l.valor_pago) ? null : num(l.valor_pago); if (v !== null && !(v >= 0)) return e('Valor inválido.');
         const chave = `${d}|${forn ?? ''}`; const g = grupos.get(chave) ?? { data: d, fornecedor: forn, itens: [] }; g.itens.push({ insumo, quantidade: q, valor_pago: v }); grupos.set(chave, g);
       });
-      for (const g of grupos.values()) { r.criados++; r.depois.push(async () => { const x = await registrarCompra(db, { ...g, usuario: eu.nome }); if (x.erro) throw new Error(x.erro); }); }
+      const insumosCache = await mapaInsumosPorNome(db);   // uma leitura para todas as compras da planilha
+      for (const g of grupos.values()) { r.criados++; r.depois.push(async () => { const x = await registrarCompra(db, { ...g, usuario: eu.nome, insumos: insumosCache }); if (x.erro) throw new Error(x.erro); }); }
       return r;
     },
   },
@@ -291,9 +293,13 @@ const DATASETS = {
     async exportar(db, url) {
       const ok = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s ?? ''), ate = ok(url?.searchParams.get('ate')) ? url.searchParams.get('ate') : diaDoTurno();
       const de = ok(url?.searchParams.get('de')) ? url.searchParams.get('de') : new Date(Date.parse(ate + 'T12:00:00Z') - 29 * 864e5).toISOString().slice(0, 10);
+      const dias = Math.round((Date.parse(ate + 'T12:00:00Z') - Date.parse(de + 'T12:00:00Z')) / 864e5) + 1;
+      if (dias > 366) return { erro: 'Escolha um período de no máximo 366 dias (1 ano).' };
+      const MAX = 20000;
       const { results } = await db.prepare(`SELECT p.dia, p.numero, p.origem, p.status, p.pagamento, p.total,
-        (SELECT GROUP_CONCAT(ip.quantidade || 'x ' || ip.nome, '; ') FROM item_pedido ip WHERE ip.pedido_id = p.id) AS itens FROM pedido p WHERE p.dia BETWEEN ? AND ? ORDER BY p.dia, p.criado_em LIMIT 20000`).bind(de, ate).all();
-      return results;
+        (SELECT GROUP_CONCAT(ip.quantidade || 'x ' || ip.nome, '; ') FROM item_pedido ip WHERE ip.pedido_id = p.id) AS itens FROM pedido p WHERE p.dia BETWEEN ? AND ? ORDER BY p.dia, p.criado_em LIMIT ${MAX + 1}`).bind(de, ate).all();
+      const truncado = results.length > MAX;
+      return { linhas: results.slice(0, MAX), truncado, aviso: truncado ? `Mostrando só as primeiras ${MAX} vendas do período. Escolha um período menor para baixar tudo.` : null };
     },
   },
 };
@@ -319,7 +325,12 @@ export async function rotearPlanilhas(request, env, url) {
   const k = p.match(/^\/api\/planilhas\/([a-z_]+)$/); if (!k) return null;
   const def = DATASETS[k[1]]; if (!def) return erro('Planilha não encontrada.', 404);
   if (def.super && !eu.modulos.includes('financeiro')) return erro('Essa planilha exige acesso ao financeiro.', 403);
-  if (request.method === 'GET') return json({ colunas: def.colunas.map((c) => c.titulo), linhas: await def.exportar(db, url), chaves: def.colunas.map((c) => c.chave) });
+  if (request.method === 'GET') {
+    const x = await def.exportar(db, url);
+    if (x?.erro) return erro(x.erro, 400);
+    const linhas = Array.isArray(x) ? x : x.linhas;
+    return json({ colunas: def.colunas.map((c) => c.titulo), linhas, chaves: def.colunas.map((c) => c.chave), ...(x.truncado ? { truncado: true, aviso: x.aviso } : {}) });
+  }
   if (request.method === 'POST') {
     if (def.somenteExportar) return erro('Essa planilha é só para baixar.');
     let c; try { c = await request.json(); } catch { return erro('Corpo da requisição não é JSON'); }
