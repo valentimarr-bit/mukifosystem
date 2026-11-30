@@ -1,5 +1,7 @@
 # Promoções: revisão da lista de produtos
 
+Aprovado pelo dono em 29/11/2026: os 6 itens viraram promoção pausada no produto normal (ligar e marcar dias no Editar); os demais continuam.
+
 Esta lista mostra os produtos que têm "PROMO" no nome (e os "KIT", que o sistema junta na mesma categoria, "Promoções e kits"). Para cada um, diz qual produto normal ele copia, se a receita é a mesma e qual seria a proposta. **Nada muda no sistema até o dono aprovar.**
 
 Como ler a coluna "Receita igual?": "igual" quer dizer mesmos insumos e mesmas quantidades na ficha técnica. Se não for igual, a diferença está descrita na própria célula.
