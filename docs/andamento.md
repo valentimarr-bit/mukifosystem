@@ -2,6 +2,16 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-30 — entrar com Google na equipe (branch `login-google`)
+**Feito**
+- `src/google.js`: verificação do ID token do Google (movida de `clientes.js`), chaves públicas guardadas 1 h, `clienteGoogle(env)` = `GOOGLE_CLIENT_ID` ou `GMAIL_CLIENT_ID`.
+- `POST /api/auth/google` (equipe): só e-mail verificado de login ativo cadastrado; não cria login; zera a senha provisória (o Google confirma a pessoa); auditoria "Entrou com Google"; limite de tentativas por IP.
+- Tela Entrar e diálogo de entrada com o botão oficial; app do cliente usa a mesma chave.
+- Testes: `test/login_google.test.js` (chave RSA local, certificados simulados).
+**Em aberto**
+- Sem migração: não há `google_sub` na equipe; o vínculo é pelo e-mail (único no banco). Se o dono trocar o e-mail de um login, o Google deixa de entrar nele até o novo e-mail ser o do Google.
+- Confirmar no Google Cloud a origem `https://mukifosystem.camarim.workers.dev` no cliente OAuth.
+
 ## 2026-11-30 — conta do cliente só por e-mail (branch `cliente-email`)
 **Feito**
 - Cadastro: nome, e-mail e senha obrigatórios; celular opcional. Login só por e-mail. Conta antiga só com celular entra para cadastrar o e-mail: enquanto não cadastra, as demais ações respondem 409 `faltaEmail`; `GET/PUT /api/conta/eu` seguem liberados. Trecho marcado `REMOVER quando não houver mais cliente sem e-mail`.

@@ -39,7 +39,7 @@ export default {
           ator = await identificarAtor(request, env, corpo);
         }
         const resp = (await rotearApi(request, env, url)) ?? json({ erro: 'Rota não encontrada' }, 404);
-        if (auditar && resp.ok && /^\/api\/(auth\/(entrar|primeiro-acesso|redefinir)|conta\/(cadastro|entrar|google|redefinir))$/.test(url.pathname)) {
+        if (auditar && resp.ok && /^\/api\/(auth\/(entrar|primeiro-acesso|redefinir|google)|conta\/(cadastro|entrar|google|redefinir))$/.test(url.pathname)) {
           try {   // no login o ator só é conhecido na resposta: quem entrou conta como ele mesmo
             const r = await resp.clone().json();
             if (r.usuario) ator = { tipo: 'equipe', nome: r.usuario.nome, papel: r.usuario.papel };

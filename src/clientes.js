@@ -8,6 +8,7 @@ import { modoTeste } from './trava.js';
 import { NIVEIS, nivelDe } from './dominio/niveis.js';
 import { ajustarSaldo } from './carteira.js';
 import { enviarEmail, provedorEmail } from './email.js';
+import { verificarGoogle, certificadosGoogle, clienteGoogle } from './google.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const DIAS = 90, MAX_FALHAS = 5, BLOQUEIO_MIN = 10;
@@ -50,19 +51,6 @@ export async function creditarPontos(db, pedidoId) {
   if (!r?.meta?.changes) return 0;
   await db.prepare('UPDATE cliente SET pontos = pontos + ?1, pontos_total = pontos_total + ?1 WHERE id = ?2').bind(pts, p.cliente_id).run();
   return pts;
-}
-
-// ---- Google: confere a assinatura do token com as chaves públicas do Google ----
-export async function verificarGoogle(credential, clientId, jwks, agora = Date.now()) {
-  const [h, p, s] = String(credential ?? '').split('.'); if (!s) return null;
-  const dec = (x) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(x.length / 4) * 4, '=')), (c) => c.charCodeAt(0))));
-  let cab, dados; try { cab = dec(h); dados = dec(p); } catch { return null; }
-  const jwk = jwks?.keys?.find((k) => k.kid === cab.kid); if (!jwk || cab.alg !== 'RS256') return null;
-  const chave = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  const sig = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
-  if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', chave, sig, new TextEncoder().encode(`${h}.${p}`)))) return null;
-  if (!['https://accounts.google.com', 'accounts.google.com'].includes(dados.iss) || dados.aud !== clientId || !(dados.exp * 1000 > agora) || !dados.sub) return null;
-  return { sub: String(dados.sub), email: dados.email_verified ? String(dados.email ?? '').toLowerCase() || null : null, nome: String(dados.name ?? '').slice(0, 40) };
 }
 
 async function cadastro(db, c) {
@@ -149,9 +137,8 @@ async function redefinir(db, c) {
 }
 
 async function google(db, env, c) {
-  if (!env.GOOGLE_CLIENT_ID) return erro('O login com Google ainda não foi ligado.', 503);
-  const jwks = await (await fetch('https://www.googleapis.com/oauth2/v3/certs')).json().catch(() => null);
-  const g = await verificarGoogle(c?.credential, env.GOOGLE_CLIENT_ID, jwks); if (!g) return erro('Não consegui confirmar sua conta Google.', 401);
+  const cid = clienteGoogle(env); if (!cid) return erro('O login com Google ainda não foi ligado.', 503);
+  const g = await verificarGoogle(c?.credential, cid, await certificadosGoogle()); if (!g) return erro('Não consegui confirmar sua conta Google.', 401);
   let cli = await db.prepare('SELECT * FROM cliente WHERE google_sub = ? OR (? IS NOT NULL AND email = ?)').bind(g.sub, g.email, g.email).first();
   if (cli) { if (!cli.ativo) return erro('Conta desativada.', 403); if (!cli.google_sub) await db.prepare('UPDATE cliente SET google_sub = ? WHERE id = ?').bind(g.sub, cli.id).run(); }
   else {
@@ -165,7 +152,7 @@ async function google(db, env, c) {
 
 export async function rotearConta(request, env, url) {
   const db = env.DB, m = request.method, p = url.pathname;
-  if (m === 'GET' && p === '/api/conta/niveis') return json({ niveis: NIVEIS.map((n) => ({ nivel: n.nivel, nome: n.nome, emoji: n.emoji, frase: n.frase })), google_client_id: env.GOOGLE_CLIENT_ID || null });
+  if (m === 'GET' && p === '/api/conta/niveis') return json({ niveis: NIVEIS.map((n) => ({ nivel: n.nivel, nome: n.nome, emoji: n.emoji, frase: n.frase })), google_client_id: clienteGoogle(env) });
   let c = {}; if (m === 'POST' || m === 'PUT') { try { c = await request.json(); } catch { /* vazio */ } }
   if (m === 'POST' && p === '/api/conta/cadastro') return cadastro(db, c);
   if (m === 'POST' && p === '/api/conta/entrar') return entrar(db, c);

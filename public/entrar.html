@@ -52,6 +52,8 @@
     .erro { color: var(--bad, #ff8a80); min-height: 24px; margin-top: 12px; font-size: 16px; }
     .grande { font-size: 32px; letter-spacing: .3em; text-align: center; font-weight: 700; }
     .botao.sec + .botao.sec { margin-top: 10px; }
+    .ou { color: var(--mut, #a8a8a8); text-align: center; margin: 18px 0 0; font-size: 16px; }
+    #btnGoogle { display: flex; justify-content: center; min-height: 44px; margin-top: 8px; }
     .botao:disabled.sec { opacity: .5; }
   </style>
 </head>
@@ -79,6 +81,10 @@
         <button class="botao" id="btnEntrar" type="submit">Entrar</button>
       </form>
       <button class="botao sec" id="linkEsqueci" type="button">Esqueci a senha</button>
+      <div id="boxGoogle" hidden>
+        <p class="ou">ou</p>
+        <div id="btnGoogle"></div>
+      </div>
     </section>
 
     <section id="esqueci" hidden>
@@ -301,6 +307,11 @@
         if (est.faltaCodigo) erro('Antes do primeiro acesso, crie o segredo CODIGO_PRIMEIRO_ACESSO na Cloudflare (Settings → Variables and Secrets) e recarregue a página.');
         if (forcarTroca) { mostrar('entrada'); erro('Troque sua senha para continuar.'); }
         else mostrar('entrada');
+        // Entrar com Google: só quando o dono ligou (há cliente OAuth) e já existe equipe cadastrada.
+        if (est.googleClientId && !primeiro) {
+          $('#boxGoogle').hidden = false;
+          Mukifo.botaoGoogle($('#btnGoogle'), est.googleClientId, { aoEntrar: concluir, aoErro: erro }).catch((e) => erro(e.message));
+        }
       })();
     })();
   </script>
