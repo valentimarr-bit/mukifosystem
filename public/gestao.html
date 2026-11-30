@@ -573,7 +573,7 @@ async function prodEnviarFoto(arquivo) {
   if (!pEdit?.id) return;
   $('#prodFotoMsg').textContent = 'Ajuste a foto e toque em Salvar…';
   try {
-    const v = await Fotos.novaFoto('produtos', pEdit.id, arquivo, Mukifo.token(), pEdit.nome);
+    const v = await Fotos.novaFoto('produtos', pEdit.id, arquivo, Mukifo.token(), pEdit.nome, pEdit.preco_venda);
     prodFotoMostrar(); desenharProdutos();
     $('#prodFotoMsg').textContent = v ? 'Foto salva ✓' : 'Nada foi trocado.';
   } catch (e) { $('#prodFotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
@@ -582,7 +582,7 @@ async function prodAjustarFoto() {
   if (!pEdit?.id) return;
   $('#prodFotoMsg').textContent = 'Abrindo a foto original…';
   try {
-    const v = await Fotos.ajustarFoto('produtos', pEdit.id, Mukifo.token(), pEdit.nome);
+    const v = await Fotos.ajustarFoto('produtos', pEdit.id, Mukifo.token(), pEdit.nome, pEdit.preco_venda);
     prodFotoMostrar(); desenharProdutos();
     $('#prodFotoMsg').textContent = v ? 'Enquadramento salvo ✓' : 'Nada foi trocado.';
   } catch (e) { $('#prodFotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }

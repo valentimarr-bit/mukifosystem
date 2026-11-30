@@ -206,7 +206,7 @@ window.Fotos = (() => {
         </div>
         <div class="fa-previa"><canvas width="300" height="225"></canvas>
           <div class="fa-pn">${esc(opcoes.nome || 'Nome do produto')}</div>
-          <div class="fa-pp">${esc(typeof opcoes.preco === 'number' ? 'R$ ' + opcoes.preco.toFixed(2).replace('.', ',') : (opcoes.preco || 'R$ 0,00'))}</div>
+          ${opcoes.preco != null && opcoes.preco !== '' ? `<div class="fa-pp">${esc(typeof opcoes.preco === 'number' ? 'R$ ' + opcoes.preco.toFixed(2).replace('.', ',') : opcoes.preco)}</div>` : ''}
         </div>
         <div class="fa-msg" aria-live="polite"></div>
         <div class="fa-duas">
@@ -327,19 +327,19 @@ window.Fotos = (() => {
   }
 
   /** Foto nova (uma só): abre o editor; se salvar, grava. Resolve com a versão ou null se cancelou. */
-  async function novaFoto(tipo, id, arquivo, token, nome) {
-    const res = await ajustar(arquivo, null, { nome });
+  async function novaFoto(tipo, id, arquivo, token, nome, preco) {
+    const res = await ajustar(arquivo, null, { nome, preco });
     if (!res) return null;
     return gravar(tipo, id, res, token);
   }
 
   /** Foto que já está no sistema: abre o editor sobre a original, com o enquadramento salvo. */
-  async function ajustarFoto(tipo, id, token, nome) {
+  async function ajustarFoto(tipo, id, token, nome, preco) {
     const r = await fetch(`/api/fotos/${tipo}/${id}/original`, { headers: { authorization: 'Bearer ' + token } });
     if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.erro || 'Não consegui abrir a foto original.'); }
     const blob = await r.blob();
     const enq = JSON.parse(r.headers.get('x-enquadramento') || 'null');
-    const res = await ajustar(blob, enq, { nome });
+    const res = await ajustar(blob, enq, { nome, preco });
     if (!res) return null;
     return gravar(tipo, id, res, token);
   }
