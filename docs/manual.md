@@ -31,6 +31,8 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 ### Telas do sistema
 | Tela | Endereço | Para quem |
 |---|---|---|
+| Política de privacidade | `/privacidade.html` | público (link pedido pelo Google) |
+| Termos de uso | `/termos.html` | público |
 | Gestão | `/gestao.html` | gerência e dono |
 | Venda (balcão) | `/venda.html` | balcão |
 | Produção | `/producao.html` | cozinha e bar |
