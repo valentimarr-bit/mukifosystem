@@ -2,6 +2,19 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-30 — otimização geral (PR #29)
+**Feito**
+- Revisão de desempenho (backend + telas) e correção em 3 frentes: rotas da venda/produção/login com menos idas ao D1 (lotes, `Promise.all`, caches curtos, avisos em `waitUntil`); estoque com `insumo.saldo` mantido por gatilhos (migração 0045), índices por data e filtros sem função no campo; telas com QR sob demanda, scripts `defer`, boot em paralelo e polling mais lento.
+- Correção do botão 👁 (PR #23): não embrulha mais o campo de senha; a tela de conta do app do cliente e o "entrar com celular" voltaram a funcionar.
+- 328 testes passando; testado no navegador.
+
+**Próximo**
+- Fazer o merge do PR #29 e conferir o deploy na Cloudflare (a migração 0045 roda sozinha no primeiro acesso).
+
+**Em aberto (decisão do dono)**
+- Fechar sozinho os pedidos abertos de dias anteriores (cron, registrado como cancelado por expirar)?
+- Limitar a média de vendas do estoque/lista de compras às últimas 8 semanas?
+
 ## 2026-11-30 — cobrar no celular (InfiniteTap)
 **Feito**
 - `migrations/0044_infinitetap.sql`: `cobranca.via_celular`; tabelas `tap_token` (só o hash, 15 min, uso único) e `tap_pagamento` (NSU único, aut, valor informado, situação `confirmado`/`revisar`, operador, dados sem o token).
