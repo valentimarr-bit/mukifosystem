@@ -81,6 +81,7 @@ export function moduloDaRota(p, m = 'GET') {
   if (p === '/api/listas' || p.startsWith('/api/listas/')) return ['registrar', 'recomendado'];
   if (p === '/api/estoque') return ['estoque', 'recomendado', 'niveis', 'fotos', 'registrar'];
   if (p === '/api/insumos') return ['produtos', 'registrar', 'estoque', 'fotos'];
+  if (/^\/api\/(produtos\/\d+\/(promocoes|agenda)|promocoes\/\d+)$/.test(p)) return 'produtos';
   if (p === '/api/produtos' || p.startsWith('/api/produtos/')) return m === 'GET' ? ['produtos', 'combos', 'fotos'] : 'produtos';
   if (['/api/compras', '/api/contagem', '/api/vendas/relatorio'].includes(p)) return 'registrar';
   if (p.startsWith('/api/fotos/') && m !== 'GET') return 'fotos';

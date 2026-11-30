@@ -8,6 +8,8 @@ import { clienteLogado } from './clientes.js';
 import { textosPedido } from './textos.js';
 import { debitarSaldo } from './carteira.js';
 import { esperaDoDia } from './venda.js';
+import { carregarPromocoes } from './promocao.js';
+import { precoDaHora, dentroDaAgenda } from './dominio/promocao.js';
 
 const VALIDADE_MIN = 15;          // pedido não pago some depois disso
 const MAX_PENDENTES_CELULAR = 2;  // quantos pedidos não pagos o mesmo celular pode ter ao mesmo tempo
@@ -68,21 +70,25 @@ async function criarPedido(db, request, corpo, env) {
   const ids = [...agregado.keys()];
   const ip = request.headers.get('CF-Connecting-IP') ?? 'sem-ip';
   const origemHash = await sha256(`mukifo|${ip}`);
-  const [{ results: achados }, pc, po] = await Promise.all([
-    db.prepare(`SELECT id, nome, preco_venda FROM produto WHERE ativo = 1 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all(),
+  const [{ results: achados }, pc, po, promos] = await Promise.all([
+    db.prepare(`SELECT id, nome, preco_venda, agenda FROM produto WHERE ativo = 1 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all(),
     db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND celular = ?").bind(celular).first(),
-    db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND origem_hash = ?").bind(origemHash).first()]);
+    db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND origem_hash = ?").bind(origemHash).first(),
+    carregarPromocoes(db, ids)]);
   const porId = new Map(achados.map((p) => [p.id, p]));
+  const agora = new Date();
   const itens = [];
   for (const [id, q] of agregado) {
     if (q > MAX_QTD) return erro('Quantidade inválida.');
     const p = porId.get(id);
     if (!p || p.preco_venda == null) return erro('Um dos itens não está mais disponível.', 409);
-    itens.push({ ...p, q });   // o preço vem SEMPRE do servidor, nunca do aparelho do cliente
+    if (!dentroDaAgenda(p.agenda, agora)) return erro('Fora do horário da promoção.', 409);
+    // o preço vem SEMPRE do servidor, nunca do aparelho do cliente; é o preço da hora (promoção, se valer agora)
+    itens.push({ ...p, q, preco: precoDaHora(p, promos.get(id) ?? [], agora).preco });
   }
   const falta = await conferirEstoque(db, new Map(itens.map((i) => [i.id, i.q])), { nomes: new Map(itens.map((i) => [i.id, i.nome])) });
   if (falta) return erro(falta.erro, 409);
-  const total = r2(itens.reduce((s, i) => s + i.q * i.preco_venda, 0));
+  const total = r2(itens.reduce((s, i) => s + i.q * i.preco, 0));
   if (total <= 0 || total > MAX_TOTAL) return erro('Valor do pedido fora do permitido.');
 
   if (!teste && (pc.n >= MAX_PENDENTES_CELULAR || po.n >= MAX_PENDENTES_ORIGEM)) return erro('Você já tem pedidos esperando pagamento. Pague ou aguarde alguns minutos.', 429);
@@ -101,7 +107,7 @@ async function criarPedido(db, request, corpo, env) {
       await db.batch([
         db.prepare(`INSERT INTO pedido (id, numero, dia, origem, status, nome_cliente, celular, token_hash, origem_hash, expira_em, total, cliente_id)
                     VALUES (?, ?, ?, 'celular', 'aguardando_pagamento', ?, ?, ?, ?, datetime('now', '+${VALIDADE_MIN} minutes'), ?, ?)`).bind(id, numero, dia, nome, celular, tokenHash, origemHash, total, conta?.id ?? null),
-        ...itens.map((i) => db.prepare('INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES (?, ?, ?, ?, ?)').bind(id, i.id, i.nome, i.q, i.preco_venda)),
+        ...itens.map((i) => db.prepare('INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES (?, ?, ?, ?, ?)').bind(id, i.id, i.nome, i.q, i.preco)),
         db.prepare("INSERT INTO cobranca (id, pedido_id, forma, valor, status, operador) VALUES (?, ?, 'pix', ?, 'pendente', 'app')").bind(cid, id, total),
       ]);
       let copiaECola = gerarPix({ ...pix, valor: total, txid: `MKF${dia.replaceAll('-', '')}${numero}` });

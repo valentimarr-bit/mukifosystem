@@ -2,16 +2,17 @@
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { normalizarNome } from './dominio/estoque.js';
+import { lerJanela } from './dominio/promocao.js';
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 
 async function lerProduto(db, id) {
-  const p = await db.prepare('SELECT id, nome, categoria, preco_venda, baixa_estoque, ativo, tempo_preparo_min, pronta_entrega FROM produto WHERE id = ?').bind(id).first();
+  const p = await db.prepare('SELECT id, nome, categoria, preco_venda, baixa_estoque, ativo, tempo_preparo_min, pronta_entrega, agenda FROM produto WHERE id = ?').bind(id).first();
   if (!p) return null;
   const { results } = await db.prepare(
     `SELECT ft.insumo_id, i.nome AS insumo, i.unidade_ficha, ft.quantidade, ft.observacao
      FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = ? ORDER BY ft.id`).bind(id).all();
-  return { ...p, baixa_estoque: !!p.baixa_estoque, ativo: !!p.ativo, ficha: results };
+  return { ...p, baixa_estoque: !!p.baixa_estoque, ativo: !!p.ativo, agenda: lerJanela(p.agenda), ficha: results };
 }
 
 /** Confere o corpo e devolve { dados } ou { erro }. */
@@ -67,6 +68,7 @@ async function excluirOuArquivar(db, id) {
     db.prepare('DELETE FROM produto_componente WHERE produto_id = ?').bind(id),
     db.prepare('DELETE FROM combo_item WHERE combo_id = ?').bind(id),
     db.prepare("DELETE FROM foto WHERE tipo = 'produto' AND ref_id = ?").bind(id),
+    db.prepare('DELETE FROM promocao WHERE produto_id = ?').bind(id),
     db.prepare('DELETE FROM produto WHERE id = ?').bind(id),
   ]);
   return json({ apagado: true });

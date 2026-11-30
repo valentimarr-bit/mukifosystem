@@ -2,6 +2,10 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-29 — Promoções agendadas (branch j-promocao)
+- Feito: migração 0037 (`promocao`, `produto.agenda`); `src/dominio/promocao.js` (janela, madrugada, menor preço); `src/promocao.js` (rotas); cardápio, venda no balcão e pedido do cliente usam o preço da hora; "Só aparece em"; seção 🏷️ Promoção no editar; badge na lista; cliente vê o preço antigo riscado. `test/promocao.test.js` (10 testes); `npm test` com 207 passando.
+- Em aberto: canais (iFood/99Food) não mexem no preço (vem da plataforma); comanda já aberta mantém o preço que entrou; telas do editar e do cliente não foram vistas no navegador.
+
 ## 2026-11-29 — Módulos ligados e desligados pelo Dono (branch j-modulos)
 - Feito: `modulos_desligados` em `configuracao`; `modulosDe(u, desligados)` tira o desligado de todos; `GET /api/modulos` (qualquer logado) e `PUT /api/modulos` (só Dono); guarda da API com a mensagem própria; card na Conta; painel de permissões mostra os desligados; testes em `test/modulos_desligados.test.js`.
 - Decisão em aberto: cardápio público segue aberto mesmo com Venda desligado (documentado no manual).

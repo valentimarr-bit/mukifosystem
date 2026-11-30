@@ -59,6 +59,10 @@ Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, monta
 
 **Excluir produto:** no editar, o botão vermelho **Excluir produto** pede confirmação. Se o produto nunca foi vendido, ele é apagado de vez. **Se já foi vendido, ele vai para Arquivados e pode voltar.** Arquivado some do cardápio, da venda, da lista de compras e dos canais, mas continua no histórico de vendas e no CMV. Para ver os arquivados, toque em **Ver arquivados** na aba Produtos e depois em **Restaurar** para o produto voltar ao cardápio.
 
+**Promoção com preço e horário:** no editar de um produto, a seção **🏷️ Promoção** tem o preço promocional e os dias da semana (toque nos dias; sem marcar nenhum = todos). Escolha o horário de/até (se o "até" for menor que o "de", ex.: 22:00 até 02:00, a promoção passa da meia-noite e a madrugada conta como a noite do dia em que começou) e, se quiser, as datas inicial e final. Toque em **Salvar promoção**. Cada promoção aparece na lista com **Pausar/Ativar** e **Apagar**. Quando uma promoção está valendo, o produto mostra **🏷️ Promoção agora** na lista de produtos. Se um produto tem várias promoções valendo ao mesmo tempo, vale a mais barata. A promoção aparece no cardápio do balcão e do cliente (o preço antigo fica riscado) e a venda guarda o preço da hora.
+
+**Só aparece em (produto que é promoção):** para um produto que já é uma promoção em si, com receita própria (ex.: "PROMO HEINEKEN LATÃO"), a seção **Só aparece em** define a janela em que ele existe: dias, horário e datas. Fora dela, o produto some do cardápio e não pode ser vendido ("Fora do horário da promoção."). Sem marcar nada, ele fica sempre disponível. Depois de salvar, o botão **Sempre** tira a janela.
+
 ### Combos
 Pacotes de produtos com preço próprio. A baixa de estoque desce nos itens de dentro do combo.
 

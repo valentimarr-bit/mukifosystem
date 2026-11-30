@@ -117,6 +117,12 @@
     body { background:#fff; color:#000; } header, main > *:not(#cupom) { display:none !important; }
     #cupom { display:block; width:58mm; font:12px/1.3 "Courier New",monospace; white-space:pre-wrap; }
   }
+  .dias-botoes { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .dias-botoes .dia { min-width:52px; padding:12px 10px; font-weight:600; }
+  .dias-botoes .dia[aria-pressed="true"] { background:var(--acc); color:var(--on-acc); border-color:var(--acc); }
+  .promo-linha { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:8px 0; border-bottom:1px solid var(--line); }
+  .promo-linha .acoes { margin:0; gap:6px; }
+  .tag-promo { font-size:13px; background:var(--acc); color:var(--on-acc); border-radius:6px; padding:2px 6px; margin-left:6px; white-space:nowrap; }
 </style>
 </head>
 <body data-sem-botao-visual>
@@ -320,6 +326,24 @@
     <p class="mut" id="prodMsg"></p>
     <div class="acoes" id="prodExcluirBox" hidden><button class="btn" id="prodExcluir">Excluir produto</button></div>
     <p class="mut" id="prodExcluirAviso" hidden>Se já foi vendido, ele vai para Arquivados e pode voltar.</p>
+    <div id="promoBox" hidden>
+      <h4>🏷️ Promoção</h4>
+      <p class="mut">Preço mais barato em dias e horários escolhidos. Vale no cardápio, na venda e no pedido pelo celular.</p>
+      <div id="promoLista"></div>
+      <p class="mut" id="promoMsgLista"></p>
+      <div class="mut" style="margin-top:12px"><b>Nova promoção</b></div>
+      <label for="promoPreco">Preço promocional (R$)</label><input id="promoPreco" inputmode="decimal" placeholder="ex.: 30,00">
+      <div id="promoForm"></div>
+      <p class="mut" id="promoMsg"></p>
+      <div class="acoes"><button class="btn prim" id="promoSalvar">Salvar promoção</button></div>
+    </div>
+    <div id="agendaBox" hidden>
+      <h4>Só aparece em</h4>
+      <p class="mut">Para produto que já é uma promoção (receita própria, ex.: "PROMO HEINEKEN LATÃO"). Fora desse horário ele some do cardápio e não pode ser vendido. Sem marcar nada = sempre.</p>
+      <div id="agendaForm"></div>
+      <p class="mut" id="agendaMsg"></p>
+      <div class="acoes"><button class="btn" id="agendaSempre">Sempre</button><button class="btn prim" id="agendaSalvar">Salvar horário</button></div>
+    </div>
     <div class="acoes"><button class="btn" id="prodFechar">Cancelar</button><button class="btn prim" id="prodSalvar">Salvar</button></div>
   </dialog>
 
@@ -488,7 +512,7 @@ async function carregarProdutos() {
 }
 function desenharProdutos() {
   const q = $('#pBusca').value.toLowerCase();
-  $('#tbProdutos').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q)).map((x) => `<tr><td><div class="linha-foto">${Fotos.miniatura('produtos', x.id, 40)}<div>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}</div></div></td>
+  $('#tbProdutos').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q)).map((x) => `<tr><td><div class="linha-foto">${Fotos.miniatura('produtos', x.id, 40)}<div>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}${x.promo_agora ? ' <span class="tag-promo">🏷️ Promoção agora</span>' : ''}</div></div></td>
     <td>${brl(x.preco_venda)}</td><td>${x.tem_ficha ? brl(x.cmv) : '—'}</td><td class="larga">${x.tem_ficha ? brl(x.lucro) : '—'}</td>
     <td class="${x.lucro_pct != null && x.lucro_pct < 60 ? 'neg' : ''}">${x.tem_ficha && x.lucro_pct != null ? fmt(x.lucro_pct) + '%' : '—'}</td>
     <td><button class="btn" data-editar-produto="${x.id}">Editar</button></td></tr>`).join('');
@@ -533,6 +557,7 @@ async function abrirProduto(id) {
   $('#prodMsg').textContent = id ? 'Se mudar o nome, ele precisa continuar igual ao do sistema de vendas, senão os relatórios novos não encontram o produto.' : '';
   $('#prodExcluirBox').hidden = !id; $('#prodExcluirAviso').hidden = !id;
   prodFotoMostrar();
+  promoMostrar(id);
   $('#dlgProduto').showModal();
 }
 /** Foto do produto dentro do editar. Só dá para trocar depois de salvar o produto (precisa do número dele). */
@@ -617,6 +642,107 @@ $('#prodSalvar').addEventListener('click', async () => {
   $('#prodSalvar').disabled = false;
 });
 $('#prodFechar').addEventListener('click', () => $('#dlgProduto').close());
+
+// ---- promoções e agenda ("Só aparece em") ----
+const DIAS_NOMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+/** Formulário de janela (dias, horário, datas). Os ids ganham o prefixo p (promo ou agenda). */
+function formJanela(p) {
+  return `<div class="mut" style="margin-top:8px">Dias da semana (sem marcar nenhum = todos os dias)</div>
+    <div class="dias-botoes" data-dias="${p}">${DIAS_NOMES.map((n, i) => `<button type="button" class="btn dia" data-dia="${i}" aria-pressed="false">${n}</button>`).join('')}</div>
+    <div class="linha-foto" style="gap:8px;flex-wrap:wrap">
+      <div><label for="${p}Ini">Horário de</label><input type="time" id="${p}Ini"></div>
+      <div><label for="${p}Fim">até</label><input type="time" id="${p}Fim"></div>
+    </div>
+    <p class="mut">Se o "até" for menor que o "de" (ex.: 22:00 até 02:00), a promoção passa da meia-noite.</p>
+    <div class="linha-foto" style="gap:8px;flex-wrap:wrap">
+      <div><label for="${p}DataIni">Data inicial (opcional)</label><input type="date" id="${p}DataIni"></div>
+      <div><label for="${p}DataFim">Data final (opcional)</label><input type="date" id="${p}DataFim"></div>
+    </div>`;
+}
+$('#promoForm').innerHTML = formJanela('promo');
+$('#agendaForm').innerHTML = formJanela('agenda');
+document.querySelectorAll('.dias-botoes').forEach((el) => el.addEventListener('click', (ev) => {
+  const b = ev.target.closest('.dia'); if (!b) return;
+  b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+}));
+function lerJanelaForm(p) {
+  const dias = [...document.querySelectorAll(`[data-dias="${p}"] .dia[aria-pressed="true"]`)].map((b) => Number(b.dataset.dia));
+  return { dias: dias.length ? dias : null, hora_inicio: $(`#${p}Ini`).value || null, hora_fim: $(`#${p}Fim`).value || null,
+    data_inicio: $(`#${p}DataIni`).value || null, data_fim: $(`#${p}DataFim`).value || null };
+}
+function preencherJanela(p, j = {}) {
+  const marcados = new Set(j.dias ?? []);
+  document.querySelectorAll(`[data-dias="${p}"] .dia`).forEach((b) => b.setAttribute('aria-pressed', marcados.has(Number(b.dataset.dia)) ? 'true' : 'false'));
+  $(`#${p}Ini`).value = j.hora_inicio ?? ''; $(`#${p}Fim`).value = j.hora_fim ?? '';
+  $(`#${p}DataIni`).value = j.data_inicio ?? ''; $(`#${p}DataFim`).value = j.data_fim ?? '';
+}
+/** Texto curto de uma janela: "Sex, Sáb · 22:00 às 02:00 · de 27/11 a 28/11". */
+function descreverJanela(j) {
+  const partes = [];
+  partes.push(j.dias?.length ? j.dias.map((d) => DIAS_NOMES[d]).join(', ') : 'todos os dias');
+  if (j.hora_inicio && j.hora_fim) partes.push(`${j.hora_inicio} às ${j.hora_fim}`);
+  const br = (d) => d.split('-').reverse().slice(0, 2).join('/');
+  if (j.data_inicio || j.data_fim) partes.push(`${j.data_inicio ? 'a partir de ' + br(j.data_inicio) : ''}${j.data_inicio && j.data_fim ? ' ' : ''}${j.data_fim ? 'até ' + br(j.data_fim) : ''}`);
+  return partes.join(' · ');
+}
+let promosDoProduto = [];
+function promoDesenhar() {
+  $('#promoLista').innerHTML = promosDoProduto.length ? promosDoProduto.map((x) => `<div class="promo-linha">
+      <div><b>R$ ${fmt(x.preco, 2)}</b> · ${esc(descreverJanela(x))}
+        <div class="mut">${!x.ativo ? 'Pausada' : x.agora ? '🏷️ Valendo agora' : 'Programada (ainda não está no horário)'}</div></div>
+      <div class="acoes"><button class="btn" data-alternar-promo="${x.id}" data-ativo="${x.ativo ? 0 : 1}">${x.ativo ? 'Pausar' : 'Ativar'}</button>
+        <button class="btn" data-apagar-promo="${x.id}">Apagar</button></div></div>`).join('')
+    : '<p class="mut">Nenhuma promoção cadastrada para este produto.</p>';
+}
+async function promoMostrar(id) {
+  $('#promoBox').hidden = !id; $('#agendaBox').hidden = !id;
+  $('#promoMsg').textContent = ''; $('#agendaMsg').textContent = ''; $('#promoMsgLista').textContent = '';
+  $('#promoPreco').value = '';
+  preencherJanela('promo', {});
+  if (!id) return;
+  const ag = pEdit.agenda;   // o servidor manda dias como texto ('2,3'); a tela usa lista
+  preencherJanela('agenda', ag ? { ...ag, dias: ag.dias ? String(ag.dias).split(',').map(Number) : null } : {});
+  try { promosDoProduto = (await chamar('/api/produtos/' + id + '/promocoes', 'GET')).promocoes; promoDesenhar(); }
+  catch (e) { $('#promoMsgLista').textContent = e.message; }
+}
+const promoCorpo = () => ({ preco: lerNumero($('#promoPreco').value), ...lerJanelaForm('promo') });
+$('#promoSalvar').addEventListener('click', async () => {
+  $('#promoMsg').textContent = '';
+  $('#promoSalvar').disabled = true;
+  try {
+    const r = await chamar('/api/produtos/' + pEdit.id + '/promocoes', 'POST', promoCorpo());
+    promosDoProduto = r.promocoes; promoDesenhar();
+    $('#promoPreco').value = ''; preencherJanela('promo', {});
+    $('#promoMsg').textContent = 'Promoção salva ✓';
+    fCatalogo.produtos = null; await carregarProdutos();
+  } catch (e) { $('#promoMsg').textContent = e.message; }
+  $('#promoSalvar').disabled = false;
+});
+$('#promoLista').addEventListener('click', async (ev) => {
+  const a = ev.target.closest('[data-alternar-promo]'), d = ev.target.closest('[data-apagar-promo]');
+  try {
+    if (a) {
+      const r = await chamar('/api/promocoes/' + a.dataset.alternarPromo, 'PUT', { ativo: a.dataset.ativo === '1' });
+      promosDoProduto = r.promocoes;
+    } else if (d) {
+      if (!confirm('Apagar esta promoção?')) return;
+      const r = await chamar('/api/promocoes/' + d.dataset.apagarPromo, 'DELETE');
+      promosDoProduto = r.promocoes;
+    } else return;
+    promoDesenhar(); fCatalogo.produtos = null; await carregarProdutos();
+  } catch (e) { $('#promoMsgLista').textContent = e.message; }
+});
+async function agendaSalvar(corpo) {
+  $('#agendaMsg').textContent = '';
+  try {
+    await chamar('/api/produtos/' + pEdit.id + '/agenda', 'PUT', corpo);
+    pEdit.agenda = Object.values(corpo).some((v) => v && (!Array.isArray(v) || v.length)) ? corpo : null;
+    $('#agendaMsg').textContent = 'Horário salvo ✓';
+    fCatalogo.produtos = null; await carregarProdutos();
+  } catch (e) { $('#agendaMsg').textContent = e.message; }
+}
+$('#agendaSalvar').addEventListener('click', () => agendaSalvar(lerJanelaForm('agenda')));
+$('#agendaSempre').addEventListener('click', () => { preencherJanela('agenda', {}); agendaSalvar({}); });
 
 function desenharContagem() {
   $('#contagemLista').innerHTML = `<table><tbody>${estoque.map((i, k) => `

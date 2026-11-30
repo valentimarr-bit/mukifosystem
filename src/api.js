@@ -2,6 +2,8 @@
 import { usuarioLogado, rotearAuth } from './auth.js';
 import { rotearFotos } from './fotos.js';
 import { rotearProdutos } from './produtos.js';
+import { rotearPromocoes, carregarPromocoes } from './promocao.js';
+import { precoDaHora } from './dominio/promocao.js';
 import { rotearVenda } from './venda.js';
 import { rotearCliente } from './cliente.js';
 import { rotearCombos } from './combos.js';
@@ -145,9 +147,10 @@ async function getListaCompras(db, url) {
 }
 
 async function getProdutos(db) {
-  const [insumos, produtos] = await Promise.all([carregarInsumos(db), carregarProdutos(db)]);
+  const [insumos, produtos, promos] = await Promise.all([carregarInsumos(db), carregarProdutos(db), carregarPromocoes(db)]);
   const porNome = new Map(insumos.map((i) => [i.nome, i]));
   const precos = new Map(insumos.map((i) => [i.nome, precoDe(i)]));
+  const agora = new Date();
   return json(produtos.map((p) => {
     const c = cmv(p, porNome, precos);
     const lucro = p.preco_venda != null ? p.preco_venda - c : null;
@@ -155,6 +158,7 @@ async function getProdutos(db) {
       id: p.id, produto: p.nome, categoria: p.categoria ?? null, preco_venda: p.preco_venda, cmv: r2(c), lucro: lucro == null ? null : r2(lucro),
       lucro_pct: lucro == null || !p.preco_venda ? null : Math.round((lucro / p.preco_venda) * 1000) / 10,
       tem_ficha: p.ficha.length > 0 || !p.baixa_estoque, ficha: p.ficha,
+      promo_agora: precoDaHora(p, promos.get(p.id) ?? [], agora).promo,   // 🏷️ badge: tem promoção valendo agora
     };
   }));
 }
@@ -507,6 +511,7 @@ export async function rotearApi(request, env, url) {
   if (m === 'GET' && p === '/api/estoque') return getEstoque(db, url);
   if (m === 'GET' && p === '/api/lista-compras') return getListaCompras(db, url);
   if (m === 'GET' && p === '/api/produtos') return getProdutos(db);
+  if (/^\/api\/(produtos\/\d+\/(promocoes|agenda)|promocoes\/\d+)$/.test(p)) return rotearPromocoes(request, env, url);
   if (p === '/api/produtos' || p.startsWith('/api/produtos/')) return rotearProdutos(request, env, url);
   if (m === 'GET' && p === '/api/insumos') {
     const { results } = await db.prepare('SELECT id, nome, embalagem, unidade_ficha FROM insumo WHERE ativo = 1 ORDER BY nome').all();

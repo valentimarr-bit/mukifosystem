@@ -111,7 +111,7 @@ const sem = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const setorDe = new Map(); let busca = '';
 const fotoDe = (p) => { const u = Fotos.url('produtos', p.id); return u ? `<img class="foto" src="${u}" alt="${esc(p.nome)}" loading="lazy" decoding="async">` : `<div class="sem" aria-hidden="true">${EMOJI[setorDe.get(p.id)] ?? '🍽️'}</div>`; };
 const prodCard = (p) => `<button class="p${p.restam === 0 ? ' fim' : ''}" data-id="${p.id}"${p.restam === 0 ? ' disabled' : ''}>
-    ${fotoDe(p)}<span class="n">${esc(p.nome)}${p.restam === 0 ? '<br><small class="ruim"><b>Esgotado</b></small>' : p.restam != null && p.restam <= 5 ? `<br><small>restam ${p.restam}</small>` : ''}</span><b>${R$(p.preco)}</b></button>`;
+    ${fotoDe(p)}<span class="n">${esc(p.nome)}${p.restam === 0 ? '<br><small class="ruim"><b>Esgotado</b></small>' : p.restam != null && p.restam <= 5 ? `<br><small>restam ${p.restam}</small>` : ''}</span><b>${p.preco_normal != null ? `<s class="mut">${R$(p.preco_normal)}</s> ` : ''}${R$(p.preco)}</b></button>`;
 function desenhar() {
   setorDe.clear(); cardapio.forEach((c) => c.produtos.forEach((p) => setorDe.set(p.id, c.nome)));
   const q = sem(busca.trim()), cab = $('#cabset');
