@@ -11,16 +11,22 @@ export async function modoTeste(db) {
   return c?.valor === 'sim';
 }
 
-export async function travaLigada(db) {
-  const { results } = await db.prepare("SELECT chave, valor FROM configuracao WHERE chave IN ('modo_teste','travar_estoque')").all();
-  const c = Object.fromEntries(results.map((r) => [r.chave, r.valor]));
+const lerTrava = (linhas) => {
+  const c = Object.fromEntries(linhas.map((r) => [r.chave, r.valor]));
   if (c.modo_teste === 'sim') return false;
   return (c.travar_estoque ?? 'sim') !== 'nao';
+};
+
+export async function travaLigada(db) {
+  const { results } = await db.prepare("SELECT chave, valor FROM configuracao WHERE chave IN ('modo_teste','travar_estoque')").all();
+  return lerTrava(results);
 }
 
+// Uma ida ao banco só: configuração, insumos (com saldo guardado em insumo.saldo), fichas e combos.
 async function base(db) {
-  const [ins, own, comb] = await Promise.all([
-    db.prepare(`SELECT i.id, i.nome, COALESCE((SELECT SUM(quantidade) FROM movimento_estoque WHERE insumo_id = i.id), 0) AS saldo,
+  const [cfg, ins, own, comb] = await Promise.all([
+    db.prepare("SELECT chave, valor FROM configuracao WHERE chave IN ('modo_teste','travar_estoque')").all(),
+    db.prepare(`SELECT i.id, i.nome, i.saldo,
                 (EXISTS (SELECT 1 FROM movimento_estoque WHERE insumo_id = i.id AND tipo <> 'venda') OR EXISTS (SELECT 1 FROM contagem WHERE insumo_id = i.id)) AS rastreado FROM insumo i`).all(),
     db.prepare('SELECT ft.produto_id, ft.insumo_id, ft.quantidade / i.conteudo AS q FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id').all(),
     db.prepare(`SELECT ci.combo_id AS produto_id, ft.insumo_id, ci.quantidade * ft.quantidade / i.conteudo AS q
@@ -31,7 +37,7 @@ async function base(db) {
     if (!req.has(r.produto_id)) req.set(r.produto_id, new Map());
     const m = req.get(r.produto_id); m.set(r.insumo_id, (m.get(r.insumo_id) ?? 0) + r.q);
   }
-  return { insumos, req };
+  return { ligada: lerTrava(cfg.results), insumos, req };
 }
 
 /** Quanto cada produto já está comprometido em comandas abertas e pedidos do app aguardando pagamento. */
@@ -64,8 +70,8 @@ function restam(b, produtoId, comprometido) {
 
 /** Para o cardápio: produto -> quantas ainda dá para vender (só quem tem limite). produtoIds null = todos os que têm ficha. */
 export async function disponibilidade(db, produtoIds) {
-  if (!(await travaLigada(db))) return new Map();
   const [b, res] = await Promise.all([base(db), reservado(db)]);
+  if (!b.ligada) return new Map();
   const comp = consumo(b, res), out = new Map();
   for (const id of produtoIds ?? b.req.keys()) { const r = restam(b, id, comp); if (r != null) out.set(id, r); }
   return out;
@@ -76,8 +82,8 @@ export async function disponibilidade(db, produtoIds) {
  * Devolve null se tudo certo, ou { erro } com uma mensagem simples.
  */
 export async function conferirEstoque(db, demanda, { exceto = null, nomes = new Map() } = {}) {
-  if (!(await travaLigada(db))) return null;
   const [b, res] = await Promise.all([base(db), reservado(db, exceto)]);
+  if (!b.ligada) return null;
   const outros = consumo(b, res), meu = consumo(b, demanda);
   for (const [i, usado] of meu) {
     const ins = b.insumos.get(i);

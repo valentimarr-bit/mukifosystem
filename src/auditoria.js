@@ -2,6 +2,7 @@
 import { json } from './api.js';
 import { usuarioLogado, hashToken } from './auth.js';
 import { clienteLogado } from './clientes.js';
+import { inicioDoDia, fimDoDia } from './dominio/datas.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const RETENCAO_DIAS = 180;
@@ -81,8 +82,8 @@ export async function rotearAuditoria(request, env, url) {
   const onde = [], b = [];
   if (s.get('pessoa')) { onde.push('ator_nome = ?'); b.push(s.get('pessoa')); }
   if (['equipe', 'cliente', 'visitante'].includes(s.get('tipo'))) { onde.push('ator_tipo = ?'); b.push(s.get('tipo')); }
-  if (ok(s.get('de'))) { onde.push("date(datetime(quando, '-3 hours')) >= ?"); b.push(s.get('de')); }
-  if (ok(s.get('ate'))) { onde.push("date(datetime(quando, '-3 hours')) <= ?"); b.push(s.get('ate')); }
+  if (ok(s.get('de'))) { onde.push('quando >= ?'); b.push(inicioDoDia(s.get('de'))); }
+  if (ok(s.get('ate'))) { onde.push('quando < ?'); b.push(fimDoDia(s.get('ate'))); }
   if (s.get('so_erros') === '1') onde.push('status >= 400');
   const q = (s.get('q') ?? '').trim().toLowerCase().replace(/[%_]/g, '');
   if (q) { onde.push("(LOWER(acao) LIKE ? OR LOWER(COALESCE(resumo, '')) LIKE ? OR LOWER(rota) LIKE ?)"); b.push(`%${q}%`, `%${q}%`, `%${q}%`); }
