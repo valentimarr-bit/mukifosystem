@@ -50,7 +50,7 @@ test('Mercado Pago: Pix criado no gateway, aviso só credita o que a consulta co
   await chamar('/api/venda/pix', 'PUT', { chave: 'bar@mukifo.com' });
   env.MP_ACCESS_TOKEN = 'TEST-token'; env.MP_WEBHOOK_SECRET = 'segredo-mp';
   assert.equal((await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'mercadopago' })).corpo.ativo, 'mercadopago');
-  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Ana Gateway', celular: '(51) 99999-7001', senha: 'segredo1', aceite: true }, {}, null);
+  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Ana Gateway', email: 'ana.gateway@email.com', celular: '(51) 99999-7001', senha: 'segredo1', aceite: true }, {}, null);
   const sessao = { 'X-Sessao-Cliente': cad.corpo.token }, cid = cad.corpo.cliente.id;
   let pagamento = { status: 'pending', transaction_amount: 30, external_reference: '' };
   simulado((url, op) => url.endsWith('/v1/payments') ? { corpo: { id: 998877, point_of_interaction: { transaction_data: { qr_code: '00020126MERCADOPAGO-COPIA-E-COLA' } } } } : { corpo: pagamento });
@@ -116,7 +116,7 @@ test('Mercado Pago: Pix criado no gateway, aviso só credita o que a consulta co
 test('Woovi: cria a cobrança em centavos e só confirma pela consulta', async () => {
   env.WOOVI_APP_ID = 'app-id-teste';
   assert.equal((await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'woovi' })).corpo.ativo, 'woovi');
-  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Beto Woovi', celular: '(51) 99999-7002', senha: 'segredo1', aceite: true }, {}, null);
+  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Beto Woovi', email: 'beto.woovi@email.com', celular: '(51) 99999-7002', senha: 'segredo1', aceite: true }, {}, null);
   const sessao = { 'X-Sessao-Cliente': cad.corpo.token }, cid = cad.corpo.cliente.id;
   let status = 'ACTIVE', valorCentavos = 2550;
   simulado((url, op) => op?.method === 'POST' ? { corpo: { charge: { brCode: 'WOOVI-BRCODE-123' } } } : { corpo: { charge: { correlationID: decodeURIComponent(url.split('/charge/')[1]), value: valorCentavos, status } } });

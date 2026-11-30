@@ -6,7 +6,7 @@ import { gerarPix } from './pagamentos/pix.js';
 import { cobrarPix, pixDaRef } from './pagamentos/gateways.js';
 import { lerPix } from './cliente.js';
 import { modoTeste } from './trava.js';
-import { clienteLogado } from './clientes.js';
+import { clienteLogado, bloqueioEmail } from './clientes.js';
 
 const MIN_RECARGA = 5, MAX_RECARGA = 500, VALIDADE_MIN = 30, MAX_SALDO = 1000;
 
@@ -54,6 +54,7 @@ export async function rotearCarteira(request, env, url) {
   if (!p.startsWith('/api/conta/carteira')) return null;
   const db = env.DB, cli = await clienteLogado(request, env);
   if (!cli) return erro('Entre na sua conta.', 401);
+  const sem = bloqueioEmail(cli); if (sem) return sem;
   if (m === 'GET' && p === '/api/conta/carteira') return json(await extrato(db, cli.id));
   if (m === 'POST' && p === '/api/conta/carteira/recarga') {
     if ((await desligadosDo(db)).includes('venda')) return erro(AVISO_DESLIGADO, 409);   // venda desligada pelo Dono: sem recarga nova

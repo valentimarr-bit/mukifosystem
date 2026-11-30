@@ -3,7 +3,7 @@
 import { json } from './api.js';
 import { erro, id8 } from './venda.js';
 import { usuarioLogado } from './auth.js';
-import { clienteLogado } from './clientes.js';
+import { clienteLogado, bloqueioEmail } from './clientes.js';
 import { avisarPedido } from './push.js';
 import { modoTeste } from './trava.js';
 import { recalcularScores, rankingJogadores, placarDaSinuca } from './campeonato_nivel.js';
@@ -350,6 +350,7 @@ export async function rotearSinuca(request, env, url) {
     return gestao(db, env, request, url, eu);
   }
   const cli = await clienteLogado(request, env);
+  if (m === 'POST' && bloqueioEmail(cli)) return bloqueioEmail(cli);   // conta sem e-mail não entra na fila
   await avancar(db, env);
   if (m === 'GET' && p === '/api/sinuca') return json(await estado(db, cli));
   if (m === 'GET' && p === '/api/sinuca/placar') {   // público: serve a página /placar.html (TV do bar e celular)

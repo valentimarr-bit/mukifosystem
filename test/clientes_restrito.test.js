@@ -27,7 +27,7 @@ test('cria um gerente e um atendente, e um cliente para os testes', async () => 
   assert.equal((await chamar('/api/usuarios', { nome: 'Ari', email: 'ari@mukifo.test', senha: 'senha-da-ari' }, 'segredo-teste')).status, 200);
   const idAri = (await env.DB.prepare('SELECT id FROM usuario WHERE nome = ?').bind('Ari').first()).id;
   await env.DB.prepare("UPDATE usuario SET cargo = 'atendente' WHERE id = ?").bind(idAri).run();
-  const cad = await chamar('/api/conta/cadastro', { nome: 'Cliente Teste', celular: '51999991234', senha: 'senha-cliente', aceite: true });
+  const cad = await chamar('/api/conta/cadastro', { nome: 'Cliente Teste', email: 'cliente.teste@email.com', celular: '51999991234', senha: 'senha-cliente', aceite: true });
   assert.equal(cad.status, 201);
   idCliente = cad.corpo.cliente.id;
   const entrar = async (nome, senha) => { const t = (await chamar('/api/auth/entrar', { nome, senha })).corpo.token;   // login criado pelo dono: troca a senha provisória antes

@@ -87,8 +87,8 @@ test('convite automático: liga só com credencial, enfileira quem pode, manda d
 test('LGPD: só convida quem aceitou; aceite e revogação ficam registrados; o cliente liga e desliga no app', async () => {
   const cab = (t) => ({ 'content-type': 'application/json', 'CF-Connecting-IP': '8.8.8.8', ...(t ? { 'X-Sessao-Cliente': t } : {}) });
   const conta = async (caminho, metodo, corpo, t) => { const r = await worker.fetch(new Request('https://mukifo.test' + caminho, { method: metodo, body: corpo ? JSON.stringify(corpo) : undefined, headers: cab(t) }), env); return { status: r.status, corpo: await r.json() }; };
-  const a = await conta('/api/conta/cadastro', 'POST', { nome: 'Lia Mota', celular: '51988880001', senha: 'senha123', aceite: true, whats: true });
-  const b = await conta('/api/conta/cadastro', 'POST', { nome: 'Caio Neri', celular: '51988880002', senha: 'senha123', aceite: true });   // não marcou a caixa
+  const a = await conta('/api/conta/cadastro', 'POST', { nome: 'Lia Mota', email: 'lia.mota@email.com', celular: '51988880001', senha: 'senha123', aceite: true, whats: true });
+  const b = await conta('/api/conta/cadastro', 'POST', { nome: 'Caio Neri', email: 'caio.neri@email.com', celular: '51988880002', senha: 'senha123', aceite: true });   // não marcou a caixa
   assert.equal(a.corpo.cliente.whats, true); assert.equal(b.corpo.cliente.whats, false);
   const aud = async () => (await chamar(`${G}/whats`)).corpo;
   const antes = await aud();

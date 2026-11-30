@@ -22,7 +22,7 @@ const um = (sql, ...a) => env.DB.prepare(sql).bind(...a).first();
 const abastecer = (prod) => env.DB.prepare("INSERT INTO movimento_estoque (insumo_id, tipo, quantidade, motivo) SELECT insumo_id, 'compra', 1000, 'teste' FROM ficha_tecnica WHERE produto_id = ?").bind(prod).run();
 
 test('cancelar pedido: motivo obrigatório, saldo volta, estoque volta, pontos saem e fica no histórico', async () => {
-  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Cleo Cancela', celular: '(51) 98888-7001', senha: 'segredo1', aceite: true }, {}, null);
+  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Cleo Cancela', email: 'cleo.cancela@email.com', celular: '(51) 98888-7001', senha: 'segredo1', aceite: true }, {}, null);
   const sess = { 'X-Sessao-Cliente': cad.corpo.token }, cli = cad.corpo.cliente.id;
   await chamar('/api/venda/pix', 'PUT', { chave: 'bar@mukifo.com' });
   assert.equal((await chamar(`/api/clientes/${cli}/saldo`, 'POST', { valor: 100, obs: 'recarga em dinheiro' })).status, 200);

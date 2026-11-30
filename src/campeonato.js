@@ -2,7 +2,7 @@
 import { json } from './api.js';
 import { erro, id8, r2 } from './venda.js';
 import { usuarioLogado } from './auth.js';
-import { clienteLogado } from './clientes.js';
+import { clienteLogado, bloqueioEmail } from './clientes.js';
 import { lerPix } from './cliente.js';
 import { modoTeste } from './trava.js';
 import { gerarPix } from './pagamentos/pix.js';
@@ -228,9 +228,10 @@ export async function rotearCampeonato(request, env, url) {
   let r;
   if (m === 'GET' && (r = p.match(/^\/api\/campeonato\/modalidades\/([\w-]+)$/))) { const d = await detalheModalidade(db, r[1], false); return d ? json(d) : erro('Modalidade não encontrada.', 404); }
   if (p === '/api/campeonato/minhas' && m === 'GET') { const cli = await clienteLogado(request, env); return cli ? json({ inscricoes: await minhasInscricoes(db, cli) }) : erro('Entre na sua conta.', 401); }
-  if (m === 'POST' && (r = p.match(/^\/api\/campeonato\/modalidades\/([\w-]+)\/inscrever$/))) { const cli = await clienteLogado(request, env); return cli ? inscrever(db, cli, r[1], await corpoDe(request), env, request) : erro('Entre na sua conta para se inscrever.', 401); }
+  if (m === 'POST' && (r = p.match(/^\/api\/campeonato\/modalidades\/([\w-]+)\/inscrever$/))) { const cli = await clienteLogado(request, env); return cli ? (bloqueioEmail(cli) ?? inscrever(db, cli, r[1], await corpoDe(request), env, request)) : erro('Entre na sua conta para se inscrever.', 401); }
   if (m === 'POST' && (r = p.match(/^\/api\/campeonato\/inscricoes\/([\w-]+)\/recomprar$/))) {   // o próprio jogador recompra com o saldo da carteira
     const cli = await clienteLogado(request, env); if (!cli) return erro('Entre na sua conta.', 401);
+    const sem = bloqueioEmail(cli); if (sem) return sem;
     const i = await db.prepare('SELECT * FROM inscricao WHERE id = ? AND cliente_id = ?').bind(r[1], cli.id).first(); if (!i) return erro('Inscrição não encontrada.', 404);
     const mod = await db.prepare('SELECT * FROM modalidade WHERE id = ?').bind(i.modalidade_id).first();
     const valor = r2(mod.rep_valor ?? mod.taxa), teste = await modoTeste(db);

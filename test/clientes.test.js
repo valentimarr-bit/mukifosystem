@@ -38,9 +38,9 @@ test('conta: cadastro exige aceite e senha; login erra e acerta; bloqueia depois
   assert.equal((await chamar('/api/conta/eu', 'GET', null, { 'X-Sessao-Cliente': ok.corpo.token }, null)).corpo.cliente.nome, 'Ana Paula');
   assert.equal((await chamar('/api/conta/eu', 'GET', null, {}, null)).status, 401);
   assert.equal((await chamar('/api/conta/entrar', 'POST', { login: 'ana@email.com', senha: 'segredo1' }, {}, null)).status, 200);
-  assert.equal((await chamar('/api/conta/entrar', 'POST', { login: '51999991111', senha: 'segredo1' }, {}, null)).status, 200);
-  for (let i = 0; i < 5; i++) assert.equal((await chamar('/api/conta/entrar', 'POST', { login: '51999991111', senha: 'errada' + i }, {}, null)).status, 401);
-  assert.equal((await chamar('/api/conta/entrar', 'POST', { login: '51999991111', senha: 'segredo1' }, {}, null)).status, 429);
+  assert.equal((await chamar('/api/conta/entrar', 'POST', { login: '51999991111', senha: 'segredo1' }, {}, null)).status, 401);   // conta com e-mail não entra pelo celular
+  for (let i = 0; i < 5; i++) assert.equal((await chamar('/api/conta/entrar', 'POST', { login: 'ana@email.com', senha: 'errada' + i }, {}, null)).status, 401);
+  assert.equal((await chamar('/api/conta/entrar', 'POST', { login: 'ana@email.com', senha: 'segredo1' }, {}, null)).status, 429);
   await env.DB.prepare('UPDATE cliente SET bloqueado_ate = NULL').run();
 });
 
@@ -206,25 +206,24 @@ test('modo teste: pagamento do app e do balcão entra sozinho, sem trava, marcad
 });
 
 test('esqueci a senha: código do balcão cria senha nova, vale uma vez e derruba a sessão antiga', async () => {
-  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Maria Teste', celular: '51988887777', senha: 'senha-antiga', aceite: true }, {}, null);
+  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Maria Teste', email: 'maria@email.com', celular: '51988887777', senha: 'senha-antiga', aceite: true }, {}, null);
   assert.equal(cad.status, 201); const tokenAntigo = cad.corpo.token, id = cad.corpo.cliente.id;
-  // sem código: nada feito; pedido por e-mail não revela se a conta existe
-  assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: '51988887777', codigo: '123456', senha: 'nova-senha-1' }, {}, null)).status, 400);
-  const e1 = await chamar('/api/conta/esqueci', 'POST', { login: '51988887777' }, {}, null), e2 = await chamar('/api/conta/esqueci', 'POST', { login: '51900000000' }, {}, null);
-  assert.deepEqual(e1.corpo, e2.corpo);
+  // sem código: nada feito
+  assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: 'maria@email.com', codigo: '123456', senha: 'nova-senha-1' }, {}, null)).status, 400);
   // só a equipe logada gera o código
   assert.equal((await chamar(`/api/clientes/${id}/codigo-senha`, 'POST', {}, {}, null)).status, 401);
   const g = (await chamar(`/api/clientes/${id}/codigo-senha`, 'POST', {})).corpo; assert.match(g.codigo, /^\d{6}$/);
+  assert.equal(g.email, 'maria@email.com');
   // código errado conta tentativa; depois de 5 erros o código é invalidado, mesmo o certo
-  for (let i = 0; i < 5; i++) assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: '51988887777', codigo: g.codigo === '000000' ? '111111' : '000000', senha: 'nova-senha-1' }, {}, null)).status, 400);
-  assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: '51988887777', codigo: g.codigo, senha: 'nova-senha-1' }, {}, null)).status, 400);
+  for (let i = 0; i < 5; i++) assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: 'maria@email.com', codigo: g.codigo === '000000' ? '111111' : '000000', senha: 'nova-senha-1' }, {}, null)).status, 400);
+  assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: 'maria@email.com', codigo: g.codigo, senha: 'nova-senha-1' }, {}, null)).status, 400);
   const g2 = (await chamar(`/api/clientes/${id}/codigo-senha`, 'POST', {})).corpo;
-  assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: '51988887777', codigo: g2.codigo, senha: 'curta' }, {}, null)).status, 400);   // senha curta
-  const ok = await chamar('/api/conta/redefinir', 'POST', { login: '51988887777', codigo: g2.codigo, senha: 'nova-senha-1' }, {}, null);
+  assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: 'maria@email.com', codigo: g2.codigo, senha: 'curta' }, {}, null)).status, 400);   // senha curta
+  const ok = await chamar('/api/conta/redefinir', 'POST', { login: 'maria@email.com', codigo: g2.codigo, senha: 'nova-senha-1' }, {}, null);
   assert.equal(ok.status, 200); assert.ok(ok.corpo.token);
-  assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: '51988887777', codigo: g2.codigo, senha: 'outra-senha-9' }, {}, null)).status, 400);   // uso único
-  assert.equal((await chamar('/api/conta/entrar', 'POST', { login: '51988887777', senha: 'senha-antiga' }, {}, null)).status, 401);
-  assert.equal((await chamar('/api/conta/entrar', 'POST', { login: '51988887777', senha: 'nova-senha-1' }, {}, null)).status, 200);
+  assert.equal((await chamar('/api/conta/redefinir', 'POST', { login: 'maria@email.com', codigo: g2.codigo, senha: 'outra-senha-9' }, {}, null)).status, 400);   // uso único
+  assert.equal((await chamar('/api/conta/entrar', 'POST', { login: 'maria@email.com', senha: 'senha-antiga' }, {}, null)).status, 401);
+  assert.equal((await chamar('/api/conta/entrar', 'POST', { login: 'maria@email.com', senha: 'nova-senha-1' }, {}, null)).status, 200);
   assert.equal((await chamar('/api/conta/eu', 'GET', null, { 'X-Sessao-Cliente': tokenAntigo }, null)).status, 401);   // sessão antiga caiu
 });
 
@@ -319,21 +318,3 @@ test('fila do cliente: mostra quantos pedidos estão na frente e some quando fic
   await chamar('/api/teste', 'PUT', { ativo: false });
 });
 
-test('esqueci a senha pelo WhatsApp: o código vai para o celular da conta e serve para criar a senha nova', async () => {
-  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Zap Teste', celular: '51977776666', senha: 'senha-velha-1', aceite: true }, {}, null);
-  assert.equal(cad.status, 201);
-  const fetchOriginal = globalThis.fetch, envios = [];
-  globalThis.fetch = async (url, op) => { envios.push({ url: String(url), corpo: JSON.parse(op.body) }); return new Response('{}', { status: 200 }); };
-  Object.assign(env, { IZAPIA_API_KEY: 'chave', IZAPIA_SID: 'sessao-1' });
-  try {
-    const r = await chamar('/api/conta/esqueci', 'POST', { login: '(51) 97777-6666' }, {}, null);
-    assert.equal(r.status, 200); assert.match(r.corpo.mensagem, /WhatsApp/);
-    assert.equal(envios.length, 1); assert.equal(envios[0].corpo.to, '5551977776666');
-    const codigo = envios[0].corpo.text.match(/(\d{6})/)[1];
-    await chamar('/api/conta/esqueci', 'POST', { login: '51977776666' }, {}, null);
-    assert.equal(envios.length, 1);   // no máximo 1 envio por minuto
-    const ok = await chamar('/api/conta/redefinir', 'POST', { login: '51977776666', codigo, senha: 'senha-nova-1' }, {}, null);
-    assert.equal(ok.status, 200);
-    assert.equal((await chamar('/api/conta/entrar', 'POST', { login: '51977776666', senha: 'senha-nova-1' }, {}, null)).status, 200);
-  } finally { globalThis.fetch = fetchOriginal; delete env.IZAPIA_API_KEY; delete env.IZAPIA_SID; }
-});
