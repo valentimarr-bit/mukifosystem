@@ -72,7 +72,51 @@ const woovi = {
   },
 };
 
-export const GATEWAYS = { mercadopago, woovi };
+// ---------- Asaas ----------
+// Pix cobrado por API: 1) pagador genérico (o Asaas exige CPF/CNPJ no cliente; criado uma vez e guardado em `configuracao`), 2) cobrança PIX, 3) QR Code (copia e cola).
+// Segredos: ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN (o "token de autenticação" do webhook, 32+ caracteres, chega no cabeçalho asaas-access-token),
+// ASAAS_CPF_CNPJ_PAGADOR (CPF/CNPJ do pagador genérico). ASAAS_AMBIENTE=sandbox usa o ambiente de testes.
+const asaasBase = (env) => (env.ASAAS_AMBIENTE === 'sandbox' ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3');
+const asaasCab = (env) => ({ access_token: env.ASAAS_API_KEY, 'content-type': 'application/json', 'user-agent': 'mukifosystem' });
+const hojeBrasilia = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+const asaas = {
+  id: 'asaas', nome: 'Asaas', segredos: ['ASAAS_API_KEY', 'ASAAS_WEBHOOK_TOKEN', 'ASAAS_CPF_CNPJ_PAGADOR', 'ASAAS_AMBIENTE (opcional: sandbox)'],
+  configurado: (env) => !!(env.ASAAS_API_KEY && env.ASAAS_WEBHOOK_TOKEN && env.ASAAS_CPF_CNPJ_PAGADOR),
+  async pagador(db, env) {
+    const chave = `asaas_pagador_${env.ASAAS_AMBIENTE === 'sandbox' ? 'sandbox' : 'producao'}`;   // teste e produção têm cadastros separados
+    const guardado = await db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(chave).first();
+    if (guardado?.valor) return guardado.valor;
+    const r = await fetch(`${asaasBase(env)}/customers`, { method: 'POST', headers: asaasCab(env),
+      body: JSON.stringify({ name: 'Cliente Mukifo', cpfCnpj: String(env.ASAAS_CPF_CNPJ_PAGADOR).replace(/\D/g, ''), notificationDisabled: true }) });
+    const j = await json(r); if (!r.ok || !j.id) throw new Error(`Asaas recusou o cadastro do pagador (${r.status}).`);
+    await db.prepare('INSERT OR IGNORE INTO configuracao (chave, valor) VALUES (?, ?)').bind(chave, j.id).run();
+    return (await db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(chave).first()).valor;
+  },
+  async criarPix(env, { db, ref, valor, descricao }) {
+    const customer = await this.pagador(db, env);
+    const r = await fetch(`${asaasBase(env)}/payments`, { method: 'POST', headers: asaasCab(env),
+      body: JSON.stringify({ customer, billingType: 'PIX', value: valor, dueDate: hojeBrasilia(), externalReference: ref, description: String(descricao).slice(0, 500) }) });
+    const j = await json(r); if (!r.ok || !j.id) throw new Error(`Asaas recusou a cobrança (${r.status}).`);
+    const q = await fetch(`${asaasBase(env)}/payments/${encodeURIComponent(j.id)}/pixQrCode`, { headers: asaasCab(env) });
+    const qj = await json(q); if (!q.ok || !qj.payload) throw new Error(`Asaas não devolveu o QR Code (${q.status}).`);
+    return { externo: String(j.id), copiaECola: qj.payload };
+  },
+  async identificarAviso(env, request, bruto) {
+    const token = request.headers.get('asaas-access-token') ?? '';
+    if (!iguais(token, String(env.ASAAS_WEBHOOK_TOKEN))) return { erro: 'Token do aviso inválido.', status: 401 };
+    let b = {}; try { b = JSON.parse(bruto || '{}'); } catch { return { erro: 'Corpo inválido.', status: 400 }; }
+    if (b?.event !== 'PAYMENT_RECEIVED' && b?.event !== 'PAYMENT_CONFIRMED') return { ignorar: true };
+    const id = String(b?.payment?.id ?? ''); if (!id) return { erro: 'Aviso sem id de pagamento.', status: 400 };
+    return { externo: id };
+  },
+  async consultar(env, { externo }) {
+    const r = await fetch(`${asaasBase(env)}/payments/${encodeURIComponent(externo)}`, { headers: asaasCab(env) });
+    const j = await json(r); if (!r.ok) throw new Error(`Asaas: consulta falhou (${r.status}).`);
+    return { ref: String(j.externalReference ?? ''), valor: Number(j.value), pago: ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH'].includes(j.status) };
+  },
+};
+
+export const GATEWAYS = { mercadopago, woovi, asaas };
 export const MANUAL = { id: 'manual', nome: 'Pix da chave do bar (confirmação manual)', segredos: [], configurado: () => true };
 
 export async function gatewayAtivo(db, env) {
@@ -88,7 +132,7 @@ export async function cobrarPix(db, env, request, { ref, valor, descricao, expir
   try {
     const ja = await pixDaRef(db, ref); if (ja) return ja;
     const origem = env.URL_PUBLICA || new URL(request.url).origin;
-    const { externo, copiaECola } = await g.criarPix(env, { ref, valor, descricao, expiraMin, urlAviso: `${origem}/api/pagamentos/aviso/${g.id}` });
+    const { externo, copiaECola } = await g.criarPix(env, { db, ref, valor, descricao, expiraMin, urlAviso: `${origem}/api/pagamentos/aviso/${g.id}` });
     await db.prepare('INSERT OR IGNORE INTO pix_externo (ref, gateway, externo, copia_cola, valor) VALUES (?, ?, ?, ?, ?)').bind(ref, g.id, externo, copiaECola, valor).run();
     return copiaECola;
   } catch (e) { console.error('gateway Pix:', e.message); return null; }

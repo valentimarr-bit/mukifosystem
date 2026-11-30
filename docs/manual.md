@@ -165,7 +165,7 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 
 ## 6.1. Pagamentos pelo celular do cliente
 O Pix do app é gerado com um código copia e cola e um QR. O sistema funciona de três jeitos:
-1. **Com gateway** (Mercado Pago ou Woovi): o pagamento é aprovado sozinho.
+1. **Com gateway** (Mercado Pago, Woovi ou Asaas): o pagamento é aprovado sozinho.
 2. **Pix direto na chave** com o **Monitor de Pix** (seção 9).
 3. **Pix direto na chave, sem monitor:** a equipe confirma o pagamento à mão.
 
@@ -245,7 +245,8 @@ Todo cliente começa com 100 pontos. Perde: chamado que não aparece (−15), de
 ## 9. Pagamentos e Monitor de Pix {modulo=financeiro}
 
 ### Gateway (`/pagamentos.html`)
-- Escolha como o Pix é cobrado: **manual** (chave do bar), **Mercado Pago** ou **Woovi**. Só o superadmin troca.
+- Escolha como o Pix é cobrado: **manual** (chave do bar), **Mercado Pago**, **Woovi** ou **Asaas**. Só o superadmin troca.
+- **Asaas, passo a passo:** (1) no Asaas, crie a chave de API (Integrações → Chave de API) e guarde em `ASAAS_API_KEY`; (2) em Integrações → Webhooks, crie um webhook com o endereço `…/api/pagamentos/aviso/asaas`, só os eventos de cobrança (recebida e confirmada), e um **token de autenticação** de 32+ caracteres, guardado em `ASAAS_WEBHOOK_TOKEN`; (3) guarde em `ASAAS_CPF_CNPJ_PAGADOR` o CPF ou CNPJ do bar (o Asaas exige um CPF/CNPJ no pagador; o sistema cria um pagador genérico "Cliente Mukifo"); (4) para testar antes, use a conta de testes do Asaas e `ASAAS_AMBIENTE=sandbox`; (5) escolha **Asaas** nesta tela.
 - A tela traz a **tabela comparativa** de taxas (inclui Getnet, Asaas, AbacatePay, InfinitePay) e um **simulador** com o seu movimento.
 - O aviso de pagamento do gateway nunca é aceito sem conferência: o sistema consulta o gateway e só aprova se estiver pago e com o mesmo valor.
 - Pix pago depois que o pedido venceu não é aprovado sozinho: devolva o valor ao cliente.
@@ -292,7 +293,7 @@ Aba **Excel**: exporta e importa planilhas (fornecedores, insumos, produtos, fic
 - **Regra de ouro:** toda alteração no sistema entra em dois lugares: uma linha em `docs/alteracoes.md` (o que mudou e quando) e o texto correspondente neste manual (`docs/manual.md`).
 - `URL_PUBLICA` (opcional): endereço do site usado nos links de confirmação de e-mail. Sem ele, o link usa o endereço de onde a pessoa fez o pedido.
 - Depois de editar, rode `npm run manual` para gerar a tela `/manual.html`. O teste automático falha se o manual gerado estiver desatualizado ou se uma tela nova não for citada aqui.
-- Segredos da Cloudflare (nunca no código): `CODIGO_PRIMEIRO_ACESSO`, `ADMIN_TOKEN`, `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO`, `GOOGLE_CLIENT_ID` (opcional: sem ele, usa `GMAIL_CLIENT_ID`), `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `BREVO_API_KEY`, `RESEND_API_KEY`, `EMAIL_REMETENTE` (remetente dos e-mails de Brevo e Resend: "Nome <email>" ou só o e-mail), `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `FOCUSNFE_TOKEN`, `PIX_MONITOR_SECRET`, `IZAPIA_API_KEY`, `IZAPIA_SID`, `IFOOD_CLIENT_ID`, `IFOOD_CLIENT_SECRET`, `IFOOD_MERCHANT_ID`, `OD_99FOOD_BASE_URL`, `OD_99FOOD_CLIENT_ID`, `OD_99FOOD_CLIENT_SECRET`, `OD_99FOOD_TOKEN_URL`.
+- Segredos da Cloudflare (nunca no código): `CODIGO_PRIMEIRO_ACESSO`, `ADMIN_TOKEN`, `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO`, `GOOGLE_CLIENT_ID` (opcional: sem ele, usa `GMAIL_CLIENT_ID`), `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `BREVO_API_KEY`, `RESEND_API_KEY`, `EMAIL_REMETENTE` (remetente dos e-mails de Brevo e Resend: "Nome <email>" ou só o e-mail), `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `ASAAS_CPF_CNPJ_PAGADOR`, `ASAAS_AMBIENTE`, `FOCUSNFE_TOKEN`, `PIX_MONITOR_SECRET`, `IZAPIA_API_KEY`, `IZAPIA_SID`, `IFOOD_CLIENT_ID`, `IFOOD_CLIENT_SECRET`, `IFOOD_MERCHANT_ID`, `OD_99FOOD_BASE_URL`, `OD_99FOOD_CLIENT_ID`, `OD_99FOOD_CLIENT_SECRET`, `OD_99FOOD_TOKEN_URL`.
 
 ### Confirmar celular pelo WhatsApp (grátis)
 Como funciona: o cliente manda `MUKIFO <código>` para o número do bar; a Meta avisa o sistema pelo webhook (`/api/whatsapp/webhook`). Receber é grátis e o bar não envia nada, então não há custo por mensagem. Não tem relação com a Izapia.

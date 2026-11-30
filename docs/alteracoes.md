@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-11-30 — **Asaas como gateway de Pix**: terceira opção em `/pagamentos.html` (além de Mercado Pago e Woovi); cria a cobrança Pix por API e o pagamento é aprovado sozinho pelo aviso do Asaas, sempre conferido por consulta (passo a passo no manual).
 - 2026-11-30 — **Manual some com módulo desligado**: quando o Dono desliga um módulo (aba Conta), a parte dele no manual (seção e item do índice) fica escondida; o manual lê a lista em `/api/modulos` com o login de quem abre a página (`/manual.html`). Os títulos de `docs/manual.md` ganharam `{modulo=id}`.
 - 2026-11-30 — **Ver a senha**: todo campo de senha (entrar, trocar senha, criar conta, esqueci a senha, app do cliente) tem o botão 👁 para mostrar ou esconder o que foi digitado.
 - 2026-11-30 — **Lista de compras no celular**: o botão "Limpar" virou só uma lixeira 🗑 (o texto aparece no computador), sobrando espaço para "Finalizar compra" (`/compras/`).

@@ -2,6 +2,15 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-30 — gateway Asaas (branch `gateway-asaas`)
+**Feito**
+- `src/pagamentos/gateways.js`: gateway `asaas` (Pix): pagador genérico criado uma vez (`configuracao.asaas_pagador_producao|sandbox`), cobrança `billingType PIX` com `externalReference` = ref do Mukifo, QR Code por `/payments/{id}/pixQrCode`. Aviso valida o cabeçalho `asaas-access-token` (`ASAAS_WEBHOOK_TOKEN`); só `PAYMENT_RECEIVED`/`PAYMENT_CONFIRMED` contam e a consulta continua sendo a fonte da verdade. `cobrarPix` agora passa `db` ao gateway.
+- Segredos: `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `ASAAS_CPF_CNPJ_PAGADOR`, `ASAAS_AMBIENTE` (opcional: `sandbox`). Teste novo em `test/gateways.test.js`.
+**Em aberto**
+- Validar no sandbox do Asaas com chave real (os testes usam respostas simuladas). Confirmar se o Asaas aceita o CPF/CNPJ do próprio bar como pagador; se não, trocar por outro CPF/CNPJ.
+- O Asaas não deixa escolher a expiração do Pix pela cobrança (usa `dueDate` = hoje); cobrança não paga fica pendente no Asaas.
+- Cartão, Apple Pay e Google Pay pelo Asaas ainda não integrados (só Pix).
+
 ## 2026-11-30 — confirmação de e-mail (branch `email-confirmacao`)
 **Feito**
 - `migrations/0043_email_confirmacao.sql`: `email_confirmado_em` em `cliente` e `usuario`; tabela `email_confirmacao` (só o hash do token, validade 48 h, uso único).
@@ -339,7 +348,7 @@ Plano feito por Opus (segurança e desempenho) e executado por Haiku em lotes pa
 - Pendente: webhook do gateway chamar `confirmarInscricao`; formatos dupla eliminação/grupos; entrada da taxa no financeiro (hoje não entra no resultado); duplas; push de "sua partida vai começar".
 
 ## Gateways de pagamento plugáveis + tabela comparativa
-- `src/pagamentos/gateways.js`: contrato único por gateway (`criarPix`, `identificarAviso`, `consultar`, `configurado`, `segredos`). Prontos: **Mercado Pago** (`MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` opcional) e **Woovi** (`WOOVI_APP_ID`). Gateway ativo em `configuracao.gateway_pix` (padrão `manual` = Pix da chave do bar, confirmação à mão).
+- `src/pagamentos/gateways.js`: contrato único por gateway (`criarPix`, `identificarAviso`, `consultar`, `configurado`, `segredos`). Prontos: **Mercado Pago** (`MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` opcional) **Woovi** (`WOOVI_APP_ID`) e **Asaas** (`ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `ASAAS_CPF_CNPJ_PAGADOR`). Gateway ativo em `configuracao.gateway_pix` (padrão `manual` = Pix da chave do bar, confirmação à mão).
 - Segurança: o aviso (webhook, `POST /api/pagamentos/aviso/:gateway`, público) só identifica a cobrança; quem confirma é a CONSULTA ao gateway (status pago + valor igual ao cobrado). Confirmações são idempotentes. Gateway fora do ar → cai no Pix estático.
 - `src/pagamentos/aviso.js` dá baixa por prefixo da referência: `cob-` pedido do app, `rec-` recarga, `ins-` inscrição do campeonato. Tabela `pix_externo` (migração 0023).
 - Para integrar outro (Asaas, AbacatePay, Getnet, InfinitePay...): criar um objeto com o mesmo contrato, registrar em `GATEWAYS` e escrever o teste com `fetch` simulado (ver `test/gateways.test.js`). Nenhum fluxo do sistema precisa mudar.

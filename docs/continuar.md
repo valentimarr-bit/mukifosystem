@@ -32,6 +32,7 @@ Estado em 2026-11-24: tudo commitado e enviado a `main` (https://github.com/vale
 | `WHATSAPP_NUMERO` | número do bar com 55 + DDD, só dígitos (link "Abrir WhatsApp" da conta do cliente) | para confirmar celular |
 | `WHATSAPP_VERIFY_TOKEN` | token de verificação do webhook da Meta (frase longa, a mesma colada no painel da Meta) | para confirmar celular |
 | `WHATSAPP_APP_SECRET` | Chave secreta do app da Meta (assinatura do webhook); nunca no código | para confirmar celular |
+| `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`, `ASAAS_CPF_CNPJ_PAGADOR`, `ASAAS_AMBIENTE` | gateway Pix Asaas (`ASAAS_AMBIENTE=sandbox` para testar) | quando o Asaas for o gateway |
 | `NAVI_API_URL`, `NAVI_TOKEN` | integração Navi | pendente |
 
 ## O que foi feito nesta rodada (ver `andamento.md` para detalhe)
