@@ -28,7 +28,7 @@ const ROTULOS = [
   ['POST', /^\/api\/conta\/esqueci$/, 'Cliente pediu código de senha'], ['POST', /^\/api\/conta\/redefinir$/, 'Cliente criou senha nova'], ['PUT', /^\/api\/conta\/eu$/, 'Cliente mudou o próprio nome'],
 ];
 const rotuloDe = (m, p) => ROTULOS.find(([mm, re]) => mm === m && re.test(p))?.[2] ?? `${m} ${p.replace('/api/', '')}`;
-const IGNORAR = [/^\/api\/auditoria/, /^\/api\/cliente\/pedidos\/[\w-]+\/push$/, /^\/api\/cliente\/pagamento\/webhook$/];
+const IGNORAR = [/^\/api\/auditoria/, /^\/api\/whatsapp\/webhook$/, /^\/api\/cliente\/pedidos\/[\w-]+\/push$/, /^\/api\/cliente\/pagamento\/webhook$/];
 const SEGREDO = /senha|token|codigo|chave|credential|secret|authorization|p256dh|auth$|endpoint|imagem|foto|base64|dados|email/i;   // nada sensível (nem fotos em base64) vai para o registro
 
 function resumir(v, nivel = 0) {

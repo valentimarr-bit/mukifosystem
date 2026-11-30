@@ -2,6 +2,16 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-30 — confirmar celular pelo WhatsApp (branch `whats-confirmar`)
+**Feito**
+- `migrations/0042_whats_confirmar.sql`: `cliente.celular_verificado_em` e tabela `whats_codigo`.
+- `src/whats_confirmar.js`: `POST /api/conta/whats/codigo` (503 sem `WHATSAPP_NUMERO`, 5 por hora), `GET /api/conta/whats/status`, webhook `GET/POST /api/whatsapp/webhook` (token, assinatura HMAC, 9º dígito, celular de outra conta vira `em_uso`).
+- Tela `public/cliente.html` (cartão "Seu celular", oferta depois do cadastro) e selo ✅ WhatsApp em `public/cadastros.js`.
+- Testes: `test/whats_confirmar.test.js` (12). Manual seção 13; roteiro marcado "feito (falta ligar)".
+**Em aberto**
+- Ligar em produção: número dedicado, app na Meta, webhook assinado no campo messages, três segredos.
+- Riscos: o número do bar não pode estar no WhatsApp do celular; a Meta pode mudar a forma do campo `from` no Brasil (o 9º dígito já é tolerado).
+
 ## 2026-11-30 — entrar com Google na equipe (branch `login-google`)
 **Feito**
 - `src/google.js`: verificação do ID token do Google (movida de `clientes.js`), chaves públicas guardadas 1 h, `clienteGoogle(env)` = `GOOGLE_CLIENT_ID` ou `GMAIL_CLIENT_ID`.

@@ -49,6 +49,21 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
       <div class="erro" id="wErro"></div>
       <div id="wPix" hidden><p>Pague <b id="wPixValor"></b> no Pix — o saldo entra assim que o bar confirmar:</p><div class="qr"><img id="wQr" alt="QR do Pix"></div><div class="cola" id="wCola"></div></div>
       <div id="wExtrato" class="mut" style="margin-top:8px"></div></div>
+    <div class="card" id="zapCard"><b>📱 Seu celular</b>
+      <div id="zapOk" hidden><h2 class="bom" style="margin:6px 0">✅ Celular confirmado!</h2><p class="mut" id="zapOkNum"></p></div>
+      <div id="zapPend">
+        <p class="mut" id="zapTxt"></p>
+        <button class="grande ok" id="zapBtn">📲 Confirmar pelo WhatsApp</button>
+        <div id="zapPasso" hidden>
+          <p style="margin:6px 0">Seu código:</p><div id="zapCodigo" style="font-size:44px;font-weight:800;letter-spacing:8px;text-align:center;margin:6px 0"></div>
+          <a class="grande" id="zapLink" href="#" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Abrir WhatsApp e enviar</a>
+          <p class="mut" style="text-align:center">Toque em Enviar no WhatsApp. Não mude a mensagem.</p>
+          <p class="mut" id="zapEsperando" style="text-align:center">Esperando a sua mensagem…</p>
+        </div>
+        <div class="erro" id="zapErro"></div>
+        <button class="grande sec" id="zapDepois" hidden>Agora não</button>
+      </div>
+    </div>
     <div class="card"><b>📲 Convites por WhatsApp</b><p class="mut" id="wZapTxt"></p><div class="erro" id="wZapErro"></div><button class="grande sec" id="wZapBtn">…</button></div>
     <div class="card" style="display:none"><b>Todos os níveis</b><div id="lNiveis"></div></div>
     <div class="card"><b>Seus últimos pedidos</b><div id="lPedidos" class="mut"></div></div>
@@ -235,7 +250,7 @@ async function abrirConta() {
   $('#cVisitante').hidden = false; $('#cLogado').hidden = true; formaConta(); botaoGoogle(); $('#cVoltar').hidden = primeiroLogin;
 }
 function desenharZap(on) { $('#wZapTxt').textContent = on ? 'Você recebe convites de campeonato e novidades do Mukifo por WhatsApp.' : 'Você não recebe convites por WhatsApp. Quer receber convites de campeonato e novidades?'; $('#wZapBtn').textContent = on ? 'Parar de receber' : 'Quero receber'; $('#wZapBtn').dataset.on = on ? '1' : ''; }
-function desenharPerfil(j) { const c = j.cliente, n = c.nivel; desenharZap(c.whats); $('#cVisitante').hidden = true; $('#cLogado').hidden = false;
+function desenharPerfil(j) { const c = j.cliente, n = c.nivel; desenharZap(c.whats); desenharCelular(c); $('#cVisitante').hidden = true; $('#cLogado').hidden = false;
   carteira(); $('#lEmoji').textContent = n.emoji; $('#lNivel').textContent = n.nome; $('#lFrase').textContent = n.frase;
   $('#lPontos').innerHTML = n.proximo ? `Próximo nível: ${n.proximo.emoji} <b>${esc(n.proximo.nome)}</b>` : 'Você chegou ao topo! 💸';
   $('#lNiveis').innerHTML = (niveis?.niveis ?? []).map((x) => `<div class="cl"><span style="font-size:28px">${x.emoji}</span><span class="cn"><b${x.nivel === n.nivel ? ' class="bom"' : ''}>${esc(x.nome)}</b>${x.nivel === n.nivel ? '<br><span class="mut">você está aqui</span>' : ''}</span></div>`).join('');
@@ -264,12 +279,40 @@ $('#cEsqueci').onclick = (e) => { e.preventDefault(); modo = 'recuperar'; formaC
   if ($('#cLogin').value.trim()) mandarCodigo(); };
 $('#cMandar').onclick = mandarCodigo;
 $('#criarAqui').onclick = (e) => { e.preventDefault(); modo = 'criar'; abrirConta(); };
-$('#cOk').onclick = async () => { $('#cErro').textContent = ''; $('#cOk').disabled = true;
+$('#cOk').onclick = async () => { $('#cErro').textContent = ''; $('#cOk').disabled = true; const novo = modo === 'criar';
   try { const j = modo === 'recuperar' ? await api('/api/conta/redefinir', { login: $('#cLogin').value, codigo: $('#cCodigo').value, senha: $('#cSenha').value }) : modo === 'criar' ? await api('/api/conta/cadastro', { nome: $('#cNome').value, email: $('#cLogin').value, celular: $('#cCel').value, senha: $('#cSenha').value, aceite: $('#cAceite').checked, whats: $('#cWhats').checked })
       : await api('/api/conta/entrar', { login: $('#cLogin').value, senha: $('#cSenha').value }); salvarConta({ token: j.token, cliente: j.cliente }); $('#cSenha').value = ''; $('#cCodigo').value = ''; modo = 'entrar';
     if (!j.cliente.email) { mostrarSemEmail(); return; }   // conta antiga: cadastra o e-mail antes de seguir
-    if (primeiroLogin) { primeiroLogin = false; irCardapio(); } else abrirConta(); }
+    if (novo) { primeiroLogin = false; zapOpcional = true; abrirConta(); }   // conta nova: oferece confirmar o celular (pode pular)
+    else if (primeiroLogin) { primeiroLogin = false; irCardapio(); } else abrirConta(); }
   catch (e) { $('#cErro').textContent = e.message; } $('#cOk').disabled = false; };
+// ---------- confirmar celular pelo WhatsApp (grátis): o cliente manda o código ao bar; o sistema recebe a mensagem ----------
+let zapT = null, zapAtivo = false, zapBusy = false, zapAte = 0, zapOpcional = false, zapPend = false;
+function desenharCelular(c) { const ok = !!c.verificado; $('#zapOk').hidden = !ok; $('#zapPend').hidden = ok; $('#zapOkNum').textContent = ok && c.celular ? 'Número: ' + c.celular : '';
+  $('#zapTxt').textContent = c.celular ? 'Confirme seu celular para receber avisos do seu pedido.' : 'Confirme pelo WhatsApp e seu celular entra na conta sozinho.';
+  $('#zapDepois').hidden = !zapOpcional; }
+function pararZap() { zapAtivo = false; clearTimeout(zapT); zapT = null; }
+function agendarZap() { clearTimeout(zapT); zapT = zapAtivo ? setTimeout(verificarZap, 3000) : null; }
+function zapVenceu() { zapPend = false; pararZap(); $('#zapPasso').hidden = true; $('#zapBtn').hidden = false; $('#zapErro').textContent = 'O código venceu. Toque em Confirmar pelo WhatsApp de novo.'; }
+async function verificarZap() { zapT = null; if (!zapAtivo || zapBusy) return;
+  if (document.hidden) { pararZap(); return; }   // tela escondida: para; ao voltar, retoma
+  if (Date.now() > zapAte) { zapVenceu(); return; }
+  zapBusy = true;
+  try { const j = await api('/api/conta/whats/status');
+    if (j.verificado) { zapPend = false; pararZap(); if (conta) salvarConta({ ...conta, cliente: { ...conta.cliente, verificado: true, celular: j.celular } }); desenharCelular({ verificado: true, celular: j.celular }); zapOpcional = false; }
+    else if (j.em_uso) { zapPend = false; pararZap(); $('#zapErro').textContent = 'Esse celular já está em outra conta. Fale no balcão.'; $('#zapPasso').hidden = true; }
+  } catch (e) { if (e.status === 401) { zapPend = false; pararZap(); } }
+  zapBusy = false;
+  if (zapAtivo) agendarZap();
+}
+$('#zapBtn').onclick = async () => { $('#zapErro').textContent = ''; $('#zapBtn').disabled = true;
+  try { const j = await api('/api/conta/whats/codigo', {});
+    $('#zapCodigo').textContent = j.codigo; $('#zapLink').href = j.link; $('#zapPasso').hidden = false; $('#zapBtn').hidden = true;
+    zapAte = Date.parse(j.expira_em); zapPend = true; zapAtivo = true; agendarZap(); }
+  catch (e) { $('#zapErro').textContent = e.message; if (e.status === 401) { zapPend = false; } }
+  $('#zapBtn').disabled = false; };
+$('#zapDepois').onclick = () => { zapOpcional = false; pararZap(); zapPend = false; irCardapio(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && zapPend && !zapAtivo) { zapAtivo = true; verificarZap(); } });
 $('#wZapBtn').onclick = async () => { $('#wZapErro').textContent = ''; const quer = !$('#wZapBtn').dataset.on; try { const r = await api('/api/conta/whats', { aceita: quer }, 'PUT'); desenharZap(r.whats); } catch (e) { $('#wZapErro').textContent = e.message; } };
 $('#lSair').onclick = async () => { try { await api('/api/conta/sair', {}); } catch {} salvarConta(null); irCardapio(); };
 function botaoGoogle() { const id = niveis?.google_client_id; if (!id || $('#cGoogle').dataset.ok) return; $('#cGoogle').dataset.ok = 1;

@@ -9,6 +9,7 @@ import { NIVEIS, nivelDe } from './dominio/niveis.js';
 import { ajustarSaldo } from './carteira.js';
 import { enviarEmail, provedorEmail } from './email.js';
 import { verificarGoogle, certificadosGoogle, clienteGoogle } from './google.js';
+import { rotearWhatsConta } from './whats_confirmar.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const DIAS = 90, MAX_FALHAS = 5, BLOQUEIO_MIN = 10;
@@ -22,8 +23,8 @@ export function bloqueioEmail(cli) {
 
 /** O CLIENTE só vê o nível: nunca pontos, quanto falta, progresso ou valores (decisão do dono: ele não deve saber quanto está gastando). */
 const nivelPublico = (n) => ({ nivel: n.nivel, nome: n.nome, emoji: n.emoji, frase: n.frase, proximo: n.proximo ? { nome: n.proximo.nome, emoji: n.proximo.emoji } : null });
-const paraCliente = (c) => ({ id: c.id, nome: c.nome, celular: c.celular, email: c.email, nivel: nivelPublico(nivelDe(c.pontos_total)), saldo: c.saldo ?? 0, tem_senha: !!c.senha_hash, whats: !!c.whats_aceite_em && !c.whats_recusou });
-const publico = (c) => ({ id: c.id, nome: c.nome, celular: c.celular, email: c.email, pontos: c.pontos, pontos_total: c.pontos_total, nivel: nivelDe(c.pontos_total), tem_senha: !!c.senha_hash });
+const paraCliente = (c) => ({ id: c.id, nome: c.nome, celular: c.celular, email: c.email, nivel: nivelPublico(nivelDe(c.pontos_total)), saldo: c.saldo ?? 0, tem_senha: !!c.senha_hash, whats: !!c.whats_aceite_em && !c.whats_recusou, verificado: !!c.celular_verificado_em });
+const publico = (c) => ({ id: c.id, nome: c.nome, celular: c.celular, email: c.email, pontos: c.pontos, pontos_total: c.pontos_total, nivel: nivelDe(c.pontos_total), tem_senha: !!c.senha_hash, celular_verificado: !!c.celular_verificado_em });
 
 async function abrirSessao(db, clienteId) {
   const token = aleatorio(32);
@@ -170,6 +171,7 @@ export async function rotearConta(request, env, url) {
     const results = peds.map((x) => ({ numero: x.numero, dia: x.dia, status: x.status, itens: its.filter((i) => i.pedido_id === x.id).map((i) => ({ nome: i.nome, quantidade: i.quantidade })) }));
     return json({ cliente: paraCliente(cli), pedidos: results, faltaEmail: !cli.email });
   }
+  if (p.startsWith('/api/conta/whats/')) { const r = await rotearWhatsConta(request, env, cli); if (r) return r; }   // confirmar celular pelo WhatsApp
   if (m === 'POST' && p === '/api/conta/sair') { await db.prepare('DELETE FROM cliente_sessao WHERE token_hash = ?').bind(await hashToken(request.headers.get('X-Sessao-Cliente'))).run(); return json({ ok: true }); }
   if (m === 'PUT' && p === '/api/conta/whats') {   // o cliente liga ou desliga os convites por WhatsApp
     if (typeof c?.aceita !== 'boolean') return erro('Diga se quer receber.');
@@ -203,7 +205,7 @@ export async function rotearClientes(request, env, url) {
       (SELECT MAX(p.dia) FROM pedido p WHERE p.cliente_id = c.id) AS ultima_visita FROM cliente c
       WHERE LOWER(c.nome) LIKE ?1 OR c.celular LIKE ?1 OR LOWER(COALESCE(c.email, '')) LIKE ?1 ORDER BY c.pontos_total DESC, c.criado_em DESC LIMIT 300`).bind(q).all();
     const porNivel = {}; for (const x of results) { const n = nivelDe(x.pontos_total).nome; porNivel[n] = (porNivel[n] ?? 0) + 1; }
-    return json({ total: results.length, por_nivel: porNivel, clientes: results.map((x) => ({ id: x.id, nome: x.nome, celular: x.celular, email: x.email, pontos: x.pontos, pontos_total: x.pontos_total, nivel: nivelDe(x.pontos_total).nome, emoji: nivelDe(x.pontos_total).emoji, pedidos: x.pedidos, ultima_visita: x.ultima_visita, ativo: !!x.ativo, criado_em: x.criado_em })) });
+    return json({ total: results.length, por_nivel: porNivel, clientes: results.map((x) => ({ id: x.id, nome: x.nome, celular: x.celular, email: x.email, pontos: x.pontos, pontos_total: x.pontos_total, nivel: nivelDe(x.pontos_total).nome, emoji: nivelDe(x.pontos_total).emoji, pedidos: x.pedidos, ultima_visita: x.ultima_visita, ativo: !!x.ativo, criado_em: x.criado_em, celular_verificado: !!x.celular_verificado_em })) });
   }
   const k = p.match(/^\/api\/clientes\/([\w-]+)(\/pontos|\/codigo-senha|\/saldo)?$/); if (!k) return null;
   if (m === 'POST' && (k[2] === '/saldo' || k[2] === '/codigo-senha') && atendente) return erro('Só gerente ou dono pode fazer isso.', 403);
