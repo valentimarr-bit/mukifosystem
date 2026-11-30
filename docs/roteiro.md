@@ -32,6 +32,15 @@ Atualizado em 29/11/2026.
 6. **Eu:** modo offline (fase 10); CMV real e cobertura (fase 5); Pix automático (fase 11); nota automática (fase 12).
 7. **Piloto** em duas noites; depois desligar a planilha.
 
+## Módulo Entrega: mesa marcada pelo QR do cliente — proposta (aguarda aprovação)
+- **Objetivo:** saber para onde levar o pedido. O cliente escaneia o QR colado na mesa ou no balcão e o pedido já sai marcado com o local.
+- **Quem escaneia:** o cliente, com o app do cliente (fase 7, `cliente.html`). Não é o garçom.
+- **Como fica:** cada local tem um QR com o código dele (ex.: `MESA 7`, `BALCAO`). Ao escanear, o app abre já com esse local preenchido e grava em `pedido.mesa` do pedido do app. Quem não tiver mesa pode escolher balcão.
+- **Onde aparece:** a fila do balcão e a tela de entrega mostram o local em destaque, para o garçom ou quem entrega levar o pedido certo.
+- **Módulo:** `Entrega` em `src/dominio/modulos.js`, ligável e desligável só pelo Dono, como os demais.
+- **Pré-requisitos:** cadastro de locais (mesas e balcão) com QR para impressão; campo de local no app do cliente; fila mostrando o local.
+- **Perguntas abertas:** um QR por mesa fixo ou o mesmo QR para o salão inteiro? O cliente pode trocar de mesa depois de pedir? Entrega em outro endereço (delivery) entra nesse módulo ou fica para depois?
+
 ## Ideias fora do roteiro (a decidir)
 - **Compras:** previsão do tempo ajustando a lista (Open-Meteo); pedido aos fornecedores por WhatsApp; carrinho montado no Zaffari/Bourbon (link VTEX); nota da compra dando entrada no estoque.
 - **Bar:** taxa de serviço e comissão do garçom; couvert/consumação mínima; bloqueio na saída; fiado com limite.
