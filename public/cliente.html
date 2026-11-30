@@ -26,6 +26,7 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 <div id="telaConta" class="tela" hidden>
   <div id="cVisitante">
     <div id="cAbas" style="display:flex;gap:8px;margin-bottom:12px"><button class="grande sec" id="aEntrar">Entrar</button><button class="grande" id="aCriar">Criar conta</button></div>
+    <div id="cGoogleBox" hidden><div id="cGoogle" style="display:flex;justify-content:center;min-height:44px"></div><p class="mut" id="cGoogleTermos" style="text-align:center;font-size:14px;margin:6px 0 0">Ao continuar com o Google você aceita os termos e a política de privacidade.</p><p class="mut" style="text-align:center;margin:10px 0">ou preencha abaixo</p></div>
     <div id="cNomeBox"><label>Seu nome</label><input id="cNome" autocomplete="name" maxlength="40"></div>
     <label id="cLoginLbl">E-mail</label><input id="cLogin" type="email" inputmode="email" autocomplete="email" autocapitalize="off">
     <div id="cCelBox"><label>Celular com DDD (opcional)</label><input id="cCel" inputmode="tel" autocomplete="tel"></div>
@@ -34,7 +35,7 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
     <label id="cAceiteBox" style="display:flex;gap:10px;align-items:flex-start;color:var(--txt)"><input id="cAceite" type="checkbox" style="width:28px;min-height:28px;margin:0"> <span>Li e aceito os termos e a política de privacidade. Usamos seus dados só para o pedido, o nível e avisos do Mukifo.</span></label>
     <label id="cWhatsBox" style="display:flex;gap:10px;align-items:flex-start;color:var(--txt)"><input id="cWhats" type="checkbox" style="width:28px;min-height:28px;margin:0"> <span>(Opcional) Quero receber convites de campeonato e novidades do Mukifo por WhatsApp. Posso desativar quando quiser.</span></label>
     <div id="cRecBox" hidden><button class="grande sec" id="cMandar" type="button">📲 Mandar código</button><label>Código de 6 dígitos</label><input id="cCodigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><p class="mut" id="cRecDica"></p></div>
-    <div class="erro" id="cErro"></div><button class="grande" id="cOk">Continuar</button><p style="text-align:center"><a href="#" id="cEsqueci">Esqueci minha senha</a></p><div id="cGoogle" style="margin-top:12px;display:flex;justify-content:center"></div>
+    <div class="erro" id="cErro"></div><button class="grande" id="cOk">Continuar</button><p style="text-align:center"><a href="#" id="cEsqueci">Esqueci minha senha</a></p>
   </div>
   <div id="cSemEmail" hidden>
     <div class="card"><h2 style="margin-top:0">Cadastre seu e-mail</h2><p class="mut">Sua conta agora entra pelo e-mail. Cadastre o seu para continuar: é por ele que você troca a senha.</p>
@@ -243,7 +244,7 @@ async function api(url, corpo, metodo) { const r = await fetch(url, { method: me
 function mostrarSemEmail() { bloqueioEmail = true; $('#cVisitante').hidden = true; $('#cLogado').hidden = true; $('#cSemEmail').hidden = false; $('#cVoltar').hidden = true; $('#cEmailErro').textContent = ''; tela('telaConta'); }
 let legado = false, bloqueioEmail = false;   // legado: conta antiga, sem e-mail, entra pelo celular (só para isso); bloqueioEmail: falta cadastrar o e-mail
 function formaConta() { const novo = modo === 'criar', rec = modo === 'recuperar'; if (novo || rec) legado = false; const cel = legado && !novo && !rec;
-  $('#cRecBox').hidden = !rec; $('#cEsqueci').hidden = novo || rec; $('#cOk').textContent = rec ? 'Criar nova senha' : 'Continuar'; $('#cSenha').previousElementSibling.textContent = rec ? 'Nova senha (mínimo 6)' : 'Senha (mínimo 6)'; $('#cNomeBox').hidden = !novo; $('#cCelBox').hidden = !novo; $('#cAceiteBox').hidden = !novo; $('#cWhatsBox').hidden = !novo; $('#cLegadoBox').hidden = novo || rec;
+  $('#cRecBox').hidden = !rec; $('#cEsqueci').hidden = novo || rec; $('#cOk').textContent = rec ? 'Criar nova senha' : 'Continuar'; $('#cSenha').previousElementSibling.textContent = rec ? 'Nova senha (mínimo 6)' : 'Senha (mínimo 6)'; $('#cNomeBox').hidden = !novo; $('#cCelBox').hidden = !novo; $('#cAceiteBox').hidden = !novo; $('#cWhatsBox').hidden = !novo; $('#cLegadoBox').hidden = novo || rec; $('#cGoogleTermos').hidden = !novo;
   $('#cLegado').textContent = cel ? 'Voltar: entrar com e-mail' : 'Conta antiga, sem e-mail? Entre com o celular';
   $('#cLoginLbl').textContent = novo || !cel ? 'E-mail' : 'Celular com DDD'; $('#cLogin').type = novo || !cel ? 'email' : 'tel'; $('#cLogin').inputMode = novo || !cel ? 'email' : 'tel'; $('#cLogin').placeholder = novo || !cel ? 'seu@email.com' : '(51) 99999-9999';
   $('#aEntrar').className = 'grande' + (novo || rec ? ' sec' : ''); $('#aCriar').className = 'grande' + (novo ? '' : ' sec'); $('#cErro').textContent = ''; }
@@ -321,8 +322,14 @@ $('#zapDepois').onclick = () => { zapOpcional = false; pararZap(); zapPend = fal
 document.addEventListener('visibilitychange', () => { if (!document.hidden && zapPend && !zapAtivo) { zapAtivo = true; verificarZap(); } });
 $('#wZapBtn').onclick = async () => { $('#wZapErro').textContent = ''; const quer = !$('#wZapBtn').dataset.on; try { const r = await api('/api/conta/whats', { aceita: quer }, 'PUT'); desenharZap(r.whats); } catch (e) { $('#wZapErro').textContent = e.message; } };
 $('#lSair').onclick = async () => { try { await api('/api/conta/sair', {}); } catch {} salvarConta(null); irCardapio(); };
-function botaoGoogle() { const id = niveis?.google_client_id; if (!id || $('#cGoogle').dataset.ok) return; $('#cGoogle').dataset.ok = 1;
-  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = () => { google.accounts.id.initialize({ client_id: id, callback: async (r) => { try { const j = await api('/api/conta/google', { credential: r.credential, aceite: true }); salvarConta({ token: j.token, cliente: j.cliente }); abrirConta(); } catch (e) { $('#cErro').textContent = e.message; } } }); google.accounts.id.renderButton($('#cGoogle'), { theme: 'filled_black', size: 'large', text: 'continue_with', locale: 'pt-BR' }); }; document.head.appendChild(s); }
+// Botão "Continuar com Google" no topo de Entrar e de Criar conta (o Google cria a conta na hora, se ainda não existir).
+// Só aparece se o servidor informar o cliente OAuth (GOOGLE_CLIENT_ID ou GMAIL_CLIENT_ID). Se o script do Google falhar, tenta de novo na próxima vez.
+let googlePronto = false;
+function botaoGoogle() { const id = niveis?.google_client_id; if (!id || googlePronto) return; googlePronto = true;
+  const desenhar = () => { google.accounts.id.initialize({ client_id: id, callback: async (r) => { try { const j = await api('/api/conta/google', { credential: r.credential, aceite: true }); salvarConta({ token: j.token, cliente: j.cliente }); abrirConta(); } catch (e) { $('#cErro').textContent = e.message; } } });
+    $('#cGoogleBox').hidden = false; google.accounts.id.renderButton($('#cGoogle'), { theme: 'filled_black', size: 'large', text: 'continue_with', locale: 'pt-BR', width: Math.min(400, $('#cGoogle').clientWidth || 300) }); };
+  if (window.google?.accounts?.id) return desenhar();
+  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = desenhar; s.onerror = () => { googlePronto = false; s.remove(); }; document.head.appendChild(s); }
 
 // ---------- aviso e vibração quando o preparo começa ----------
 const PADRAO = { preparando: [300, 120, 300, 120, 600], pronto: [600, 150, 600, 150, 600, 150, 900] };
