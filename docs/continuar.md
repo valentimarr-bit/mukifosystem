@@ -29,6 +29,9 @@ Estado em 2026-11-24: tudo commitado e enviado a `main` (https://github.com/vale
 | `BREVO_API_KEY` | chave da API Brevo (reserva, se o Gmail não estiver conectado) | opcional |
 | `EMAIL_REMETENTE` | remetente dos e-mails do Brevo e do Resend; aceita "Nome <email>" ou só o e-mail | com Brevo ou Resend |
 | `RESEND_API_KEY` | chave do Resend (reserva, depois do Brevo) | opcional |
+| `WHATSAPP_NUMERO` | número do bar com 55 + DDD, só dígitos (link "Abrir WhatsApp" da conta do cliente) | para confirmar celular |
+| `WHATSAPP_VERIFY_TOKEN` | token de verificação do webhook da Meta (frase longa, a mesma colada no painel da Meta) | para confirmar celular |
+| `WHATSAPP_APP_SECRET` | Chave secreta do app da Meta (assinatura do webhook); nunca no código | para confirmar celular |
 | `NAVI_API_URL`, `NAVI_TOKEN` | integração Navi | pendente |
 
 ## O que foi feito nesta rodada (ver `andamento.md` para detalhe)

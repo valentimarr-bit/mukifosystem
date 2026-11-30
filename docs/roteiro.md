@@ -37,7 +37,8 @@ Atualizado em 29/11/2026.
 - **Bar:** taxa de serviço e comissão do garçom; couvert/consumação mínima; bloqueio na saída; fiado com limite.
 - **Para vender a outros bares:** várias lojas; modo evento; saldo pré-pago.
 
-### Upgrade futuro: celular verificado por WhatsApp (grátis)
+### Upgrade: celular verificado por WhatsApp (grátis) — feito (falta ligar)
+- Feito em 2026-11-30 (`src/whats_confirmar.js`, migração 0042): ver o manual, seção 13. Falta ligar: número dedicado, app na Meta e os três segredos (`WHATSAPP_NUMERO`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`).
 - Hoje o cliente cadastra só o e-mail (decisão de 2026-11-30). Para confirmar o celular sem custo, o app mostra o botão **"Confirmar pelo WhatsApp"**, que abre `wa.me/<número do bar>?text=MUKIFO <código>`. É o cliente que **envia** a mensagem; o sistema a recebe pela API oficial de WhatsApp Cloud (webhook). Receber é grátis e o bar não envia nada, então não há custo por mensagem.
 - Precisa de um número dedicado do bar (chip pré-pago) e de uma conta gratuita de desenvolvedor na Meta.
 - O mesmo fluxo serve para recuperar a senha.

@@ -150,6 +150,7 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 - **Carteira:** saldo pré-pago por recarga via Pix. O saldo pode ser usado nos pedidos e na inscrição de campeonatos.
 - **Níveis de cliente:** não aparecem mais no app do cliente (cartão de convite, nível no botão e tela de níveis). O cálculo continua por trás e o painel Clientes ainda mostra. Nunca aparecem pontos ou valores gastos.
 - Atalhos no topo: 🏆 campeonato e 🎱 fila da sinuca.
+- **Celular confirmado (cliente):** na área da conta, o cartão **📱 Seu celular** mostra **✅ Celular confirmado!** ou o botão verde **📲 Confirmar pelo WhatsApp**. O app mostra um código de 6 dígitos (vale 10 minutos) e o botão **Abrir WhatsApp e enviar**: toque em Enviar, sem mudar a mensagem. A tela confere sozinha, a cada 3 segundos. Depois de criar a conta, o app oferece a confirmação, com o botão **Agora não**. Se o celular já for de outra conta, a tela avisa: "Fale no balcão". O bar nunca manda mensagem; é o cliente que envia.
 
 ## 6.1. Pagamentos pelo celular do cliente
 O Pix do app é gerado com um código copia e cola e um QR. O sistema funciona de três jeitos:
@@ -280,3 +281,18 @@ Aba **Excel**: exporta e importa planilhas (fornecedores, insumos, produtos, fic
 - **Regra de ouro:** toda alteração no sistema entra em dois lugares: uma linha em `docs/alteracoes.md` (o que mudou e quando) e o texto correspondente neste manual (`docs/manual.md`).
 - Depois de editar, rode `npm run manual` para gerar a tela `/manual.html`. O teste automático falha se o manual gerado estiver desatualizado ou se uma tela nova não for citada aqui.
 - Segredos da Cloudflare (nunca no código): `CODIGO_PRIMEIRO_ACESSO`, `ADMIN_TOKEN`, `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO`, `GOOGLE_CLIENT_ID` (opcional: sem ele, usa `GMAIL_CLIENT_ID`), `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `BREVO_API_KEY`, `RESEND_API_KEY`, `EMAIL_REMETENTE` (remetente dos e-mails de Brevo e Resend: "Nome <email>" ou só o e-mail), `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `FOCUSNFE_TOKEN`, `PIX_MONITOR_SECRET`, `IZAPIA_API_KEY`, `IZAPIA_SID`, `IFOOD_CLIENT_ID`, `IFOOD_CLIENT_SECRET`, `IFOOD_MERCHANT_ID`, `OD_99FOOD_BASE_URL`, `OD_99FOOD_CLIENT_ID`, `OD_99FOOD_CLIENT_SECRET`, `OD_99FOOD_TOKEN_URL`.
+
+### Confirmar celular pelo WhatsApp (grátis)
+Como funciona: o cliente manda `MUKIFO <código>` para o número do bar; a Meta avisa o sistema pelo webhook (`/api/whatsapp/webhook`). Receber é grátis e o bar não envia nada, então não há custo por mensagem. Não tem relação com a Izapia.
+
+Passo a passo (uma vez só):
+1. Use um número dedicado do bar (chip pré-pago). Ele **não pode** estar no WhatsApp do celular: o número passa a ser do sistema.
+2. Entre em developers.facebook.com, toque em **Criar app** (tipo Business) e adicione o produto **WhatsApp**.
+3. Adicione o número e verifique por SMS.
+4. Em **Configuração do webhook**, coloque a URL `https://mukifosystem.camarim.workers.dev/api/whatsapp/webhook`, o token de verificação (o mesmo valor de `WHATSAPP_VERIFY_TOKEN`) e assine o campo **messages**.
+5. Em **Configurações do app → Básico**, copie a **Chave secreta** do app para `WHATSAPP_APP_SECRET`.
+6. Em `WHATSAPP_NUMERO`, escreva o número do bar com 55 e DDD, só dígitos (ex.: 555151999990000).
+7. Pronto: o cliente vê o botão na conta. Sem `WHATSAPP_NUMERO`, o botão responde "A confirmação por WhatsApp ainda não foi ligada."
+
+Na gestão, o cliente confirmado aparece com o selo **✅ WhatsApp** na lista e no detalhe (Clientes). Cada cliente pode pedir até 5 códigos por hora.
+

@@ -12,6 +12,7 @@ import { rotearFinanceiro } from './financeiro.js';
 import { rotearPlanilhas } from './planilhas.js';
 import { rotearFornecedores } from './fornecedores.js';
 import { rotearConta, rotearClientes } from './clientes.js';
+import { rotearWebhookWhats } from './whats_confirmar.js';
 import { rotearCarteira } from './carteira.js';
 import { rotearCampeonato } from './campeonato.js';
 import { rotearSinuca } from './sinuca.js';
@@ -446,6 +447,7 @@ export async function rotearApi(request, env, url) {
   if (!db) return erro('Banco de dados ainda não configurado (fase 2: ver README)', 503);
   const m = request.method;
   const p = url.pathname;
+  if (p === '/api/whatsapp/webhook') return rotearWebhookWhats(request, env);   // público: a Meta chama, sem login (a assinatura é conferida lá)
   // Sem e-mail cadastrado, a API recusa tudo menos o cadastro do e-mail e sair (a tela pede o e-mail).
   if (!ROTAS_SEM_EMAIL.includes(p)) {
     const quem = await usuarioLogado(request, env);
