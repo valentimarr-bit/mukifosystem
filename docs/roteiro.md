@@ -38,8 +38,10 @@ Atualizado em 29/11/2026.
 - **Como fica:** cada local tem um QR com o código dele (ex.: `MESA 7`, `BALCAO`). Ao escanear, o app abre já com esse local preenchido e grava em `pedido.mesa` do pedido do app. Quem não tiver mesa pode escolher balcão.
 - **Onde aparece:** a fila do balcão e a tela de entrega mostram o local em destaque, para o garçom ou quem entrega levar o pedido certo.
 - **Módulo:** `Entrega` em `src/dominio/modulos.js`, ligável e desligável só pelo Dono, como os demais.
-- **Pré-requisitos:** cadastro de locais (mesas e balcão) com QR para impressão; campo de local no app do cliente; fila mostrando o local.
-- **Perguntas abertas:** um QR por mesa fixo ou o mesmo QR para o salão inteiro? O cliente pode trocar de mesa depois de pedir? Entrega em outro endereço (delivery) entra nesse módulo ou fica para depois?
+- **Planta do salão:** tela para desenhar as mesas do restaurante (arrastar, redimensionar, dar nome ou número a cada mesa e balcão). A planta fica salva no banco e o cliente a vê no app para escolher o local.
+- **QR por mesa:** cada mesa desenhada recebe um QR próprio, vinculado a ela. A tela mostra o QR de cada mesa para impressão, e o código não muda ao redesenhar a planta.
+- **Pré-requisitos:** nova migração com as tabelas de mesa (posição, tamanho, nome) e de layout; campo de local no app do cliente; fila mostrando o local.
+- **Perguntas abertas:** o cliente pode trocar de mesa depois de pedir? Entrega em outro endereço (delivery) entra nesse módulo ou fica para depois? Quantos locais o salão tem (para dimensionar a planta)?
 
 ## Ideias fora do roteiro (a decidir)
 - **Compras:** previsão do tempo ajustando a lista (Open-Meteo); pedido aos fornecedores por WhatsApp; carrinho montado no Zaffari/Bourbon (link VTEX); nota da compra dando entrada no estoque.
