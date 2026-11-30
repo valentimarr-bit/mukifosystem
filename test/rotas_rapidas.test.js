@@ -105,3 +105,23 @@ test('preparo: a resposta sai sem esperar o aviso (sem o campo de contagem de av
   assert.equal(r.corpo.ok, true);
   assert.equal((await base.prepare("SELECT status FROM pedido WHERE id = 'app-preparo'").first()).status, 'pronto');
 });
+
+test('comanda esquecida de dia anterior fecha sozinha; com pagamento ou de hoje, não', async () => {
+  const { fecharVencidas } = await import('../src/cancelamento.js');
+  const p = (await cardapio()).find((x) => x.preco > 0 && !x.tempo);
+  const nova = async () => { const c = (await chamar('/api/venda/comandas', 'POST', {})).corpo.comanda; await chamar(`/api/venda/comandas/${c.id}/itens`, 'POST', { produto_id: p.id, delta: 1 }); return c; };
+  const velha = await nova(), paga = await nova(), hoje = await nova();
+  await base.prepare("UPDATE pedido SET dia = '2026-01-01' WHERE id IN (?, ?)").bind(velha.id, paga.id).run();
+  await base.prepare("INSERT INTO cobranca (pedido_id, forma, valor, status, operador) VALUES (?, 'dinheiro', 1, 'paga', 'x')").bind(paga.id).run();
+  const n = await fecharVencidas(base, '2026-06-01');
+  assert.ok(n >= 1);
+  const st = async (id) => (await base.prepare('SELECT status FROM pedido WHERE id = ?').bind(id).first()).status;
+  assert.equal(await st(velha.id), 'cancelado');
+  assert.equal(await st(paga.id), 'aberta');
+  assert.equal(await st(hoje.id), 'aberta');
+  const reg = await base.prepare('SELECT operador, motivo, itens FROM cancelamento WHERE pedido_id = ?').bind(velha.id).first();
+  assert.equal(reg.operador, 'sistema');
+  assert.match(reg.motivo, /expirou/);
+  assert.match(reg.itens, /1× /);
+  assert.equal(await fecharVencidas(base, '2026-06-01'), 0);   // não registra duas vezes
+});

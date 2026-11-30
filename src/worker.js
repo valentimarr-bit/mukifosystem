@@ -3,6 +3,8 @@
 import { sincronizar, canaisLigados } from './canais.js';
 import { processarFila, configurado as whatsConfigurado } from './whatsapp.js';
 import { expirarPendentes } from './cliente.js';
+import { fecharVencidas } from './cancelamento.js';
+import { diaDoTurno } from './venda.js';
 import { json, rotearApi } from './api.js';
 import { prepararBanco } from './banco/preparar.js';
 import { identificarAtor, deveRegistrar, registrar } from './auditoria.js';
@@ -75,6 +77,8 @@ export default {
         env.DB.prepare("SELECT chave, valor FROM configuracao WHERE chave LIKE 'canal_%' OR chave = 'whats_ativo'").all().catch(() => ({ results: [] }))]);
       const cfg = Object.fromEntries(lidas.results.map((r) => [r.chave, r.valor]));
       if (canaisLigados(cfg, env)) { try { await sincronizar(env.DB, env); } catch (e) { console.error('sincronizar canais:', e.message); } }
+      // Uma vez por hora: fecha comandas esquecidas de turnos que já acabaram (só as sem pagamento e sem baixa).
+      if (new Date().getUTCMinutes() === 7) { try { await fecharVencidas(env.DB, diaDoTurno()); } catch (e) { console.error('fechar comandas vencidas:', e.message); } }
       if (cfg.whats_ativo === 'sim' && whatsConfigurado(env)) { try { await processarFila(env.DB, env); } catch (e) { console.error('fila whatsapp:', e.message); } }
     })());
   },

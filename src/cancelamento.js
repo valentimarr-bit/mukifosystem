@@ -68,3 +68,28 @@ export async function rotearCancelamento(request, env, url) {
   if (m === 'POST' && k) { let c = {}; try { c = await request.json(); } catch { /* vazio */ } return cancelar(db, k[1], c, eu); }
   return erro('Rota não encontrada', 404);
 }
+
+/**
+ * Comandas esquecidas: aberta ou esperando pagamento de um turno que já acabou (o turno vira às 9h).
+ * Fecha sozinho como cancelada por expirar, com registro em `cancelamento` (operador "sistema").
+ * Só mexe em comanda SEM dinheiro recebido e SEM baixa de estoque — essas ficam para alguém resolver na mão.
+ */
+export async function fecharVencidas(db, diaAtual) {
+  const { results } = await db.prepare(`SELECT p.id, p.numero, p.origem, p.dia, p.status, p.total, p.nome_cliente,
+      (SELECT group_concat(CASE WHEN ip.quantidade = CAST(ip.quantidade AS INTEGER) THEN CAST(ip.quantidade AS INTEGER) ELSE ip.quantidade END || '× ' || ip.nome, ', ') FROM item_pedido ip WHERE ip.pedido_id = p.id) AS itens
+    FROM pedido p
+    WHERE p.origem = 'balcao' AND p.status IN ('aberta', 'aguardando_pagamento') AND p.dia < ?
+      AND NOT EXISTS (SELECT 1 FROM cobranca c WHERE c.pedido_id = p.id AND c.status = 'paga')
+      AND NOT EXISTS (SELECT 1 FROM movimento_estoque m WHERE m.tipo = 'venda' AND m.referencia = p.id)
+    LIMIT 200`).bind(diaAtual).all();
+  if (!results.length) return 0;
+  const lote = [];
+  for (const p of results) lote.push(
+    db.prepare("UPDATE pedido SET status = 'cancelado' WHERE id = ? AND status = ?").bind(p.id, p.status),
+    db.prepare(`INSERT INTO cancelamento (pedido_id, numero, origem, dia, cliente, itens, total, pago, status_antes, motivo, estorno, valor_estorno, estoque_devolvido, operador)
+                SELECT ?, ?, ?, ?, ?, ?, ?, 0, ?, 'expirou: comanda aberta de dia anterior', 'nenhum', 0, 0, 'sistema' WHERE changes() > 0`)
+      .bind(p.id, p.numero, p.origem, p.dia, p.nome_cliente, p.itens ?? '', p.total ?? 0, p.status),
+    db.prepare("UPDATE cobranca SET status = 'cancelada' WHERE pedido_id = ? AND status = 'pendente'").bind(p.id));
+  await db.batch(lote);
+  return results.length;
+}
