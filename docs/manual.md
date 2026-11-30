@@ -231,10 +231,18 @@ Todo cliente começa com 100 pontos. Perde: chamado que não aparece (−15), de
 ## 9. Pagamentos e Monitor de Pix
 
 ### Gateway (`/pagamentos.html`)
-- Escolha como o Pix é cobrado: **manual** (chave do bar), **Mercado Pago** ou **Woovi**. Só o superadmin troca.
+- Escolha como o Pix é cobrado: **manual** (chave do bar), **Mercado Pago**, **Woovi** ou **Asaas**. Só o superadmin troca.
 - A tela traz a **tabela comparativa** de taxas (inclui Getnet, Asaas, AbacatePay, InfinitePay) e um **simulador** com o seu movimento.
 - O aviso de pagamento do gateway nunca é aceito sem conferência: o sistema consulta o gateway e só aprova se estiver pago e com o mesmo valor.
 - Pix pago depois que o pedido venceu não é aprovado sozinho: devolva o valor ao cliente.
+
+### Como ligar o Asaas
+1. Criar a conta no Asaas e conferir o CNPJ do bar.
+2. Gerar a **chave de API** em **Integrações** e guardar na Cloudflare como `ASAAS_API_KEY`. Nunca mande a chave para ninguém por mensagem.
+3. Criar um **token de autenticação** do webhook e guardar como `ASAAS_WEBHOOK_TOKEN`. Informar o CNPJ do bar em `ASAAS_CPF_CNPJ` (o sistema cria o cliente "Consumidor Mukifo" sozinho).
+4. Cadastrar o **webhook** no Asaas com o endereço `https://mukifosystem.camarim.workers.dev/api/pagamentos/aviso/asaas`, o token do passo 3 e os **eventos de cobrança** de pagamento recebido/confirmado (PAYMENT_RECEIVED e PAYMENT_CONFIRMED).
+5. **Testar primeiro no sandbox:** guardar `ASAAS_AMBIENTE` = `sandbox` e usar a chave de teste. Quando uma cobrança de teste for paga, a carteira ou o pedido deve ser confirmado sozinho.
+6. Ligar a produção: apagar `ASAAS_AMBIENTE` (ou deixar vazio) e trocar a chave para a de produção. Só então, em **Pagamentos**, escolher **Asaas** (o superadmin).
 
 ### Monitor de Pix (`/pix.html`)
 Para Pix que cai **direto na chave**, sem gateway.

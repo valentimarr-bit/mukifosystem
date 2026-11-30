@@ -9,7 +9,7 @@ export const COMPARATIVO = [
     nota: 'Só Pix. 0,8% segundo relatos de usuários; sem tabela oficial encontrada.', fonte: 'relatos (GitHub do Banco Central)' },
   { id: 'abacatepay', nome: 'AbacatePay', integra: 'modelo', pix_pct: 0, pix_fixo: 0.8, debito_pct: null, debito_fixo: 0, credito_pct: 3.5, credito_fixo: 0.6, mensal: 0,
     nota: 'Pix a R$ 0,80 fixo. Só compensa acima de ~R$ 80 por Pix.', fonte: 'fontes de terceiros' },
-  { id: 'asaas', nome: 'Asaas', integra: 'modelo', pix_pct: 0, pix_fixo: 1.99, debito_pct: 1.89, debito_fixo: 0.35, credito_pct: 2.99, credito_fixo: 0.49, mensal: 0,
+  { id: 'asaas', nome: 'Asaas', integra: 'pronto', pix_pct: 0, pix_fixo: 1.99, debito_pct: 1.89, debito_fixo: 0.35, credito_pct: 2.99, credito_fixo: 0.49, mensal: 0,
     nota: 'Pix R$ 1,99 por recebimento (R$ 0,99 nos 3 primeiros meses). Há transações grátis por mês só por chave ou QR estático.', fonte: 'asaas.com/precos-e-taxas' },
   { id: 'getnet', nome: 'Getnet (e-commerce / link)', integra: 'modelo', pix_pct: 0, pix_fixo: 0, debito_pct: 1.9, debito_fixo: 0, credito_pct: 2.8, credito_fixo: 0, mensal: 28,
     nota: 'Pix sem taxa por transação, mas Pix/boleto no e-commerce exigem convênio com o Santander e o pacote básico custa R$ 28/mês (60 transações de cartão). Maquininha: débito a partir de 0,85% e crédito à vista a partir de 2,69% (varia por plano).', fonte: 'site.getnet.com.br e comparadores' },

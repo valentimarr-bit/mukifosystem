@@ -1,7 +1,7 @@
 // Gateways de Pix plugáveis. Cada um é um objeto com a mesma forma; para integrar outro, crie um arquivo/objeto assim e registre em GATEWAYS:
 //   id, nome, segredos[]            — nomes dos segredos da Cloudflare que ele usa (nunca valores)
 //   configurado(env)                — tem os segredos?
-//   criarPix(env, { ref, valor, descricao, expiraMin, urlAviso }) → { externo, copiaECola }
+//   criarPix(env, { ref, valor, descricao, expiraMin, urlAviso, db }) → { externo, copiaECola }   (db é opcional: banco para guardar cache, como o do Asaas)
 //   identificarAviso(env, request, bruto) → { externo?, ref? } | { erro, status }   (só lê o aviso; NÃO acredita no que ele diz)
 //   consultar(env, { externo, ref }) → { ref, valor, pago }                          (pergunta ao gateway; é a fonte da verdade)
 // O aviso chega pelo webhook, mas só confirma pagamento o que o gateway confirmar na consulta.
@@ -72,7 +72,86 @@ const woovi = {
   },
 };
 
-export const GATEWAYS = { mercadopago, woovi };
+// ---------- Asaas ----------
+// ATENÇÃO: a documentação oficial (docs.asaas.com) NÃO foi conferida nesta rodada (o acesso foi negado).
+// Os nomes abaixo vêm do conhecimento da API v3 do Asaas e precisam ser conferidos antes de ligar em produção:
+//   base: https://api.asaas.com/v3 (sandbox: https://api-sandbox.asaas.com/v3)
+//   autenticação: cabeçalho `access_token: <chave>`
+//   POST /customers {name, cpfCnpj, externalReference} → {id};  GET /customers?externalReference=… → {data: [...]}
+//   POST /payments {customer, billingType: 'PIX', value, dueDate 'AAAA-MM-DD', description, externalReference} → {id, status}
+//   GET /payments?externalReference=… → {data: [...]};  GET /payments/{id} → {id, status, value, externalReference}
+//   GET /payments/{id}/pixQrCode → {payload (copia e cola), encodedImage, expirationDate}
+//   webhook: cabeçalho `asaas-access-token` com o token cadastrado no painel; evento em `event`, cobrança em `payment`
+//   eventos que contam como pago: PAYMENT_RECEIVED, PAYMENT_CONFIRMED
+//   status pagos para Pix na consulta: RECEIVED, CONFIRMED (RECEIVED_IN_CASH é baixa manual em dinheiro: NÃO conta)
+const ASAAS_BASE = { producao: 'https://api.asaas.com/v3', sandbox: 'https://api-sandbox.asaas.com/v3' };
+const ASAAS_CONSUMIDOR_REF = 'mukifo-consumidor';
+const ASAAS_EVENTOS_PAGO = new Set(['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED']);
+const ASAAS_STATUS_PAGO = new Set(['RECEIVED', 'CONFIRMED']);
+const memoriaAsaas = new Map();   // cache do cliente sem banco (por isolate)
+
+async function asaasApi(env, metodo, caminho, corpo) {
+  const base = env.ASAAS_AMBIENTE === 'sandbox' ? ASAAS_BASE.sandbox : ASAAS_BASE.producao;
+  const r = await fetch(base + caminho, { method: metodo, headers: { access_token: env.ASAAS_API_KEY, 'user-agent': 'Mukifo', 'content-type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined });
+  return { ok: r.ok, status: r.status, j: await json(r) };
+}
+const hojeSP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+/** Id do cliente "Consumidor Mukifo" no Asaas: ASAAS_CLIENTE_ID; senão cache (banco ou memória); senão procura pelo externalReference; senão cria com ASAAS_CPF_CNPJ. */
+async function clienteAsaas(env, db) {
+  if (env.ASAAS_CLIENTE_ID) return String(env.ASAAS_CLIENTE_ID);
+  const chave = env.ASAAS_AMBIENTE === 'sandbox' ? 'asaas_cliente_id_sandbox' : 'asaas_cliente_id';   // sandbox e produção têm ids diferentes
+  if (db) {
+    const c = await db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(chave).first();
+    if (c?.valor) return c.valor;
+  } else if (memoriaAsaas.has(chave)) return memoriaAsaas.get(chave);
+  let id = (await asaasApi(env, 'GET', `/customers?externalReference=${ASAAS_CONSUMIDOR_REF}`)).j?.data?.[0]?.id;
+  if (!id) {
+    if (!env.ASAAS_CPF_CNPJ) throw new Error('Configure ASAAS_CPF_CNPJ (CNPJ do bar) ou ASAAS_CLIENTE_ID.');
+    const r = await asaasApi(env, 'POST', '/customers', { name: 'Consumidor Mukifo', cpfCnpj: env.ASAAS_CPF_CNPJ, externalReference: ASAAS_CONSUMIDOR_REF });
+    if (!r.ok || !r.j?.id) throw new Error(`Asaas não criou o cliente (${r.status}).`);
+    id = r.j.id;
+  }
+  id = String(id);
+  if (db) await db.prepare('INSERT INTO configuracao (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor').bind(chave, id).run();
+  else memoriaAsaas.set(chave, id);
+  return id;
+}
+
+const asaas = {
+  id: 'asaas', nome: 'Asaas', segredos: ['ASAAS_API_KEY', 'ASAAS_WEBHOOK_TOKEN', 'ASAAS_CPF_CNPJ (se não houver ASAAS_CLIENTE_ID)', 'ASAAS_CLIENTE_ID (opcional)', 'ASAAS_AMBIENTE (opcional: sandbox)'],
+  configurado: (env) => !!env.ASAAS_API_KEY && !!env.ASAAS_WEBHOOK_TOKEN,
+  async criarPix(env, { ref, valor, descricao, db }) {
+    // Se já existe cobrança pendente com essa referência (e o mesmo valor), reaproveita: aviso repetido ou clique duplo não criam duas.
+    let pag = (await asaasApi(env, 'GET', `/payments?externalReference=${encodeURIComponent(ref)}`)).j?.data?.find((p) => p.status === 'PENDING' && Math.abs(Number(p.value) - valor) < 0.005);
+    if (!pag) {
+      const cliente = await clienteAsaas(env, db);
+      const r = await asaasApi(env, 'POST', '/payments', { customer: cliente, billingType: 'PIX', value: valor, dueDate: hojeSP(), description: String(descricao).slice(0, 200), externalReference: ref });
+      if (!r.ok || !r.j?.id) throw new Error(`Asaas recusou (${r.status}).`);
+      pag = r.j;
+    }
+    const qr = await asaasApi(env, 'GET', `/payments/${encodeURIComponent(pag.id)}/pixQrCode`);
+    if (!qr.ok || !qr.j?.payload) throw new Error(`Asaas não devolveu o Pix (${qr.status}).`);
+    return { externo: String(pag.id), copiaECola: qr.j.payload };
+  },
+  async identificarAviso(env, request, bruto) {
+    // O token do painel do Asaas vem no cabeçalho asaas-access-token; sem token configurado nada passa.
+    const token = request.headers.get('asaas-access-token') ?? '';
+    if (!env.ASAAS_WEBHOOK_TOKEN || !iguais(token, env.ASAAS_WEBHOOK_TOKEN)) return { erro: 'Token do aviso inválido.', status: 401 };
+    let b = {}; try { b = JSON.parse(bruto || '{}'); } catch { return { erro: 'Corpo inválido.', status: 400 }; }
+    if (!ASAAS_EVENTOS_PAGO.has(b?.event)) return { ignorar: true };
+    const id = b?.payment?.id;
+    if (!id) return { erro: 'Aviso sem cobrança.', status: 400 };
+    return { externo: String(id) };
+  },
+  async consultar(env, { externo }) {
+    const r = await asaasApi(env, 'GET', `/payments/${encodeURIComponent(externo)}`);
+    if (!r.ok) throw new Error(`Asaas: consulta falhou (${r.status}).`);
+    return { ref: String(r.j.externalReference ?? ''), valor: Number(r.j.value), pago: ASAAS_STATUS_PAGO.has(r.j.status) };
+  },
+};
+
+export const GATEWAYS = { mercadopago, woovi, asaas };
 export const MANUAL = { id: 'manual', nome: 'Pix da chave do bar (confirmação manual)', segredos: [], configurado: () => true };
 
 export async function gatewayAtivo(db, env) {
@@ -88,7 +167,7 @@ export async function cobrarPix(db, env, request, { ref, valor, descricao, expir
   try {
     const ja = await pixDaRef(db, ref); if (ja) return ja;
     const origem = env.URL_PUBLICA || new URL(request.url).origin;
-    const { externo, copiaECola } = await g.criarPix(env, { ref, valor, descricao, expiraMin, urlAviso: `${origem}/api/pagamentos/aviso/${g.id}` });
+    const { externo, copiaECola } = await g.criarPix(env, { ref, valor, descricao, expiraMin, db, urlAviso: `${origem}/api/pagamentos/aviso/${g.id}` });
     await db.prepare('INSERT OR IGNORE INTO pix_externo (ref, gateway, externo, copia_cola, valor) VALUES (?, ?, ?, ?, ?)').bind(ref, g.id, externo, copiaECola, valor).run();
     return copiaECola;
   } catch (e) { console.error('gateway Pix:', e.message); return null; }

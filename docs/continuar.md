@@ -22,6 +22,11 @@ Estado em 2026-11-24: tudo commitado e enviado a `main` (https://github.com/vale
 | `CODIGO_PRIMEIRO_ACESSO` | só para o primeiro acesso (criar o Dono); depois pode apagar | sim |
 | `ADMIN_TOKEN` | acesso técnico de emergência (só por cabeçalho `Authorization: Bearer`); use 32+ caracteres aleatórios ou apague | opcional |
 | `PAGAMENTO_WEBHOOK_SECRET` | assinatura do webhook de pagamento (Pix automático) | quando houver gateway |
+| `ASAAS_API_KEY` | chave de API do Asaas (Integrações); cabeçalho `access_token` | com o Asaas |
+| `ASAAS_WEBHOOK_TOKEN` | token do webhook cadastrado no Asaas; chega no cabeçalho `asaas-access-token`. Sem ele o aviso é recusado (401) | com o Asaas |
+| `ASAAS_CPF_CNPJ` | CNPJ do bar, para criar o cliente "Consumidor Mukifo" se `ASAAS_CLIENTE_ID` não existir | sim, se não houver `ASAAS_CLIENTE_ID` |
+| `ASAAS_CLIENTE_ID` | id de um cliente já existente no Asaas (dispensa a busca/criação) | opcional |
+| `ASAAS_AMBIENTE` | `sandbox` usa o ambiente de testes do Asaas; qualquer outro valor (ou vazio) usa produção | opcional |
 | `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO` | avisos push no celular | para push |
 | `LOGIN_DEMO` | `sim` liga o "Só quero ver" (demonstração somente leitura). **Desligado por padrão** | opcional |
 | `GOOGLE_CLIENT_ID` | entrar com Google | opcional |
