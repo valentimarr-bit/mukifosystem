@@ -155,7 +155,7 @@
       let pendenteEmail = null; // token da sessão enquanto falta cadastrar o e-mail
 
       const mostrar = (id) => {
-        for (const s of ['entrada', 'troca', 'esqueci', 'secCodigo', 'secEmail']) $('#' + s).hidden = s !== id;
+        for (const s of ['entrada', 'troca', 'esqueci', 'secCodigo', 'secEmail']) $('#' + s).hidden = s !== id; $('#carregando').hidden = true;
         $('#erro').textContent = '';
       };
       const erro = (msg) => { $('#erro').textContent = msg; };
