@@ -45,3 +45,4 @@
 | 2026-11-26 | Desempenho: o D1 fica longe do Worker; `placement: smart` para rodar o Worker perto do banco; consultas em paralelo; GETs de polling não escrevem mais (pedidos vencidos expiram no cron e na hora de ler). Confirmar a região do D1 no painel (D1 → mukifo → Location); se o smart placement não ativar por pouco tráfego, trocar por `placement.region`. |
 | 2026-11-26 | Cancelamento de pedido: histórico próprio (`cancelamento`), nunca apagado; módulo `cancelar` (não vem para atendente). |
 | 2026-11-26 | "Pix recebido ✓" e confirmar recarga continuam no módulo Venda (o atendente usa no balcão); ficam na auditoria. |
+| 2026-11-29 | Forma de trabalho: o Opus planeja e revisa; agentes Haiku executam. Consultas repetidas do app do cliente (pedidos e carteira) nunca se sobrepõem: a próxima só sai quando a anterior termina. |

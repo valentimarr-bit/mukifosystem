@@ -2,6 +2,16 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-29 — velocidade do app do cliente
+Plano e revisão por Opus; execução por Haiku (pedido do dono: "o Opus manda e os Haiku executam").
+**Feito**
+- PR #10 (`velocidade-cliente`, base `seguranca`): `fotos.js` fora do `<head>`; acompanhamento de pedidos e Pix da carteira com `setTimeout` encadeado + trava e limite de 12 s; atalhos `/campeonato` e `/sinuca` sem `.html`. 181 testes passando.
+- Documento de comparação com bares (Claude Docs 876f4c3a…): "dividir a conta" marcado como existente (tabela, listas e gráfico das 14 ideias). Fechamento de caixa não aparecia como falta.
+
+**Próximo**
+- Dono: merge do PR #9 e depois do #10 (o #10 passa a apontar para `main` sozinho). Testar no celular: pedido → Pix → etapa mudando, também com o app em segundo plano.
+- Passos pós-merge em `docs/retomar-conversa.md`.
+
 ## 2026-11-26 — segurança, acessos e desempenho
 Plano feito por Opus (segurança e desempenho) e executado por Haiku em lotes paralelos (branches `seg-*`, `perf-*`, `r-*` juntadas em `seguranca`).
 **Feito**
