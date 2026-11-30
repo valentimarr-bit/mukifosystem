@@ -36,10 +36,10 @@ window.Cadastros = (() => {
     const s = document.createElement('style'); s.id = 'permCss';
     s.textContent = `
 #permissoes .perm-scroll{overflow:auto;max-height:70vh;-webkit-overflow-scrolling:touch;border:1px solid var(--line,#333);border-radius:10px;background:var(--card,#161616)}
-#permissoes table.perm{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:14px}
+#permissoes table.perm{display:table!important;overflow:visible!important;max-width:none!important;border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:14px}
 #permissoes .perm th,#permissoes .perm td{border-right:1px solid var(--line,#3a3a3a);border-bottom:1px solid var(--line,#3a3a3a);padding:4px 8px;text-align:center;vertical-align:middle;background:var(--card,#161616)}
 #permissoes .perm thead th{position:sticky;top:0;z-index:2;font-weight:700;background:var(--cab,#26303f)}
-#permissoes .perm th.nome{position:sticky;left:0;z-index:3;text-align:left;min-width:170px;max-width:210px;font-weight:600}
+#permissoes .perm th.nome{position:sticky;left:0;z-index:3;background:var(--card,#161616);text-align:left;min-width:170px;max-width:210px;font-weight:600}
 #permissoes .perm thead th.nome{z-index:4}
 #permissoes .perm tbody tr:nth-child(even)>*{background:var(--zebra,#1f1f1f)}
 #permissoes .perm tbody tr.resumo>*{font-weight:700;background:var(--cab,#26303f)}
@@ -50,6 +50,7 @@ window.Cadastros = (() => {
 #permissoes .ph{background:none;border:0;padding:2px 4px;font:inherit;color:inherit;cursor:pointer;text-align:center;min-width:112px;line-height:1.25}
 #permissoes .ph small{display:block;font-weight:400;color:var(--mut,#999);font-size:12px}
 #permissoes .pdot{color:#d89b2b !important}
+@media (max-width:600px){#permissoes .perm th.nome{min-width:120px;max-width:140px;font-size:13px}}
 #permissoes .aviso-off{display:block;font-weight:400;font-size:12px;color:var(--mut,#999)}`;
     document.head.appendChild(s);
   }
