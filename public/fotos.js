@@ -136,7 +136,7 @@ window.Fotos = (() => {
     return paraJpeg(c, qualidade);
   }
 
-  const limpo = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\.[a-z0-9]{2,4}$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const limpo = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\.[a-z0-9]{2,4}$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
   /** Acha o item do catálogo cujo nome mais combina com o nome do arquivo ("caipirinha-limao.jpg"). Sem empate, ou nada. */
   function combinar(nomeArquivo, catalogo) {
     const a = limpo(nomeArquivo); if (!a) return null;
@@ -206,7 +206,7 @@ window.Fotos = (() => {
         </div>
         <div class="fa-previa"><canvas width="300" height="225"></canvas>
           <div class="fa-pn">${esc(opcoes.nome || 'Nome do produto')}</div>
-          <div class="fa-pp">${esc(opcoes.preco || 'R$ 0,00')}</div>
+          <div class="fa-pp">${esc(typeof opcoes.preco === 'number' ? 'R$ ' + opcoes.preco.toFixed(2).replace('.', ',') : (opcoes.preco || 'R$ 0,00'))}</div>
         </div>
         <div class="fa-msg" aria-live="polite"></div>
         <div class="fa-duas">
