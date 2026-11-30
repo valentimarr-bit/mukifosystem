@@ -2,6 +2,14 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-30 — criar conta com Google + LGPD (branch `google-criar-conta-lgpd`)
+**Feito**
+- `public/cliente.html`: botão do Google embaixo de "ou" nas abas Entrar e Criar conta. Em Criar conta fica travado (apagado, com aviso) até marcar o aceite dos termos; manda `aceite`, `whats` e `celular` de verdade. Antes a tela mandava `aceite: true` sempre (falha de LGPD).
+- `src/clientes.js` (`/api/conta/google`): conta nova sem aceite → 400 `precisaAceite` (a tela leva para Criar conta); celular opcional validado e único; consentimento do WhatsApp registrado só se marcado e com celular.
+- Teste novo em `test/login_google.test.js`.
+**Em aberto**
+- Conferir no celular real o visual do botão do Google travado (opacidade + camada por cima do iframe).
+
 ## 2026-11-30 — cobrar no celular (InfiniteTap)
 **Feito**
 - `migrations/0044_infinitetap.sql`: `cobranca.via_celular`; tabelas `tap_token` (só o hash, 15 min, uso único) e `tap_pagamento` (NSU único, aut, valor informado, situação `confirmado`/`revisar`, operador, dados sem o token).

@@ -115,3 +115,21 @@ test('o login da equipe com Google fica registrado na auditoria', async () => {
   assert.ok(linha, 'faltou o registro');
   assert.equal(linha.status, 200);
 });
+
+test('cliente: criar conta com Google exige a caixa dos termos (LGPD) e respeita o WhatsApp opcional', async () => {
+  const token = await tokenGoogle({ sub: '7770001', email: 'lgpd.nova@gmail.com', name: 'Lia' });
+  const sem = await chamar('/api/conta/google', 'POST', { credential: token });
+  assert.equal(sem.status, 400); assert.equal(sem.corpo.precisaAceite, true);
+  assert.equal(await banco.prepare("SELECT COUNT(*) AS n FROM cliente WHERE email = 'lgpd.nova@gmail.com'").first().then((r) => r.n), 0, 'sem aceite não cria conta');
+  assert.equal((await chamar('/api/conta/google', 'POST', { credential: token, aceite: true, celular: '123' })).status, 400, 'celular inválido');
+  const ok = await chamar('/api/conta/google', 'POST', { credential: token, aceite: true, whats: true, celular: '(51) 99876-5432' });
+  assert.equal(ok.status, 200);
+  const cli = await banco.prepare("SELECT aceite_em, celular, whats_aceite_em FROM cliente WHERE email = 'lgpd.nova@gmail.com'").first();
+  assert.ok(cli.aceite_em); assert.ok(cli.celular); assert.ok(cli.whats_aceite_em, 'marcou WhatsApp: consentimento registrado');
+  // conta que já existe entra sem precisar do aceite de novo
+  assert.equal((await chamar('/api/conta/google', 'POST', { credential: token })).status, 200);
+  // sem marcar WhatsApp, não registra consentimento
+  const t2 = await tokenGoogle({ sub: '7770002', email: 'lgpd.sem.zap@gmail.com', name: 'Rui' });
+  assert.equal((await chamar('/api/conta/google', 'POST', { credential: t2, aceite: true, whats: false, celular: '51991112222' })).status, 200);
+  assert.equal((await banco.prepare("SELECT whats_aceite_em FROM cliente WHERE email = 'lgpd.sem.zap@gmail.com'").first()).whats_aceite_em, null);
+});
