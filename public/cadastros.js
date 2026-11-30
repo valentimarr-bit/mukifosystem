@@ -24,20 +24,133 @@ window.Cadastros = (() => {
     const atual = document.querySelector('nav button[aria-pressed=true]');
     if (atual?.hidden && vis[0]) vis[0].click();
   }
+  // ---- quem vê o quê: tabela módulos × pessoas (só o Dono) ----
+  // Linhas = módulos; coluna "Sistema (todos)" = liga/desliga para todo mundo; uma coluna por login ativo.
+  let perm = { modulos: [], desligados: new Set(), us: [] };
+  let menu = null;
+  const caixa = () => $('#permissoes');
+  const pessoa = (id) => perm.us.find((x) => String(x.id) === String(id));
+  const cabecalho = (u) => `<b>${esc(u.nome)}</b><small>${esc(CARGO[u.papel] ?? u.papel)}</small>${u.personalizado ? '<small class="pdot">● personalizado</small>' : ''}`;
+  function estiloPermissoes() {
+    if (document.getElementById('permCss')) return;
+    const s = document.createElement('style'); s.id = 'permCss';
+    s.textContent = `
+#permissoes .perm-scroll{overflow:auto;max-height:70vh;-webkit-overflow-scrolling:touch;border:1px solid var(--line,#333);border-radius:10px;background:var(--card,#161616)}
+#permissoes table.perm{display:table!important;overflow:visible!important;max-width:none!important;border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:14px}
+#permissoes .perm th,#permissoes .perm td{border-right:1px solid var(--line,#3a3a3a);border-bottom:1px solid var(--line,#3a3a3a);padding:4px 8px;text-align:center;vertical-align:middle;background:var(--card,#161616)}
+#permissoes .perm thead th{position:sticky;top:0;z-index:2;font-weight:700;background:var(--cab,#26303f)}
+#permissoes .perm th.nome{position:sticky;left:0;z-index:3;background:var(--card,#161616);text-align:left;min-width:170px;max-width:210px;font-weight:600}
+#permissoes .perm thead th.nome{z-index:4}
+#permissoes .perm tbody tr:nth-child(even)>*{background:var(--zebra,#1f1f1f)}
+#permissoes .perm tbody tr.resumo>*{font-weight:700;background:var(--cab,#26303f)}
+@media (hover:hover){#permissoes .perm tbody tr:hover>*{background:var(--hover,#2d3a4d)}}
+#permissoes .perm tbody tr.off>*{color:var(--mut,#999);background:var(--off,#2b2b2b)}
+#permissoes .perm input[type=checkbox]{width:34px;height:34px;margin:0;cursor:pointer;accent-color:#2f8f5b}
+#permissoes .perm input[type=checkbox]:disabled{cursor:not-allowed;opacity:.35}
+#permissoes .ph{background:none;border:0;padding:2px 4px;font:inherit;color:inherit;cursor:pointer;text-align:center;min-width:112px;line-height:1.25}
+#permissoes .ph small{display:block;font-weight:400;color:var(--mut,#999);font-size:12px}
+#permissoes .pdot{color:#d89b2b !important}
+@media (max-width:600px){#permissoes .perm th.nome{min-width:120px;max-width:140px;font-size:13px}}
+#permissoes .aviso-off{display:block;font-weight:400;font-size:12px;color:var(--mut,#999)}`;
+    document.head.appendChild(s);
+  }
+  function msgPerm(t) { const el = $('#permMsg'); if (el) aviso(el, t, true); }
+  function toast(t) {
+    let el = document.getElementById('permToast');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'permToast'; el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f6f3a;color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;z-index:300;opacity:0;transition:opacity .2s;pointer-events:none';
+      document.body.appendChild(el);
+    }
+    el.textContent = t; el.style.opacity = '1'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, 1600);
+  }
+  function fecharMenu() { if (menu) { menu.remove(); menu = null; } }
+  function abrirMenu(u, ph) {
+    fecharMenu();
+    const r = ph.getBoundingClientRect();
+    menu = document.createElement('div'); menu.id = 'permMenu'; menu.setAttribute('role', 'menu');
+    const topo = r.bottom + 4 + 200 > innerHeight ? Math.max(8, r.top - 200) : r.bottom + 4;
+    menu.style.cssText = `position:fixed;z-index:260;background:var(--card,#1b1b1b);color:var(--txt,#eee);border:1px solid var(--line,#444);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.4);padding:8px;min-width:230px;top:${Math.round(topo)}px;left:${Math.round(Math.max(8, Math.min(r.left, innerWidth - 246)))}px`;
+    menu.innerHTML = `<p class="mut" style="margin:0 0 6px">${esc(u.nome)} · ${esc(CARGO[u.papel] ?? u.papel)}</p>` + [['todos', 'Marcar tudo'], ['nenhum', 'Desmarcar tudo'], ['padrao', 'Voltar ao padrão do cargo']]
+      .map(([a, t]) => `<button type="button" class="btn" data-acao="${a}" data-u="${u.id}" style="display:block;width:100%;text-align:left;min-height:40px;margin:3px 0">${t}</button>`).join('');
+    document.body.appendChild(menu);
+  }
+  document.addEventListener('click', (e) => {
+    const acao = e.target.closest('#permMenu [data-acao]');
+    if (acao) { fecharMenu(); return acaoMenu(acao.dataset.acao, acao.dataset.u); }
+    if (menu && !e.target.closest('[data-ph]')) fecharMenu();
+  });
+  function pintarColuna(u) { caixa().querySelectorAll(`input[data-u="${u.id}"]`).forEach((i) => { i.checked = u.set.has(i.dataset.m); }); }
+  function atualizarCabecalho(u) { const btn = caixa().querySelector(`[data-ph="${u.id}"]`); if (btn) btn.innerHTML = cabecalho(u); }
+  function pintarLinha(id) {
+    const tr = caixa().querySelector(`tr[data-m="${id}"]`); if (!tr) return;
+    const off = perm.desligados.has(id);
+    tr.classList.toggle('off', off); tr.title = off ? 'Desligado para todos: ninguém vê, nem o Dono' : '';
+    tr.querySelector('.aviso-off').textContent = off ? 'desligado para todos' : '';
+    tr.querySelectorAll('input[data-u]').forEach((i) => { i.disabled = off; });
+  }
+  function atualizarResumo() {
+    const ativos = perm.modulos.filter((m) => !perm.desligados.has(m.id));
+    const s = caixa().querySelector('[data-res-sis]'); if (s) s.textContent = `${ativos.length} de ${perm.modulos.length} ligados`;
+    perm.us.forEach((u) => { const td = caixa().querySelector(`[data-res="${u.id}"]`); if (td) td.textContent = `${ativos.filter((m) => u.set.has(m.id)).length} de ${ativos.length}`; });
+  }
+  function desenhar() {
+    const colsPessoas = perm.us.map((u) => `<th><button type="button" class="ph" data-ph="${u.id}" title="Toque para marcar, desmarcar ou voltar ao padrão">${cabecalho(u)}</button></th>`).join('');
+    const linhas = perm.modulos.map((m) => `<tr data-m="${esc(m.id)}"><th class="nome" scope="row">${esc(m.nome)}<small class="aviso-off"></small></th>`
+      + `<td><input type="checkbox" data-sis="${esc(m.id)}" ${perm.desligados.has(m.id) ? '' : 'checked'} aria-label="Ligado para todos: ${esc(m.nome)}"></td>`
+      + perm.us.map((u) => `<td><input type="checkbox" data-u="${u.id}" data-m="${esc(m.id)}" ${u.set.has(m.id) ? 'checked' : ''} aria-label="${esc(u.nome)}: ${esc(m.nome)}"></td>`).join('') + '</tr>').join('');
+    const resumo = `<tr class="resumo"><th class="nome" scope="row">Resumo</th><td data-res-sis></td>${perm.us.map((u) => `<td data-res="${u.id}"></td>`).join('')}</tr>`;
+    caixa().innerHTML = `<div id="permMsg"></div><div class="perm-scroll"><table class="perm"><thead><tr><th class="nome">Módulo</th><th>Sistema (todos)</th>${colsPessoas}</tr></thead><tbody>${linhas}${resumo}</tbody></table></div>`
+      + `<p class="mut" style="margin:8px 0">${perm.us.length ? 'O Dono sempre vê tudo que estiver ligado.' : 'Adicione uma pessoa acima para escolher o que ela enxerga. O Dono sempre vê tudo que estiver ligado.'}</p>`;
+  }
+  async function salvarSistema(t) {
+    const id = t.dataset.sis, ligar = t.checked;
+    if (ligar) perm.desligados.delete(id); else perm.desligados.add(id);
+    pintarLinha(id); atualizarResumo();
+    try {
+      await api('/api/modulos', { desligados: [...perm.desligados] }, 'PUT');
+      toast('Salvo ✓'); document.dispatchEvent(new Event('mukifo-modulos'));   // a gestão atualiza menu e abas do Dono
+    } catch (er) {
+      if (ligar) perm.desligados.add(id); else perm.desligados.delete(id);
+      t.checked = !ligar; pintarLinha(id); atualizarResumo(); msgPerm(`Não salvou: ${er.message}. Tente de novo.`);
+    }
+  }
+  async function salvarPessoa(u, novo) {
+    const antes = u.set; u.set = novo; pintarColuna(u); atualizarResumo();
+    try {
+      await api(`/api/usuarios/${u.id}/modulos`, { modulos: [...novo] }, 'PUT');
+      u.personalizado = true; atualizarCabecalho(u); toast('Salvo ✓');
+    } catch (er) {
+      u.set = antes; pintarColuna(u); atualizarResumo(); msgPerm(`Não salvou: ${er.message}. Tente de novo.`);
+    }
+  }
+  async function acaoMenu(acao, id) {
+    const u = pessoa(id); if (!u) return;
+    if (acao === 'padrao') {
+      try { await api(`/api/usuarios/${u.id}/modulos`, { padrao: true }, 'PUT'); toast('Salvo ✓'); await carregarPermissoes(); }
+      catch (er) { msgPerm(`Não salvou: ${er.message}. Tente de novo.`); }
+      return;
+    }
+    return salvarPessoa(u, new Set(acao === 'todos' ? perm.modulos.map((m) => m.id) : []));
+  }
   async function carregarPermissoes() {
-    const cfg = await api('/api/modulos'), us = (await api('/api/usuarios')).filter((u) => u.papel !== 'superadmin');
-    const box = $('#permissoes');
-    box.innerHTML = us.length ? us.map((u) => `<div class="card" data-u="${u.id}" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px"><b>${esc(u.nome)}</b> <span class="mut">· ${esc(CARGO[u.papel] ?? u.papel)} ${u.personalizado ? '(personalizado)' : '(padrão do cargo)'}</span>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px;margin:8px 0">${cfg.modulos.map((m) => { const off = (cfg.desligados ?? []).includes(m.id); return `<label class="chk" style="${off ? 'opacity:.5' : ''}"><input type="checkbox" value="${m.id}" ${u.modulos.includes(m.id) ? 'checked' : ''}> ${esc(m.nome)}${off ? ' <span class="mut">(desligado pelo dono)</span>' : ''}</label>`; }).join('')}</div>
-      <div class="bar"><button class="btn prim" data-salvar>Salvar</button><button class="btn" data-padrao>Voltar ao padrão do cargo</button></div></div>`).join('') : '<p class="mut">Adicione uma pessoa acima para escolher o que ela enxerga.</p>';
-    box.onclick = async (e) => {
-      const card = e.target.closest('[data-u]'); if (!card) return; const id = card.dataset.u;
-      try {
-        if (e.target.closest('[data-salvar]')) await api(`/api/usuarios/${id}/modulos`, { modulos: [...card.querySelectorAll('input:checked')].map((i) => i.value) }, 'PUT');
-        else if (e.target.closest('[data-padrao]')) await api(`/api/usuarios/${id}/modulos`, { padrao: true }, 'PUT'); else return;
-        carregarPermissoes();
-      } catch (er) { alert(er.message); }
-    };
+    estiloPermissoes();
+    try {
+      const [cfg, us] = await Promise.all([api('/api/modulos'), api('/api/usuarios')]);
+      const rolagem = caixa().querySelector('.perm-scroll')?.scrollTop ?? 0;
+      perm = { modulos: cfg.modulos, desligados: new Set(cfg.desligados ?? []), us: us.filter((u) => u.papel !== 'superadmin' && u.ativo).map((u) => ({ ...u, set: new Set(u.modulos) })) };
+      desenhar();
+      perm.modulos.forEach((m) => pintarLinha(m.id)); atualizarResumo();
+      const sc = caixa().querySelector('.perm-scroll'); if (sc) sc.scrollTop = rolagem;
+      caixa().onchange = (e) => {
+        const t = e.target;
+        if (t.dataset.sis) return salvarSistema(t);
+        const u = t.dataset.u && pessoa(t.dataset.u); if (!u) return;
+        const novo = new Set(u.set); if (t.checked) novo.add(t.dataset.m); else novo.delete(t.dataset.m);
+        return salvarPessoa(u, novo);
+      };
+      caixa().onclick = (e) => { const ph = e.target.closest('[data-ph]'); const u = ph && pessoa(ph.dataset.ph); if (u) abrirMenu(u, ph); };
+    } catch (er) { aviso(caixa(), er.message, true); }
   }
 
   // ---- atividades (auditoria) ----
