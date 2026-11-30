@@ -49,6 +49,14 @@ Atualizado em 29/11/2026.
 - **Para vender a outros bares:** várias lojas; modo evento; saldo pré-pago.
 - **Serviço de QR gravado a laser (a decidir):** gravar o QR da mesa em madeira, acrílico ou metal, para durar mais que papel plastificado. Pode ser vendido como serviço à parte para outros bares que usarem o módulo Entrega, ou ficar como opção de compra dentro do próprio módulo. Precisa de definir o material, o prazo de entrega e o preço antes de decidir.
 
+### Proposta comercial: QR gravado a laser (rascunho, valores a definir)
+- **O que o cliente recebe:** QR da mesa gravado a laser no material escolhido, com o código da mesa, pronto para colar ou fixar.
+- **Materiais e preço:** madeira, acrílico ou metal, com preço por unidade e pacote por quantidade. Valores a definir.
+- **Prazo de entrega:** a definir, com data a partir do pedido e da confirmação da planta.
+- **Como pede:** pela tela de Entrega, a partir da planta do salão, com a quantidade de mesas e o material.
+- **Quem atende:** a definir (fornecedor próprio ou terceirizado).
+- **Condições de pagamento e garantia:** a definir.
+
 ### Upgrade: celular verificado por WhatsApp (grátis) — feito (falta ligar)
 - Feito em 2026-11-30 (`src/whats_confirmar.js`, migração 0042): ver o manual, seção 13. Falta ligar: número dedicado, app na Meta e os três segredos (`WHATSAPP_NUMERO`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`).
 - Hoje o cliente cadastra só o e-mail (decisão de 2026-11-30). Para confirmar o celular sem custo, o app mostra o botão **"Confirmar pelo WhatsApp"**, que abre `wa.me/<número do bar>?text=MUKIFO <código>`. É o cliente que **envia** a mensagem; o sistema a recebe pela API oficial de WhatsApp Cloud (webhook). Receber é grátis e o bar não envia nada, então não há custo por mensagem.
