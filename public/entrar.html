@@ -53,7 +53,6 @@
     .grande { font-size: 32px; letter-spacing: .3em; text-align: center; font-weight: 700; }
     .botao.sec + .botao.sec { margin-top: 10px; }
     .botao:disabled.sec { opacity: .5; }
-    .link.pequeno { font-size: 14px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -73,10 +72,13 @@
           <label for="codigo">Código de primeiro acesso</label>
           <input id="codigo" autocomplete="off">
         </div>
+        <div id="boxEmailPrimeiro" hidden>
+          <label for="emailPrimeiro">Seu e-mail (obrigatório)</label>
+          <input id="emailPrimeiro" type="email" inputmode="email" autocomplete="email">
+        </div>
         <button class="botao" id="btnEntrar" type="submit">Entrar</button>
       </form>
       <button class="botao sec" id="linkEsqueci" type="button">Esqueci a senha</button>
-      <button class="link pequeno" id="linkDono" type="button">Sou o dono e não tenho e-mail cadastrado</button>
     </section>
 
     <section id="esqueci" hidden>
@@ -106,21 +108,14 @@
       <button class="link" id="voltarCodigo" type="button">Voltar</button>
     </section>
 
-    <section id="recuperar" hidden>
-      <h2>Recuperar a senha do Dono</h2>
-      <p class="ajuda">Só para o Dono que não tem e-mail cadastrado. Digite o código de primeiro acesso e a senha nova.</p>
-      <form id="formRecuperar">
-        <label for="recCodigo">Código de primeiro acesso (da Cloudflare)</label>
-        <input id="recCodigo" autocomplete="off" required>
-        <label for="recNome">Nome</label>
-        <input id="recNome" value="Dono" autocomplete="username" required>
-        <label for="recSenha">Senha nova</label>
-        <input id="recSenha" type="password" autocomplete="new-password" required>
-        <label for="recSenha2">Repita a senha nova</label>
-        <input id="recSenha2" type="password" autocomplete="new-password" required>
-        <button class="botao" id="btnRecuperar" type="submit">Trocar senha e entrar</button>
+    <section id="secEmail" hidden>
+      <h2>Cadastre seu e-mail</h2>
+      <p class="ajuda">É obrigatório. Se você esquecer a senha, é por ele que chega o código.</p>
+      <form id="formEmail">
+        <label for="emailObrig">Seu e-mail</label>
+        <input id="emailObrig" type="email" inputmode="email" autocomplete="email" required>
+        <button class="botao" id="btnEmail" type="submit">Salvar e continuar</button>
       </form>
-      <button class="botao sec" id="voltarRecuperar" type="button">Voltar</button>
     </section>
 
     <section id="troca" hidden>
@@ -154,11 +149,13 @@
       const seguro = volta.startsWith('/') && !volta.startsWith('//') && !volta.startsWith('/\\');
       const destino = seguro ? volta : '/inicio.html';
       const forcarTroca = params.get('trocar') === '1';
+      const forcarEmail = params.get('email') === '1';
       let primeiro = false;
       let pendente = null; // { token, usuario, senhaAtual } enquanto falta trocar a senha
+      let pendenteEmail = null; // token da sessão enquanto falta cadastrar o e-mail
 
       const mostrar = (id) => {
-        for (const s of ['entrada', 'recuperar', 'troca', 'esqueci', 'secCodigo']) $('#' + s).hidden = s !== id;
+        for (const s of ['entrada', 'troca', 'esqueci', 'secCodigo', 'secEmail']) $('#' + s).hidden = s !== id;
         $('#erro').textContent = '';
       };
       const erro = (msg) => { $('#erro').textContent = msg; };
@@ -184,26 +181,9 @@
         ocupado(btn, true); erro('');
         try {
           const corpo = { nome: $('#nome').value.trim(), senha: $('#senha').value };
-          if (primeiro) corpo.codigo = $('#codigo').value.trim();
+          if (primeiro) { corpo.codigo = $('#codigo').value.trim(); corpo.email = $('#emailPrimeiro').value.trim(); }
           const r = await Mukifo.post(primeiro ? '/api/auth/primeiro-acesso' : '/api/auth/entrar', corpo);
           if (r.trocarSenha) return pedirTroca(r, corpo.senha);
-          await concluir(r);
-        } catch (err) { erro(err.message); }
-        ocupado(btn, false);
-      }
-
-      async function enviarRecuperar(e) {
-        e.preventDefault();
-        const btn = $('#btnRecuperar');
-        const senhaNova = $('#recSenha').value;
-        erro('');
-        if (senhaNova !== $('#recSenha2').value) return erro('As senhas não são iguais.');
-        ocupado(btn, true);
-        try {
-          const r = await Mukifo.post('/api/auth/recuperar', {
-            codigo: $('#recCodigo').value.trim(), senhaNova, nome: $('#recNome').value.trim(),
-          });
-          if (r.trocarSenha) return pedirTroca(r, senhaNova);
           await concluir(r);
         } catch (err) { erro(err.message); }
         ocupado(btn, false);
@@ -225,10 +205,22 @@
       }
 
       $('#formEntrar').addEventListener('submit', enviarEntrada);
-      $('#formRecuperar').addEventListener('submit', enviarRecuperar);
       $('#formTroca').addEventListener('submit', enviarTroca);
-      $('#linkDono').addEventListener('click', () => { mostrar('recuperar'); });
-      $('#voltarRecuperar').addEventListener('click', () => { mostrar('entrada'); });
+
+      // Sem e-mail cadastrado a pessoa não usa o sistema: tela obrigatória até cadastrar.
+      function pedirEmail(tk) { pendenteEmail = tk; $('#emailObrig').value = ''; mostrar('secEmail'); }
+      async function enviarEmail(e) {
+        e.preventDefault();
+        const btn = $('#btnEmail');
+        ocupado(btn, true); erro('');
+        try {
+          const r = await fetch('/api/auth/meu-email', { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + pendenteEmail }, body: JSON.stringify({ email: $('#emailObrig').value.trim() }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.erro || 'Não foi possível salvar o e-mail.');
+          location.replace(destino);
+        } catch (err) { erro(err.message); ocupado(btn, false); }
+      }
+      $('#formEmail').addEventListener('submit', enviarEmail);
 
       // Esqueci a senha pelo e-mail: pede o código, depois troca a senha com ele.
       let emailEsq = '';
@@ -288,6 +280,10 @@
             const r = await fetch('/api/auth/cookie', { method: 'POST', headers: { authorization: 'Bearer ' + tk } });
             if (r.ok) {
               if (forcarTroca) return pedirTroca({ token: tk, usuario: Mukifo.usuario() }, null);
+              if (forcarEmail) {
+                const eu = await fetch('/api/auth/eu', { headers: { authorization: 'Bearer ' + tk } }).then((x) => x.json()).catch(() => ({}));
+                if (eu.usuario?.faltaEmail) return pedirEmail(tk);
+              }
               return location.replace(destino);
             }
             if (r.status === 401) Mukifo.limpar();
@@ -300,8 +296,8 @@
         $('#subtitulo').hidden = false;
         $('#ajudaPrimeiro').hidden = !primeiro;
         $('#boxCodigo').hidden = !primeiro;
+        $('#boxEmailPrimeiro').hidden = !primeiro;
         $('#linkEsqueci').hidden = primeiro;   // sem ninguém cadastrado não há o que recuperar
-        $('#linkDono').hidden = primeiro;
         if (est.faltaCodigo) erro('Antes do primeiro acesso, crie o segredo CODIGO_PRIMEIRO_ACESSO na Cloudflare (Settings → Variables and Secrets) e recarregue a página.');
         if (forcarTroca) { mostrar('entrada'); erro('Troque sua senha para continuar.'); }
         else mostrar('entrada');

@@ -1,5 +1,5 @@
 // Rotas da API do Mukifo (Cloudflare D1 em env.DB).
-import { usuarioLogado, rotearAuth } from './auth.js';
+import { usuarioLogado, rotearAuth, ROTAS_SEM_EMAIL } from './auth.js';
 import { rotearFotos } from './fotos.js';
 import { rotearProdutos } from './produtos.js';
 import { rotearPromocoes, carregarPromocoes } from './promocao.js';
@@ -446,6 +446,11 @@ export async function rotearApi(request, env, url) {
   if (!db) return erro('Banco de dados ainda não configurado (fase 2: ver README)', 503);
   const m = request.method;
   const p = url.pathname;
+  // Sem e-mail cadastrado, a API recusa tudo menos o cadastro do e-mail e sair (a tela pede o e-mail).
+  if (!ROTAS_SEM_EMAIL.includes(p)) {
+    const quem = await usuarioLogado(request, env);
+    if (quem?.faltaEmail) return json({ erro: 'Cadastre seu e-mail para continuar.', faltaEmail: true }, 403);
+  }
   if (p.startsWith('/api/auth/') || p === '/api/usuarios' || p === '/api/modulos' || p.startsWith('/api/usuarios/')) return rotearAuth(request, env, url);
   if (p === '/api/auditoria') return rotearAuditoria(request, env, url);
   if (p.startsWith('/api/email/')) return rotearEmail(request, env, url);

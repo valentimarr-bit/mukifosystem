@@ -149,9 +149,9 @@ test('fornecedores: cadastrar, repetir nome, editar, apagar só se não tem uso'
 });
 
 test('painel de permissões: o superadmin escolhe os módulos de cada login e o servidor barra o resto', async () => {
-  const sa = await chamar('/api/auth/primeiro-acesso', 'POST', { nome: 'Dono', senha: 'senha-forte-1', codigo: 'x' }, {}, null);
+  const sa = await chamar('/api/auth/primeiro-acesso', 'POST', { nome: 'Dono', senha: 'senha-forte-1', codigo: 'x', email: 'dono@mukifo.test' }, {}, null);
   void sa;   // (sem código configurado nos testes: usamos a chave de emergência como superadmin e criamos o gerente por ela)
-  assert.equal((await chamar('/api/usuarios', 'POST', { nome: 'Gerente Teste', senha: 'gerente-123' })).status, 200);
+  assert.equal((await chamar('/api/usuarios', 'POST', { nome: 'Gerente Teste', email: 'gerente.teste@mukifo.test', senha: 'gerente-123' })).status, 200);
   const lista = (await chamar('/api/usuarios')).corpo, g = lista.find((u) => u.nome === 'Gerente Teste');
   assert.ok(g.modulos.includes('venda') && !g.modulos.includes('financeiro'));                       // padrão do gerente
   const login = (await chamar('/api/auth/entrar', 'POST', { nome: 'Gerente Teste', senha: 'gerente-123' }, {}, null)).corpo.token;
@@ -230,7 +230,7 @@ test('esqueci a senha: código do balcão cria senha nova, vale uma vez e derrub
 
 test('auditoria: registra quem fez o quê (sem senhas), só o superadmin lê, e erros ficam marcados', async () => {
   // gerente comum (não superadmin) faz coisas com login próprio
-  const ger = await chamar('/api/usuarios', 'POST', { nome: 'Gerente Auditado', senha: 'senha-gerente-1' });
+  const ger = await chamar('/api/usuarios', 'POST', { nome: 'Gerente Auditado', email: 'gerente.auditado@mukifo.test', senha: 'senha-gerente-1' });
   assert.ok([200, 201].includes(ger.status));
   const lg = await chamar('/api/auth/entrar', 'POST', { nome: 'Gerente Auditado', senha: 'senha-gerente-1' }, {}, null);
   assert.equal(lg.status, 200);

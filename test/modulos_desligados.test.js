@@ -48,8 +48,8 @@ test('dominio: módulo desligado some de gerente e de superadmin', () => {
 let tokenDono, tokenGerente;
 
 test('prepara: Dono e um gerente', async () => {
-  tokenDono = (await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' })).corpo.token;
-  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', senha: 'senha-do-beto' }, tokenDono)).status, 200);
+  tokenDono = (await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' })).corpo.token;
+  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', email: 'beto@mukifo.test', senha: 'senha-do-beto' }, tokenDono)).status, 200);
   const beto = await chamar('/api/auth/entrar', { nome: 'Beto', senha: 'senha-do-beto' });
   tokenGerente = beto.corpo.token;
   await chamar('/api/auth/trocar-senha', { senhaAtual: 'senha-do-beto', senhaNova: 'beto-nova-2026' }, tokenGerente);

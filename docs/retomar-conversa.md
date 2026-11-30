@@ -9,9 +9,9 @@ Cole isto no início da nova conversa: **"Leia `docs/retomar-conversa.md` e `doc
 - `docs/roteiro.md` foi atualizado hoje (fases 13–15 novas, ideias no fim). Falta rodar `npm run manual` e `npm test`, e fazer commit/push na `seguranca`.
 
 ## Depois do merge (passos do dono)
-1. Abrir o site → "Sou o dono e perdi a senha" com `CODIGO_PRIMEIRO_ACESSO` (nome Dono, senha 123456; o sistema obriga trocar).
+1. Abrir o site e entrar como Dono. Sem e-mail cadastrado não há recuperação pelo site: use o e-mail do Dono ("Esqueci a senha") ou a chave técnica de emergência.
 2. Conta → "Criar logins iniciais" (Gerente e Atendente com 123456; cada um troca no 1º acesso).
-3. Trocar o código de recuperação na Cloudflare.
+3. Depois de criar o Dono, pode apagar `CODIGO_PRIMEIRO_ACESSO` na Cloudflare.
 4. Configurar `IZAPIA_API_KEY`/`IZAPIA_SID` e/ou `RESEND_API_KEY`/`EMAIL_REMETENTE`. Deixar `LOGIN_DEMO` sem valor.
 5. Conferir em Cloudflare → D1 → mukifo → Location; medir o tempo real do QR e olhar o cabeçalho `cf-placement`.
 

@@ -62,11 +62,11 @@ const redefinir = (corpo) => chamar('/api/auth/redefinir', corpo);
 let tokenAna, idBia;
 
 test('primeiro acesso e cadastro: o Dono põe o e-mail dele e cria a Bia com e-mail', async () => {
-  tokenAna = (await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' })).corpo.token;
+  tokenAna = (await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' })).corpo.token;
   const eu = await chamar('/api/auth/meu-email', { email: 'Ana@Mukifo.test' }, tokenAna, 'PUT');
   assert.equal(eu.status, 200);
   assert.equal(eu.corpo.email, 'ana@mukifo.test');   // guardado em minúsculas
-  const bia = await chamar('/api/usuarios', { nome: 'Bia', senha: 'senha-da-bia', cargo: 'gerente', email: 'bia@x.com' }, tokenAna);
+  const bia = await chamar('/api/usuarios', { nome: 'Bia', email: 'bia@mukifo.test', senha: 'senha-da-bia', cargo: 'gerente', email: 'bia@x.com' }, tokenAna);
   assert.equal(bia.status, 200);
   const lista = (await chamar('/api/usuarios', null, tokenAna)).corpo;
   idBia = lista.find((u) => u.nome === 'Bia').id;
@@ -140,7 +140,7 @@ test('código certo troca a senha, tira o "trocar senha", entra e não aceita o 
 });
 
 test('limite: 3 envios por e-mail por hora (o 4º responde igual, mas não envia)', async () => {
-  await chamar('/api/usuarios', { nome: 'Caio', senha: 'senha-do-caio', cargo: 'atendente', email: 'caio@x.com' }, tokenAna);
+  await chamar('/api/usuarios', { nome: 'Caio', email: 'caio@mukifo.test', senha: 'senha-do-caio', cargo: 'atendente', email: 'caio@x.com' }, tokenAna);
   const env2 = { ...env, BREVO_API_KEY: 'k' };
   for (let i = 0; i < 3; i++) await chamar('/api/auth/esqueci', { email: 'caio@x.com' }, null, null, env2, `198.51.100.${i + 1}`);
   assert.equal(envios.length, 3);
@@ -181,9 +181,9 @@ test('o Dono cadastra e-mail com validação e sem repetir', async () => {
   assert.equal(repetido.status, 409);
   const ok = await chamar('/api/usuarios/' + idBia, { email: 'bia.nova@x.com' }, tokenAna, 'PUT');
   assert.equal(ok.status, 200);
-  const criar = await chamar('/api/usuarios', { nome: 'Dani', senha: 'senha-da-dani', cargo: 'atendente', email: 'bia.nova@x.com' }, tokenAna);
+  const criar = await chamar('/api/usuarios', { nome: 'Dani', email: 'dani@mukifo.test', senha: 'senha-da-dani', cargo: 'atendente', email: 'bia.nova@x.com' }, tokenAna);
   assert.equal(criar.status, 409);
-  const semMail = await chamar('/api/usuarios', { nome: 'Edu', senha: 'senha-do-edu', cargo: 'atendente' }, tokenAna);
+  const semMail = await chamar('/api/usuarios', { nome: 'Edu', email: 'edu@mukifo.test', senha: 'senha-do-edu', cargo: 'atendente' }, tokenAna);
   assert.equal(semMail.status, 200);
 });
 

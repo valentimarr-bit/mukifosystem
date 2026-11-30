@@ -21,20 +21,20 @@ const chamar = async (caminho, corpo, token, method, ip) => {
 
 test('código de primeiro acesso: 5 errados bloqueiam o IP; o certo também fica barrado', async () => {
   const ip = '10.0.0.2';
-  for (let i = 0; i < 5; i++) assert.equal((await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'errado' }, null, null, ip)).status, 403);
-  const bloq = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' }, null, null, ip);
+  for (let i = 0; i < 5; i++) assert.equal((await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'errado', email: 'dono@mukifo.test' }, null, null, ip)).status, 403);
+  const bloq = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' }, null, null, ip);
   assert.equal(bloq.status, 429);
   assert.equal(bloq.corpo.erro, 'Muitas tentativas. Espere 15 minutos e tente de novo.');
   // outro aparelho (outro IP) consegue fazer o primeiro acesso
-  assert.equal((await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' }, null, null, '10.0.0.3')).status, 200);
+  assert.equal((await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' }, null, null, '10.0.0.3')).status, 200);
 });
 
 test('5 senhas erradas para um nome: a 6ª, mesmo certa, dá 429; outro nome ainda entra', async () => {
   const dono = (await chamar('/api/auth/entrar', { nome: 'Ana', senha: 'senha-da-ana' }, null, null, '10.0.0.4'));
   assert.equal(dono.status, 200);
   const tok = dono.corpo.token;
-  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', senha: 'senha-do-beto' }, tok, null, '10.0.0.4')).status, 200);
-  assert.equal((await chamar('/api/usuarios', { nome: 'Carol', senha: 'senha-da-carol' }, tok, null, '10.0.0.4')).status, 200);
+  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', email: 'beto@mukifo.test', senha: 'senha-do-beto' }, tok, null, '10.0.0.4')).status, 200);
+  assert.equal((await chamar('/api/usuarios', { nome: 'Carol', email: 'carol@mukifo.test', senha: 'senha-da-carol' }, tok, null, '10.0.0.4')).status, 200);
   for (let i = 0; i < 5; i++) assert.equal((await chamar('/api/auth/entrar', { nome: 'Beto', senha: 'errada' }, null, null, '10.0.0.5')).status, 401);
   const sexta = await chamar('/api/auth/entrar', { nome: 'Beto', senha: 'senha-do-beto' }, null, null, '10.0.0.5');
   assert.equal(sexta.status, 429);

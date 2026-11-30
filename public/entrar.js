@@ -29,6 +29,7 @@ window.Mukifo = (() => {
       <label for="mkNome">Seu nome</label><input id="mkNome" autocomplete="username">
       <label for="mkSenha">Senha</label><input id="mkSenha" type="password" autocomplete="current-password">
       <div id="mkCodigoBox" hidden><label for="mkCodigo">Código de primeiro acesso</label><input id="mkCodigo" autocomplete="off"></div>
+      <div id="mkEmailBox" hidden><label for="mkEmail">Seu e-mail (obrigatório)</label><input id="mkEmail" type="email" inputmode="email" autocomplete="email"></div>
       <div id="mkTrocaBox" hidden>
         <p>Por segurança, crie sua senha (não use 123456)</p>
         <label for="mkSenhaNova">Senha nova</label><input id="mkSenhaNova" type="password" autocomplete="new-password">
@@ -58,6 +59,7 @@ window.Mukifo = (() => {
       $('#mkNome').hidden = $('#mkSenha').hidden = false;
       $('#mkNome').previousElementSibling.hidden = $('#mkSenha').previousElementSibling.hidden = false;
       $('#mkCodigoBox').hidden = !est.pedeCodigo;
+      $('#mkEmailBox').hidden = !primeiro;
       $('#mkTrocaBox').hidden = true;
       $('#mkSenha').autocomplete = primeiro ? 'new-password' : 'current-password';
     };
@@ -75,29 +77,55 @@ window.Mukifo = (() => {
       $('#mkNome').hidden = $('#mkSenha').hidden = true;
       $('#mkNome').previousElementSibling.hidden = $('#mkSenha').previousElementSibling.hidden = true;
       $('#mkCodigoBox').hidden = true;
+      $('#mkEmailBox').hidden = true;
       $('#mkTrocaBox').hidden = false;
       $('#mkSenhaNova').value = ''; $('#mkSenhaNova2').value = '';
       $('#mkOk').textContent = 'Salvar senha e entrar';
     };
-    const concluir = (r) => {
+    // Sem e-mail cadastrado: o diálogo pede o e-mail antes de deixar entrar.
+    const pedirEmail = (r) => {
+      pendente = { token: r.token, usuario: r.usuario, email: true };
+      $('#mkTitulo').textContent = 'Cadastre seu e-mail';
+      $('#mkAjuda').textContent = 'É obrigatório. Se você esquecer a senha, é por ele que chega o código.';
+      $('#mkNome').hidden = $('#mkSenha').hidden = true;
+      $('#mkNome').previousElementSibling.hidden = $('#mkSenha').previousElementSibling.hidden = true;
+      $('#mkCodigoBox').hidden = true;
+      $('#mkTrocaBox').hidden = true;
+      $('#mkEmailBox').hidden = false;
+      $('#mkEmail').value = '';
+      $('#mkOk').textContent = 'Salvar e continuar';
+    };
+    const concluir = async (r) => {
       salvar({ token: r.token, usuario: r.usuario });
-      cookie();
+      await cookie();
+      const eu = await fetch('/api/auth/eu', { headers: { authorization: 'Bearer ' + r.token } }).then((x) => x.json()).catch(() => ({}));
+      if (eu.usuario?.faltaEmail) return pedirEmail(r);
+      fechar(r);
+    };
+    const fechar = (r) => {
       $('#mkSenha').value = ''; pendente = null; d.close(); aoEntrar && aoEntrar(r.usuario);
     };
 
     $('#mkOk').onclick = async () => {
       $('#mkOk').disabled = true; $('#mkErro').textContent = '';
       try {
-        if (pendente) {
+        if (pendente && pendente.email) {
+          const em = $('#mkEmail').value.trim();
+          const r = await fetch('/api/auth/meu-email', { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + pendente.token }, body: JSON.stringify({ email: em }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.erro || 'Não foi possível salvar o e-mail.');
+          fechar(pendente);
+        } else if (pendente) {
           const nova = $('#mkSenhaNova').value, repetida = $('#mkSenhaNova2').value;
           if (nova !== repetida) throw new Error('As senhas não são iguais.');
           await post('/api/auth/trocar-senha', { senhaAtual: pendente.senhaAtual, senhaNova: nova }, pendente.token);
-          concluir(pendente);
+          await concluir(pendente);
         } else {
           const corpo = { nome: $('#mkNome').value.trim(), senha: $('#mkSenha').value, codigo: $('#mkCodigo').value.trim() };
+          if (primeiro) corpo.email = $('#mkEmail').value.trim();
           const r = await post(primeiro ? '/api/auth/primeiro-acesso' : '/api/auth/entrar', corpo);
           if (r.trocarSenha) pedirTroca(r, corpo.senha);
-          else concluir(r);
+          else await concluir(r);
         }
       } catch (e) { $('#mkErro').textContent = e.message; }
       $('#mkOk').disabled = !!est.faltaCodigo && !pendente;

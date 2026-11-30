@@ -23,8 +23,8 @@ const chamar = async (caminho, corpo, token, method) => {
 let idCliente, tokenGerente, tokenAtendente;
 
 test('cria um gerente e um atendente, e um cliente para os testes', async () => {
-  assert.equal((await chamar('/api/usuarios', { nome: 'Gil', senha: 'senha-do-gil' }, 'segredo-teste')).status, 200);
-  assert.equal((await chamar('/api/usuarios', { nome: 'Ari', senha: 'senha-da-ari' }, 'segredo-teste')).status, 200);
+  assert.equal((await chamar('/api/usuarios', { nome: 'Gil', email: 'gil@mukifo.test', senha: 'senha-do-gil' }, 'segredo-teste')).status, 200);
+  assert.equal((await chamar('/api/usuarios', { nome: 'Ari', email: 'ari@mukifo.test', senha: 'senha-da-ari' }, 'segredo-teste')).status, 200);
   const idAri = (await env.DB.prepare('SELECT id FROM usuario WHERE nome = ?').bind('Ari').first()).id;
   await env.DB.prepare("UPDATE usuario SET cargo = 'atendente' WHERE id = ?").bind(idAri).run();
   const cad = await chamar('/api/conta/cadastro', { nome: 'Cliente Teste', celular: '51999991234', senha: 'senha-cliente', aceite: true });

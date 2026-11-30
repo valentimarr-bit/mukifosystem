@@ -26,10 +26,10 @@ const chamar = async (caminho, { token, cookie, corpo, metodo } = {}) => {
 let tokenAtendente;
 
 test('primeiro acesso do Dono e criação de um atendente', async () => {
-  const r = await chamar('/api/auth/primeiro-acesso', { corpo: { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' }, metodo: 'POST' });
+  const r = await chamar('/api/auth/primeiro-acesso', { corpo: { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' }, metodo: 'POST' });
   assert.equal(r.status, 200);
   const ana = JSON.parse(r.texto).token;
-  const novo = await chamar('/api/usuarios', { token: 'segredo-teste', corpo: { nome: 'Bia', senha: 'senha-da-bia', cargo: 'atendente' } });
+  const novo = await chamar('/api/usuarios', { token: 'segredo-teste', corpo: { nome: 'Bia', email: 'bia@mukifo.test', senha: 'senha-da-bia', cargo: 'atendente' } });
   assert.equal(novo.status, 200);
   const login = JSON.parse((await chamar('/api/auth/entrar', { corpo: { nome: 'Bia', senha: 'senha-da-bia' } })).texto);
   tokenAtendente = login.token;

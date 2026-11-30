@@ -22,7 +22,7 @@ const chamar = async (caminho, corpo, token, method) => {
 let tokenDono, tokenGerente, idGerente, tokenAtendente, idAtendente;
 
 test('o primeiro acesso cria o Dono, com papel superadmin e cargo Dono', async () => {
-  const r = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' });
+  const r = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' });
   assert.equal(r.status, 200);
   tokenDono = r.corpo.token;
   const eu = await chamar('/api/auth/eu', null, tokenDono);
@@ -31,13 +31,13 @@ test('o primeiro acesso cria o Dono, com papel superadmin e cargo Dono', async (
 });
 
 test('POST /api/usuarios: cargo padrão é gerente; cargo fora da lista é recusado', async () => {
-  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', senha: 'senha-do-beto', cargo: 'dono' }, tokenDono)).status, 400);
-  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', senha: 'senha-do-beto' }, tokenDono)).status, 200);
+  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', email: 'beto@mukifo.test', senha: 'senha-do-beto', cargo: 'dono' }, tokenDono)).status, 400);
+  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', email: 'beto@mukifo.test', senha: 'senha-do-beto' }, tokenDono)).status, 200);
   const lista = (await chamar('/api/usuarios', null, tokenDono)).corpo;
   const beto = lista.find((u) => u.nome === 'Beto');
   idGerente = beto.id;
   assert.equal(beto.papel, 'gerente');
-  assert.equal((await chamar('/api/usuarios', { nome: 'Carla', senha: 'senha-da-carla', cargo: 'atendente' }, tokenDono)).status, 200);
+  assert.equal((await chamar('/api/usuarios', { nome: 'Carla', email: 'carla@mukifo.test', senha: 'senha-da-carla', cargo: 'atendente' }, tokenDono)).status, 200);
   idAtendente = (await chamar('/api/usuarios', null, tokenDono)).corpo.find((u) => u.nome === 'Carla').id;
 });
 

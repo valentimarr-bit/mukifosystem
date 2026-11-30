@@ -1,4 +1,4 @@
-// Recuperação do dono: quem tem o código de primeiro acesso troca a senha do superadmin.
+// A recuperação de senha do Dono é só por e-mail: a rota antiga com o código de primeiro acesso foi removida.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -19,44 +19,11 @@ const chamar = async (caminho, corpo, token, method, e = env) => {
   return { status: r.status, corpo: await r.json() };
 };
 
-let tokenAntigo;
-
-test('sem o código configurado, a recuperação responde 503 com o mesmo aviso do primeiro acesso', async () => {
-  const semCodigo = { ...env, CODIGO_PRIMEIRO_ACESSO: undefined };
-  const r = await chamar('/api/auth/recuperar', { codigo: 'x', senhaNova: 'senha-nova-1' }, null, null, semCodigo);
-  assert.equal(r.status, 503);
-  assert.match(r.corpo.erro, /CODIGO_PRIMEIRO_ACESSO/);
-});
-
-test('antes de existir dono, a recuperação responde 409 (com o código certo)', async () => {
-  const r = await chamar('/api/auth/recuperar', { codigo: 'codigo-teste', senhaNova: 'senha-nova-1' });
-  assert.equal(r.status, 409);
-  assert.equal(r.corpo.erro, 'Ainda não há dono: faça o primeiro acesso.');
-});
-
-test('código errado é recusado com 403', async () => {
-  tokenAntigo = (await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' })).corpo.token;
-  const r = await chamar('/api/auth/recuperar', { codigo: 'errado', senhaNova: 'senha-nova-1' });
-  assert.equal(r.status, 403);
-});
-
-test('código certo troca a senha, derruba o token antigo e o novo funciona', async () => {
-  const r = await chamar('/api/auth/recuperar', { codigo: 'codigo-teste', senhaNova: 'Forte#2026x', nome: 'Ana Souza' });
-  assert.equal(r.status, 200);
-  assert.equal(r.corpo.usuario.papel, 'superadmin');
-  assert.equal(r.corpo.usuario.nome, 'Ana Souza');
-  assert.equal(r.corpo.trocarSenha, false);
-  assert.equal((await chamar('/api/auth/eu', null, tokenAntigo)).status, 401);
-  const eu = await chamar('/api/auth/eu', null, r.corpo.token);
-  assert.equal(eu.status, 200);
-  assert.equal(eu.corpo.usuario.papel, 'superadmin');
-  assert.equal((await chamar('/api/auth/entrar', { nome: 'Ana Souza', senha: 'Forte#2026x' })).status, 200);
-});
-
-test('senha de recuperação fraca (123456) obriga a trocar depois; nome curto é recusado', async () => {
-  assert.equal((await chamar('/api/auth/recuperar', { codigo: 'codigo-teste', senhaNova: '123456', nome: 'A' })).status, 400);
-  const r = await chamar('/api/auth/recuperar', { codigo: 'codigo-teste', senhaNova: '123456' });
-  assert.equal(r.status, 200);
-  assert.equal(r.corpo.trocarSenha, true);
-  assert.equal((await chamar('/api/venda/comandas', null, r.corpo.token)).status, 401);
+test('POST /api/auth/recuperar não existe mais: responde 404 mesmo com o código certo', async () => {
+  const dono = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' });
+  assert.equal(dono.status, 200);
+  const r = await chamar('/api/auth/recuperar', { codigo: 'codigo-teste', senhaNova: 'Forte#2026x', nome: 'Outra' }, dono.corpo.token);
+  assert.equal(r.status, 404);
+  assert.equal(r.corpo.erro, 'Rota não encontrada');
+  assert.equal((await chamar('/api/auth/entrar', { nome: 'Ana', senha: 'senha-da-ana' })).status, 200);
 });

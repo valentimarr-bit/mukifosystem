@@ -26,7 +26,7 @@ const chamar = async (caminho, corpo, { token, cookie, metodo } = {}) => {
 let token;
 
 test('o primeiro acesso devolve o cookie mk_equipe, HttpOnly, por 14 dias', async () => {
-  const r = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' });
+  const r = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' });
   assert.equal(r.status, 200);
   token = r.corpo.token;
   const sc = r.cabecalhos.get('set-cookie');
