@@ -26,6 +26,7 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 <div id="telaConta" class="tela" hidden>
   <div id="cVisitante">
     <div id="cAbas" style="display:flex;gap:8px;margin-bottom:12px"><button class="grande sec" id="aEntrar">Entrar</button><button class="grande" id="aCriar">Criar conta</button></div>
+    <div id="cGoogleBox" hidden><div id="cGoogle" style="display:flex;justify-content:center;min-height:44px"></div><p class="mut" id="cGoogleTermos" style="font-size:13px;text-align:center;margin:8px 0 0">Ao continuar com o Google, você aceita os <a href="/termos.html" target="_blank">termos</a> e a <a href="/privacidade.html" target="_blank">política de privacidade</a>.</p><p class="mut" style="text-align:center;margin:14px 0 4px">ou</p></div>
     <div id="cNomeBox"><label>Seu nome</label><input id="cNome" autocomplete="name" maxlength="40"></div>
     <label id="cLoginLbl">E-mail</label><input id="cLogin" type="email" inputmode="email" autocomplete="email" autocapitalize="off">
     <div id="cCelBox"><label>Celular com DDD (opcional)</label><input id="cCel" inputmode="tel" autocomplete="tel"></div>
@@ -34,7 +35,7 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
     <label id="cAceiteBox" style="display:flex;gap:10px;align-items:flex-start;color:var(--txt)"><input id="cAceite" type="checkbox" style="width:28px;min-height:28px;margin:0"> <span>Li e aceito os termos e a política de privacidade. Usamos seus dados só para o pedido, o nível e avisos do Mukifo.</span></label>
     <label id="cWhatsBox" style="display:flex;gap:10px;align-items:flex-start;color:var(--txt)"><input id="cWhats" type="checkbox" style="width:28px;min-height:28px;margin:0"> <span>(Opcional) Quero receber convites de campeonato e novidades do Mukifo por WhatsApp. Posso desativar quando quiser.</span></label>
     <div id="cRecBox" hidden><button class="grande sec" id="cMandar" type="button">📲 Mandar código</button><label>Código de 6 dígitos</label><input id="cCodigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><p class="mut" id="cRecDica"></p></div>
-    <div class="erro" id="cErro"></div><button class="grande" id="cOk">Continuar</button><p style="text-align:center"><a href="#" id="cEsqueci">Esqueci minha senha</a></p><div id="cGoogle" style="margin-top:12px;display:flex;justify-content:center"></div>
+    <div class="erro" id="cErro"></div><button class="grande" id="cOk">Continuar</button><p style="text-align:center"><a href="#" id="cEsqueci">Esqueci minha senha</a></p>
   </div>
   <div id="cSemEmail" hidden>
     <div class="card"><h2 style="margin-top:0">Cadastre seu e-mail</h2><p class="mut">Sua conta agora entra pelo e-mail. Cadastre o seu para continuar: é por ele que você troca a senha.</p>
@@ -246,11 +247,11 @@ function formaConta() { const novo = modo === 'criar', rec = modo === 'recuperar
   $('#cRecBox').hidden = !rec; $('#cEsqueci').hidden = novo || rec; $('#cOk').textContent = rec ? 'Criar nova senha' : 'Continuar'; $('#cSenha').previousElementSibling.textContent = rec ? 'Nova senha (mínimo 6)' : 'Senha (mínimo 6)'; $('#cNomeBox').hidden = !novo; $('#cCelBox').hidden = !novo; $('#cAceiteBox').hidden = !novo; $('#cWhatsBox').hidden = !novo; $('#cLegadoBox').hidden = novo || rec;
   $('#cLegado').textContent = cel ? 'Voltar: entrar com e-mail' : 'Conta antiga, sem e-mail? Entre com o celular';
   $('#cLoginLbl').textContent = novo || !cel ? 'E-mail' : 'Celular com DDD'; $('#cLogin').type = novo || !cel ? 'email' : 'tel'; $('#cLogin').inputMode = novo || !cel ? 'email' : 'tel'; $('#cLogin').placeholder = novo || !cel ? 'seu@email.com' : '(51) 99999-9999';
-  $('#aEntrar').className = 'grande' + (novo || rec ? ' sec' : ''); $('#aCriar').className = 'grande' + (novo ? '' : ' sec'); $('#cErro').textContent = ''; }
+  $('#aEntrar').className = 'grande' + (novo || rec ? ' sec' : ''); $('#aCriar').className = 'grande' + (novo ? '' : ' sec'); $('#cErro').textContent = ''; botaoGoogle(); }
 async function abrirConta() {
   tela('telaConta'); $('#cSemEmail').hidden = true; niveis ??= await api('/api/conta/niveis').catch(() => null);
   if (conta) { try { const j = await api('/api/conta/eu'); salvarConta({ ...conta, cliente: j.cliente }); if (!j.cliente.email) return mostrarSemEmail(); bloqueioEmail = false; $('#cVoltar').hidden = primeiroLogin; desenharPerfil(j); } catch (e) { if (e.status === 401) { salvarConta(null); abrirConta(); } } return; }
-  $('#cVisitante').hidden = false; $('#cLogado').hidden = true; formaConta(); botaoGoogle(); $('#cVoltar').hidden = primeiroLogin;
+  $('#cVisitante').hidden = false; $('#cLogado').hidden = true; formaConta(); $('#cVoltar').hidden = primeiroLogin;
 }
 function desenharZap(on) { $('#wZapTxt').textContent = on ? 'Você recebe convites de campeonato e novidades do Mukifo por WhatsApp.' : 'Você não recebe convites por WhatsApp. Quer receber convites de campeonato e novidades?'; $('#wZapBtn').textContent = on ? 'Parar de receber' : 'Quero receber'; $('#wZapBtn').dataset.on = on ? '1' : ''; }
 function desenharPerfil(j) { const c = j.cliente, n = c.nivel; desenharZap(c.whats); desenharCelular(c); desenharConfirma(c); $('#cVisitante').hidden = true; $('#cLogado').hidden = false;
@@ -321,8 +322,11 @@ $('#zapDepois').onclick = () => { zapOpcional = false; pararZap(); zapPend = fal
 document.addEventListener('visibilitychange', () => { if (!document.hidden && zapPend && !zapAtivo) { zapAtivo = true; verificarZap(); } });
 $('#wZapBtn').onclick = async () => { $('#wZapErro').textContent = ''; const quer = !$('#wZapBtn').dataset.on; try { const r = await api('/api/conta/whats', { aceita: quer }, 'PUT'); desenharZap(r.whats); } catch (e) { $('#wZapErro').textContent = e.message; } };
 $('#lSair').onclick = async () => { try { await api('/api/conta/sair', {}); } catch {} salvarConta(null); irCardapio(); };
-function botaoGoogle() { const id = niveis?.google_client_id; if (!id || $('#cGoogle').dataset.ok) return; $('#cGoogle').dataset.ok = 1;
-  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = () => { google.accounts.id.initialize({ client_id: id, callback: async (r) => { try { const j = await api('/api/conta/google', { credential: r.credential, aceite: true }); salvarConta({ token: j.token, cliente: j.cliente }); abrirConta(); } catch (e) { $('#cErro').textContent = e.message; } } }); google.accounts.id.renderButton($('#cGoogle'), { theme: 'filled_black', size: 'large', text: 'continue_with', locale: 'pt-BR' }); }; document.head.appendChild(s); }
+let gsiPronto = null;
+function botaoGoogle() { const id = niveis?.google_client_id, rec = modo === 'recuperar'; $('#cGoogleBox').hidden = !id || rec; if (!id || rec) return;
+  $('#cGoogleTermos').hidden = modo !== 'criar';
+  gsiPronto ??= new Promise((ok, falha) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = () => { google.accounts.id.initialize({ client_id: id, callback: async (r) => { try { const j = await api('/api/conta/google', { credential: r.credential, aceite: true }); salvarConta({ token: j.token, cliente: j.cliente }); abrirConta(); } catch (e) { $('#cErro').textContent = e.message; } } }); ok(); }; s.onerror = falha; document.head.appendChild(s); });
+  gsiPronto.then(() => { const el = $('#cGoogle'); el.innerHTML = ''; google.accounts.id.renderButton(el, { theme: 'filled_black', size: 'large', shape: 'pill', text: modo === 'criar' ? 'signup_with' : 'signin_with', locale: 'pt-BR', width: Math.min(400, Math.max(200, el.clientWidth || 320)) }); }).catch(() => { $('#cGoogleBox').hidden = true; }); }
 
 // ---------- aviso e vibração quando o preparo começa ----------
 const PADRAO = { preparando: [300, 120, 300, 120, 600], pronto: [600, 150, 600, 150, 600, 150, 900] };
