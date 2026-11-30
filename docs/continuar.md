@@ -25,7 +25,10 @@ Estado em 2026-11-24: tudo commitado e enviado a `main` (https://github.com/vale
 | `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO` | avisos push no celular | para push |
 | `LOGIN_DEMO` | `sim` liga o "Só quero ver" (demonstração somente leitura). **Desligado por padrão** | opcional |
 | `GOOGLE_CLIENT_ID` | entrar com Google | opcional |
-| `RESEND_API_KEY`, `EMAIL_REMETENTE` | e-mail de recuperar senha | opcional |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` | Gmail do bar (Google OAuth, "Aplicativo da Web") para mandar o código de senha; o Dono conecta em Conta → E-mail do sistema. Redirect: `https://mukifosystem.camarim.workers.dev/api/email/google/retorno`. Escopo `gmail.send`; publicar o app ("Em produção"), senão a conexão expira em 7 dias. Passo a passo no manual | opcional (principal, se houver) |
+| `BREVO_API_KEY` | chave da API Brevo (reserva, se o Gmail não estiver conectado) | opcional |
+| `EMAIL_REMETENTE` | remetente dos e-mails do Brevo e do Resend; aceita "Nome <email>" ou só o e-mail | com Brevo ou Resend |
+| `RESEND_API_KEY` | chave do Resend (reserva, depois do Brevo) | opcional |
 | `NAVI_API_URL`, `NAVI_TOKEN` | integração Navi | pendente |
 
 ## O que foi feito nesta rodada (ver `andamento.md` para detalhe)

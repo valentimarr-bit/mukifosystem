@@ -250,20 +250,36 @@
     <div class="bar"><label>Tema <select id="tema" aria-label="Mudar o visual"></select></label><button class="btn prim" id="abrirVisual" type="button">Editar design (cores, botões, fonte, marca)</button></div>
     <p class="mut">Vale para este aparelho. O dono pode salvar como padrão da casa dentro do editor.</p>
 
+    <h3>Meu e-mail</h3>
+    <p class="mut">Com o seu e-mail você troca a senha sozinho na tela de entrada (“Esqueci a senha”). O código de 6 números chega no e-mail.</p>
+    <div class="bar"><input id="cMeuEmail" type="email" placeholder="Seu e-mail" autocomplete="email"><button class="btn prim" id="cMeuEmailSalvar">Salvar meu e-mail</button></div>
+
     <h3>Trocar minha senha</h3>
     <div class="bar"><input type="text" autocomplete="username" hidden aria-hidden="true" tabindex="-1"><input id="cSenhaAtual" type="password" placeholder="Senha atual" autocomplete="current-password"><input id="cSenhaNova" type="password" placeholder="Senha nova (mín. 6)" autocomplete="new-password"><button class="btn prim" id="cTrocar">Trocar senha</button></div>
 
     <div id="areaSuper" hidden>
+      <div id="avisoSemEmail" class="card" hidden style="border:1px solid var(--bad-bd,#5a2e2e);border-radius:12px;padding:12px;margin:8px 0"></div>
+      <div id="cardEmailSistema" class="card" style="border:1px solid var(--line,#2c2c2c);border-radius:12px;padding:12px;margin:8px 0">
+        <h3>📧 E-mail do sistema</h3>
+        <p class="mut">É por aqui que saem os códigos “Esqueci a senha”. Use o Gmail do bar: conecte uma vez.</p>
+        <p id="emStatus"><b></b></p>
+        <div id="emAviso"></div>
+        <div class="bar" id="emBotoes"></div>
+        <div id="emPassos" class="mut" hidden>
+          <p><b>Para ligar o Gmail do bar, falta configurar na Cloudflare:</b></p>
+          <ol><li>Criar os segredos <code>GMAIL_CLIENT_ID</code> e <code>GMAIL_CLIENT_SECRET</code> (passo a passo no Manual, em “Como ligar o Gmail”).</li><li>Depois, volte aqui e toque em “Conectar Gmail do Mukifo”.</li></ol>
+        </div>
+      </div>
       <h3>Módulos do sistema</h3>
       <p class="mut">Desligado = some para todo mundo, inclusive para você. Nada é apagado. Ligue de volta quando quiser.</p>
       <div id="modulosDono" class="card" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px"></div>
       <h3>Pessoas com acesso</h3>
-      <table><thead><tr><th>Nome</th><th>Cargo</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table>
+      <table><thead><tr><th>Nome</th><th>Cargo</th><th>E-mail (para recuperar a senha)</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table>
       <h3>O que cada pessoa enxerga</h3>
       <p class="mut">Marque os módulos de cada gerente e de cada atendente. O servidor bloqueia o resto, não só esconde o botão. O dono sempre vê tudo.</p>
       <div id="permissoes"></div>
       <h3>Adicionar pessoa</h3>
-      <div class="bar"><input id="uNome" placeholder="Nome"><input id="uSenha" type="password" placeholder="Senha provisória (mín. 6)" autocomplete="new-password"><select id="uCargo" aria-label="Cargo"><option value="gerente">Gerente</option><option value="atendente">Atendente</option></select><button class="btn prim" id="uCriar">Adicionar</button></div>
+      <div class="bar"><input id="uNome" placeholder="Nome"><input id="uSenha" type="password" placeholder="Senha provisória (mín. 6)" autocomplete="new-password"><input id="uEmail" type="email" placeholder="E-mail (opcional)" autocomplete="off"><select id="uCargo" aria-label="Cargo"><option value="gerente">Gerente</option><option value="atendente">Atendente</option></select><button class="btn prim" id="uCriar">Adicionar</button></div>
       <p class="mut">A pessoa vai criar a própria senha no primeiro acesso.</p>
       <div class="bar"><button class="btn" id="lgCriar" type="button">Criar logins iniciais (Gerente e Atendente)</button></div>
       <h3>Pedidos pelo celular (Pix)</h3>
@@ -293,6 +309,9 @@
     <h3>Criar logins iniciais</h3>
     <p class="mut">Vai criar o login “Gerente” e o login “Atendente”. Digite a senha provisória que você vai passar para eles.</p>
     <label for="lgSenha">Senha provisória (mín. 6)</label><input id="lgSenha" type="password" autocomplete="new-password">
+    <label for="lgEmailGerente">E-mail do Gerente (opcional)</label><input id="lgEmailGerente" type="email" autocomplete="off">
+    <label for="lgEmailAtendente">E-mail do Atendente (opcional)</label><input id="lgEmailAtendente" type="email" autocomplete="off">
+    <p class="mut">Sem e-mail a pessoa não consegue trocar a senha sozinha. Dá para cadastrar depois.</p>
     <p class="neg" id="lgErro"></p>
     <div class="acoes"><button class="btn" id="lgCancelar" type="button">Cancelar</button><button class="btn prim" id="lgOk" type="button">Criar</button></div>
   </dialog>
@@ -888,17 +907,48 @@ async function carregarConta() {
     const { usuario } = await chamarConta('/api/auth/eu', null, 'GET');
     Mukifo.atualizarUsuario(usuario);
     $('#contaOla').textContent = 'Olá, ' + usuario.nome;
+    $('#cMeuEmail').value = usuario.email || '';
+    const retorno = new URLSearchParams(location.search).get('gmail');
+    if (retorno) {
+      const avisos = { ok: ['Gmail do bar conectado.', 'pos'], cancelado: ['Conexão com o Gmail cancelada.', 'neg'], estado: ['O pedido de conexão expirou. Toque em “Conectar Gmail do Mukifo” de novo.', 'neg'], erro: ['Não consegui conectar o Gmail. Tente de novo.', 'neg'] };
+      const [texto, cor] = avisos[retorno] ?? ['Conexão do Gmail: verifique.', 'neg'];
+      msgConta(texto, cor);
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
     $('#contaPapel').textContent = usuario.papel === 'superadmin' ? 'Você é o Dono: pode adicionar pessoas e passar o cargo.' : `Você é ${(ROTULO_CARGO[usuario.papel] ?? 'da equipe').toLowerCase()}.`;
     $('#areaSuper').hidden = usuario.papel !== 'superadmin';
     if (usuario.papel === 'superadmin') {
       const us = await chamarConta('/api/usuarios', null, 'GET');
       carregarModulosDono();
+      carregarEmailSistema().catch((e) => msgConta(e.message, 'neg'));
       Cadastros.carregarPermissoes();
-      $('#tbUsuarios').innerHTML = us.map((u) => `<tr><td>${esc(u.nome)}</td><td>${esc(ROTULO_CARGO[u.papel] ?? u.papel)}</td><td>${u.papel === 'superadmin' ? '' : `<div class="bar"><button class="btn" data-senha-id="${u.id}" data-nome="${esc(u.nome)}">Redefinir senha</button><button class="btn" data-ativo-id="${u.id}" data-ativo="${u.ativo ? 1 : 0}">${u.ativo ? 'Desativar' : 'Ativar'}</button>${u.papel === 'gerente' ? `<button class="btn" data-passar="${u.id}" data-nome="${esc(u.nome)}">Passar o cargo de dono</button>` : ''}</div>`}</td></tr>`).join('');
+      const semEmail = us.filter((u) => u.ativo && !u.email);
+      $('#avisoSemEmail').hidden = !semEmail.length;
+      $('#avisoSemEmail').innerHTML = semEmail.length ? `<b>⚠️ Sem e-mail</b><p class="mut" style="margin:6px 0">${semEmail.map((u) => esc(u.nome)).join(', ')}: ${semEmail.length > 1 ? 'não conseguem' : 'não consegue'} recuperar a senha sozinho. Cadastre o e-mail na linha de cada um abaixo.</p>` : '';
+      $('#tbUsuarios').innerHTML = us.map((u) => `<tr><td>${esc(u.nome)}</td><td>${esc(ROTULO_CARGO[u.papel] ?? u.papel)}</td><td>${u.papel === 'superadmin' ? esc(u.email || '— (use “Meu e-mail” acima)') : `<div class="bar"><input type="email" id="em-${u.id}" value="${esc(u.email ?? '')}" placeholder="sem e-mail" style="min-width:200px"><button class="btn" data-email-id="${u.id}">Salvar e-mail</button></div>`}</td><td>${u.papel === 'superadmin' ? '' : `<div class="bar"><button class="btn" data-senha-id="${u.id}" data-nome="${esc(u.nome)}">Redefinir senha</button><button class="btn" data-ativo-id="${u.id}" data-ativo="${u.ativo ? 1 : 0}">${u.ativo ? 'Desativar' : 'Ativar'}</button>${u.papel === 'gerente' ? `<button class="btn" data-passar="${u.id}" data-nome="${esc(u.nome)}">Passar o cargo de dono</button>` : ''}</div>`}</td></tr>`).join('');
       carregarVenda();
     }
   } catch (e) { msgConta(e.message, 'neg'); }
 }
+// E-mail do sistema (só o Dono): Gmail do bar, com desligar e mandar um teste.
+async function carregarEmailSistema() {
+  const e = await chamarConta('/api/email/estado', null, 'GET');
+  const quem = e.provedor === 'brevo' ? 'Brevo' : e.provedor === 'resend' ? 'Resend' : null;
+  $('#emStatus').innerHTML = e.gmail_conectado && !e.gmail_quebrado ? `<b>Conectado: ${esc(e.gmail_email)}</b>` : `<b>Não conectado ao Gmail.</b>${quem ? ' Enviando agora por ' + quem + '.' : ' Nenhum envio configurado: sem e-mail, o código de senha não sai.'}`;
+  $('#emAviso').innerHTML = e.gmail_quebrado ? '<p class="neg"><b>Reconectar Gmail:</b> o Google pediu para entrar de novo. Toque em “Conectar Gmail do Mukifo”.</p>' : '';
+  $('#emPassos').hidden = e.gmail_configurado;
+  $('#emBotoes').innerHTML = e.gmail_configurado
+    ? `<a class="btn prim" href="/api/email/google/conectar">${e.gmail_conectado ? 'Trocar a conta do Gmail' : 'Conectar Gmail do Mukifo'}</a>${e.gmail_conectado ? '<button class="btn" id="emDesligar">Desconectar</button>' : ''}<button class="btn" id="emTeste">Enviar e-mail de teste para mim</button>`
+    : '';
+}
+$('#cardEmailSistema').addEventListener('click', async (ev) => {
+  if (ev.target.closest('#emDesligar')) {
+    if (!confirm('Desligar o Gmail do bar? Os códigos de senha deixam de sair por ele.')) return;
+    try { await chamarConta('/api/email/google/desconectar', {}, 'POST'); msgConta('Gmail desligado.'); carregarEmailSistema(); } catch (e) { msgConta(e.message, 'neg'); }
+  } else if (ev.target.closest('#emTeste')) {
+    try { const r = await chamarConta('/api/email/teste', {}, 'POST'); msgConta('Teste enviado para ' + r.para + '. Veja a caixa de entrada (e o spam).'); } catch (e) { msgConta(e.message, 'neg'); }
+  }
+});
 // Módulos do sistema (só o Dono): um interruptor por módulo, gravado na hora.
 async function carregarModulosDono() {
   const cfg = await chamarConta('/api/modulos', null, 'GET');
@@ -940,16 +990,17 @@ $('#cTrocar').addEventListener('click', async () => {
   catch (e) { msgConta(e.message, 'neg'); }
 });
 $('#uCriar').addEventListener('click', async () => {
-  try { await chamarConta('/api/usuarios', { nome: $('#uNome').value, senha: $('#uSenha').value, cargo: $('#uCargo').value }); $('#uNome').value = $('#uSenha').value = ''; msgConta('Pessoa adicionada.'); carregarConta(); }
+  try { await chamarConta('/api/usuarios', { nome: $('#uNome').value, senha: $('#uSenha').value, cargo: $('#uCargo').value, email: $('#uEmail').value }); $('#uNome').value = $('#uSenha').value = $('#uEmail').value = ''; msgConta('Pessoa adicionada.'); carregarConta(); }
   catch (e) { msgConta(e.message, 'neg'); }
 });
 // Criar logins iniciais: pede a senha num diálogo próprio e cria Gerente e Atendente.
-async function criarPessoa(nome, cargo, senha) {
-  const r = await fetch('/api/usuarios', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() }, body: JSON.stringify({ nome, senha, cargo }) });
+async function criarPessoa(nome, cargo, senha, email) {
+  const r = await fetch('/api/usuarios', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() }, body: JSON.stringify({ nome, senha, cargo, email }) });
   const j = await r.json().catch(() => ({}));
   return { ok: r.ok, status: r.status, erro: j.erro };
 }
-$('#lgCriar').onclick = () => { $('#lgSenha').value = ''; $('#lgErro').textContent = ''; $('#dlgLogins').showModal(); $('#lgSenha').focus(); };
+$('#lgCriar').onclick = () => { $('#lgSenha').value = ''; $('#lgEmailGerente').value = ''; $('#lgEmailAtendente').value = ''; $('#lgErro').textContent = ''; $('#dlgLogins').showModal(); $('#lgSenha').focus(); };
+$('#cMeuEmailSalvar').onclick = async () => { try { const r = await chamarConta('/api/auth/meu-email', { email: $('#cMeuEmail').value }, 'PUT'); msgConta(r.email ? 'E-mail salvo.' : 'E-mail tirado do seu login.'); carregarConta(); } catch (e) { msgConta(e.message, 'neg'); } };
 $('#lgCancelar').onclick = () => $('#dlgLogins').close();
 $('#lgOk').onclick = async () => {
   const senha = $('#lgSenha').value;
@@ -957,8 +1008,9 @@ $('#lgOk').onclick = async () => {
   $('#lgOk').disabled = true;
   try {
     const criados = [], ja = [], falhas = [];
+    const emails = { gerente: $('#lgEmailGerente').value, atendente: $('#lgEmailAtendente').value };
     for (const [nome, cargo] of [['Gerente', 'gerente'], ['Atendente', 'atendente']]) {
-      const r = await criarPessoa(nome, cargo, senha);
+      const r = await criarPessoa(nome, cargo, senha, emails[cargo]);
       if (r.ok) criados.push(nome); else if (r.status === 409) ja.push(nome); else falhas.push(`${nome}: ${r.erro || 'erro ' + r.status}`);
     }
     $('#lgSenha').value = ''; $('#dlgLogins').close();
@@ -987,6 +1039,12 @@ $('#tbUsuarios').addEventListener('click', async (ev) => {
   if (a) {
     const ativo = a.dataset.ativo !== '1';
     try { await chamarConta('/api/usuarios/' + a.dataset.ativoId, { ativo }, 'PUT'); msgConta(ativo ? 'Pessoa ativada.' : 'Pessoa desativada. Ela não entra até ser ativada de novo.'); carregarConta(); }
+    catch (e) { msgConta(e.message, 'neg'); }
+    return;
+  }
+  const em = ev.target.closest('[data-email-id]');
+  if (em) {
+    try { await chamarConta('/api/usuarios/' + em.dataset.emailId, { email: document.getElementById('em-' + em.dataset.emailId).value }, 'PUT'); msgConta('E-mail salvo.'); carregarConta(); }
     catch (e) { msgConta(e.message, 'neg'); }
     return;
   }

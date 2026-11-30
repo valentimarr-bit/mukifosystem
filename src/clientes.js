@@ -6,6 +6,7 @@ import { celularValido } from './cliente.js';
 import { modoTeste } from './trava.js';
 import { NIVEIS, nivelDe } from './dominio/niveis.js';
 import { ajustarSaldo } from './carteira.js';
+import { enviarEmail, provedorEmail } from './email.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const DIAS = 90, MAX_FALHAS = 5, BLOQUEIO_MIN = 10;
@@ -94,23 +95,15 @@ async function gravarCodigo(db, id) {
   await db.prepare(`UPDATE cliente SET reset_hash = ?, reset_ate = datetime('now', '+${RESET_MIN} minutes'), reset_falhas = 0 WHERE id = ?`).bind(await hashCodigo(codigo, id), id).run();
   return codigo;
 }
-/** Envio por e-mail (Resend) só se RESEND_API_KEY e EMAIL_REMETENTE estiverem configurados; senão o código sai pelo balcão. */
-async function enviarEmail(env, para, assunto, texto) {
-  if (!env.RESEND_API_KEY || !env.EMAIL_REMETENTE) return false;
-  try {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.EMAIL_REMETENTE, to: [para], subject: assunto, text: texto }) });
-    return r.ok;
-  } catch { return false; }
-}
 async function acharConta(db, login) {
   const l = String(login ?? '').trim().toLowerCase(), cel = celularValido(l);
   return db.prepare('SELECT * FROM cliente WHERE ativo = 1 AND ((? IS NOT NULL AND celular = ?) OR email = ?)').bind(cel, cel, l).first();
 }
-/** Esqueci a senha: manda o código de 6 dígitos pelo WhatsApp do bar (izapia) e/ou por e-mail (Resend), o que estiver configurado.
+/** Esqueci a senha: manda o código de 6 dígitos pelo WhatsApp do bar (izapia) e/ou por e-mail (Brevo ou Resend), o que estiver configurado.
  * É mensagem que a própria pessoa pediu (não é propaganda), então não depende do aceite de convites. */
 async function esqueci(db, env, c) {
   const cli = await acharConta(db, c?.login);
-  const porWhats = whatsLigado(env), porEmail = !!(env.RESEND_API_KEY && env.EMAIL_REMETENTE);
+  const porWhats = whatsLigado(env), porEmail = !!(await provedorEmail(env, db));
   const meios = [porWhats && 'WhatsApp', porEmail && 'e-mail'].filter(Boolean).join(' ou ');
   const mensagem = meios ? `Se existir uma conta com esses dados, mandamos um código por ${meios}. Se não chegar em 2 minutos, peça um código no balcão do bar.` : 'Peça o código no balcão do bar.';
   const resposta = { ok: true, email: porEmail, whats: porWhats, mensagem };
@@ -121,7 +114,7 @@ async function esqueci(db, env, c) {
   if (recente) return json(resposta);   // no máximo 1 envio por minuto
   const codigo = await gravarCodigo(db, cli.id);
   const texto = `Mukifo: seu código para criar uma nova senha é ${codigo}. Vale ${RESET_MIN} minutos. Se não foi você, ignore.`;
-  await Promise.all([para && enviarTexto(env, para, texto), mail && enviarEmail(env, mail, 'Seu código do Mukifo', texto)]);
+  await Promise.all([para && enviarTexto(env, para, texto), mail && enviarEmail(env, { db, para: mail, assunto: 'Seu código do Mukifo', texto })]);
   return json(resposta);
 }
 async function redefinir(db, c) {
