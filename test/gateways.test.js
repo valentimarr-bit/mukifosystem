@@ -36,7 +36,7 @@ test('comparativo: simulador usa fixo e percentual, ordena e marca cartão sem t
 
 test('escolher gateway: precisa do segredo; só o superadmin troca; o resto do sistema segue igual', async () => {
   const g = await chamar('/api/pagamentos/gateway'); assert.equal(g.corpo.ativo, 'manual');
-  assert.deepEqual(g.corpo.gateways.map((x) => x.id), ['manual', 'mercadopago', 'woovi']);
+  assert.deepEqual(g.corpo.gateways.map((x) => x.id), ['manual', 'mercadopago', 'woovi', 'asaas']);
   assert.equal(g.corpo.gateways.find((x) => x.id === 'mercadopago').configurado, false);
   assert.equal((await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'mercadopago' })).status, 409);   // sem MP_ACCESS_TOKEN
   assert.equal((await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'inventado' })).status, 400);
@@ -129,5 +129,39 @@ test('Woovi: cria a cobrança em centavos e só confirma pela consulta', async (
     status = 'COMPLETED'; assert.equal((await aviso()).status, 200); assert.equal(await saldoDe(cid), 25.5);
     await aviso(); assert.equal(await saldoDe(cid), 25.5);
   } finally { globalThis.fetch = original; delete env.WOOVI_APP_ID; }
+  await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'manual' });
+});
+
+test('Asaas: cria pagador e cobrança Pix, valida o token do aviso e só confirma pela consulta, uma vez, com o valor certo', async () => {
+  env.ASAAS_API_KEY = '$aact_teste'; env.ASAAS_WEBHOOK_TOKEN = 'token-do-webhook-com-mais-de-32-caracteres'; env.ASAAS_CPF_CNPJ_PAGADOR = '123.456.789-09';
+  assert.equal((await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'asaas' })).corpo.ativo, 'asaas');
+  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Caio Asaas', email: 'caio.asaas@email.com', celular: '(51) 99999-7003', senha: 'segredo1', aceite: true }, {}, null);
+  const sessao = { 'X-Sessao-Cliente': cad.corpo.token }, cid = cad.corpo.cliente.id;
+  let pagamento = { status: 'PENDING', value: 30, externalReference: '' };
+  simulado((url, op) => url.endsWith('/customers') ? { corpo: { id: 'cus_1' } } : url.endsWith('/pixQrCode') ? { corpo: { payload: 'ASAAS-COPIA-E-COLA' } } : op?.method === 'POST' ? { corpo: { id: 'pay_1' } } : { corpo: pagamento });
+  try {
+    const rec = await chamar('/api/conta/carteira/recarga', 'POST', { valor: 30 }, sessao, null);
+    assert.equal(rec.status, 201); assert.equal(rec.corpo.pendente.pix, 'ASAAS-COPIA-E-COLA');
+    const ref = rec.corpo.pendente.id, cli = simulado.chamadas.find((x) => x.url.endsWith('/customers')), cob = simulado.chamadas.find((x) => x.url.endsWith('/payments'));
+    assert.ok(cli.url.startsWith('https://api.asaas.com/v3/')); assert.equal(cli.op.headers.access_token, '$aact_teste'); assert.equal(JSON.parse(cli.op.body).cpfCnpj, '12345678909');
+    const c = JSON.parse(cob.op.body); assert.deepEqual([c.customer, c.billingType, c.value, c.externalReference], ['cus_1', 'PIX', 30, ref]); assert.match(c.dueDate, /^\d{4}-\d{2}-\d{2}$/);
+    pagamento = { status: 'PENDING', value: 30, externalReference: ref };
+
+    const aviso = (corpo, token = env.ASAAS_WEBHOOK_TOKEN) => chamar('/api/pagamentos/aviso/asaas', 'POST', corpo, token ? { 'asaas-access-token': token } : {}, null);
+    const evento = (e = 'PAYMENT_RECEIVED') => ({ event: e, payment: { id: 'pay_1' } });
+    assert.equal((await aviso(evento(), 'token-errado')).status, 401); assert.equal((await aviso(evento(), '')).status, 401);
+    assert.equal((await aviso(evento())).corpo.pendente, true); assert.equal(await saldoDe(cid), 0);       // gateway diz PENDING: nada credita
+    pagamento = { status: 'RECEIVED', value: 29, externalReference: ref };
+    assert.equal((await aviso(evento())).status, 409); assert.equal(await saldoDe(cid), 0);               // valor diferente
+    pagamento = { status: 'RECEIVED', value: 30, externalReference: ref };
+    assert.equal((await aviso(evento())).status, 200); assert.equal(await saldoDe(cid), 30);
+    assert.equal((await aviso(evento('PAYMENT_CONFIRMED'))).status, 200); assert.equal(await saldoDe(cid), 30);   // repetido não credita de novo
+    await chamar('/api/conta/carteira/recarga', 'POST', { valor: 10 }, sessao, null);
+    assert.equal(simulado.chamadas.filter((x) => x.url.endsWith('/customers')).length, 1);              // pagador criado uma vez só
+    assert.equal((await aviso(evento('PAYMENT_OVERDUE'))).corpo.ignorado !== undefined, true);             // outros eventos são ignorados
+    pagamento = { status: 'RECEIVED', value: 30, externalReference: 'rec-desconhecida' };
+    assert.equal((await aviso(evento())).corpo.ignorado, 'referência desconhecida');
+  } finally { globalThis.fetch = original; delete env.ASAAS_API_KEY; delete env.ASAAS_WEBHOOK_TOKEN; delete env.ASAAS_CPF_CNPJ_PAGADOR; }
+  assert.equal((await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'asaas' })).status, 409);      // sem segredos não ativa
   await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'manual' });
 });

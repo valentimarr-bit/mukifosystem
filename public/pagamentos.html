@@ -50,7 +50,7 @@ async function simular() {
 async function gateways() {
   const j = await api('/api/pagamentos/gateway');
   $('#gws').innerHTML = j.gateways.map((g) => `<div class="gw"><div class="n"><b>${esc(g.nome)}</b> ${j.ativo === g.id ? '<span class="chip ok">ativo</span>' : ''}<div>${g.segredos.length ? `<code>Segredos na Cloudflare: ${esc(g.segredos.join(', '))}</code>` : ''}</div></div>${g.configurado ? '<span class="chip ok">configurado</span>' : '<span class="chip">falta o segredo</span>'}${j.ativo === g.id ? '' : `<button class="btn" style="margin:0" data-g="${g.id}" ${g.configurado ? '' : 'disabled'}>Usar este</button>`}</div>`).join('');
-  $('#urlAviso').innerHTML = `Endereço de aviso (webhook) para cadastrar no gateway: <code>${esc(j.url_aviso)}&lt;id do gateway&gt;</code>, por exemplo <code>${esc(j.url_aviso)}mercadopago</code>.`;
+  $('#urlAviso').innerHTML = `Endereço de aviso (webhook) para cadastrar no gateway: <code>${esc(j.url_aviso)}&lt;id do gateway&gt;</code>, por exemplo <code>${esc(j.url_aviso)}asaas</code>.`;
 }
 document.addEventListener('click', async (e) => {
   const th = e.target.closest('#tSim th'); if (th) { ordem = { k: th.dataset.k, d: ordem.k === th.dataset.k ? -ordem.d : 1 }; return desenharSim(); }
