@@ -2,6 +2,7 @@
 import { json } from './api.js';
 import { creditarPontos } from './clientes.js';
 import { usuarioLogado } from './auth.js';
+import { CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 import { ordenarCategorias } from './dominio/categorias.js';
 import { escolherMaquininha } from './pagamentos/roteador.js';
 import { validarRetirada, listarRetiradas, lerPix, salvarPix } from './cliente.js';
@@ -15,6 +16,10 @@ const erro = (msg, status = 400) => json({ erro: msg }, status);
 const r2 = (x) => Math.round(x * 100) / 100;
 const FORMAS = ['pix', 'debito', 'credito', 'dinheiro'];
 const ABERTAS = ['aberta', 'aguardando_pagamento'];
+/** Mensagem quando o Dono desligou a venda: o app do cliente para de aceitar pedidos (quem já pagou continua recebendo). */
+export const AVISO_DESLIGADO = 'Os pedidos pelo celular estão desligados agora. Peça no balcão.';
+/** Combo com algum item que saiu do cardápio (arquivado). Usado como condição SQL, sobre o alias `p` do produto. */
+export const COMBO_COM_ITEM_FORA = 'EXISTS (SELECT 1 FROM combo_item ci JOIN produto x ON x.id = ci.produto_id WHERE ci.combo_id = p.id AND x.ativo = 0)';
 
 /** O "dia" do bar vira às 6h (horário de Brasília): vendas da 1h da manhã de sábado contam para sexta. */
 export { lerComanda, conferirQuitacao, getCardapio, r2, id8, erro };
@@ -90,11 +95,14 @@ const NO_WORKER = typeof navigator !== 'undefined' && navigator.userAgent === 'C
 let cacheCardapio = null;
 
 async function getCardapio(db) {
-  const [{ results }, disp, espera, promos] = await Promise.all([
-    db.prepare(`SELECT id, nome, categoria, preco_venda AS preco, tempo_preparo_min AS tempo, agenda FROM produto WHERE ativo = 1 AND preco_venda IS NOT NULL ORDER BY nome`).all(),
+  const [{ results }, disp, espera, promos, cfgDesl] = await Promise.all([
+    db.prepare(`SELECT p.id, p.nome, p.categoria, p.preco_venda AS preco, p.tempo_preparo_min AS tempo, p.agenda FROM produto p
+                WHERE p.ativo = 1 AND p.preco_venda IS NOT NULL AND NOT ${COMBO_COM_ITEM_FORA} ORDER BY p.nome`).all(),
     disponibilidade(db, null),
     esperaDoDia(db),
-    carregarPromocoes(db)]);
+    carregarPromocoes(db),
+    db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(CHAVE_DESLIGADOS).first()]);
+  const fechado = lerDesligados(cfgDesl?.valor).includes('venda');   // venda desligada pelo Dono: o cardápio continua visível, mas sem pedir
   const porCat = new Map();
   const agora = new Date();
   for (const p of results) {
@@ -106,7 +114,7 @@ async function getCardapio(db) {
     porCat.get(c).push({ id: p.id, nome: p.nome, preco: preco.preco, ...(preco.promo ? { preco_normal: preco.preco_normal } : {}),
       tempo: p.tempo, restam: r != null && r <= 20 ? r : null });
   }
-  const r = json({ categorias: ordenarCategorias(porCat.keys()).map((nome) => ({ nome, produtos: porCat.get(nome) })), espera });
+  const r = json({ categorias: ordenarCategorias(porCat.keys()).map((nome) => ({ nome, produtos: porCat.get(nome) })), espera, fechado, aviso: fechado ? AVISO_DESLIGADO : null });
   r.headers.set('cache-control', 'public, max-age=5');   // o cardápio é lido por todo cliente; 5 s alivia o banco (a trava no servidor continua valendo)
   return r;
 }
@@ -138,9 +146,10 @@ async function mudarItem(db, id, corpo) {
   if (!ABERTAS.includes(c.status)) return erro('Essa comanda já foi fechada.', 409);
   const delta = Number(corpo?.delta);
   if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 99) return erro('Quantidade inválida.');
-  const p = await db.prepare('SELECT id, nome, preco_venda, agenda FROM produto WHERE id = ? AND ativo = 1').bind(Number(corpo?.produto_id)).first();
+  const p = await db.prepare(`SELECT p.id, p.nome, p.preco_venda, p.agenda, ${COMBO_COM_ITEM_FORA} AS fora FROM produto p WHERE p.id = ? AND p.ativo = 1`).bind(Number(corpo?.produto_id)).first();
   if (!p || p.preco_venda == null) return erro('Produto não encontrado ou sem preço.', 404);
   const agora = new Date();
+  if (delta > 0 && p.fora) return erro('Este combo tem um item que saiu do cardápio.', 409);   // tirar do pedido continua permitido
   if (delta > 0 && !dentroDaAgenda(p.agenda, agora)) return erro('Fora do horário da promoção.', 409);
   const preco = precoDaHora(p, (await carregarPromocoes(db, [p.id])).get(p.id) ?? [], agora).preco;   // a venda guarda o preço da hora
   const linha = c.itens.find((i) => i.produto_id === p.id);

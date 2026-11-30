@@ -20,7 +20,7 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 </style></head><body data-sem-botao-visual>
 <header style="display:flex;gap:10px;align-items:center;justify-content:space-between"><div><h1><span data-marca-emoji>🍸</span> <span data-marca-nome>Mukifo</span></h1><p>Peça pelo celular · pague no Pix · retire no balcão com o QR</p></div><span style="display:flex;gap:8px"><a href="/campeonato" style="min-height:48px;padding:0 12px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);display:inline-flex;align-items:center;text-decoration:none;font-weight:700;white-space:nowrap" aria-label="Campeonato de sinuca">🏆</a><a href="/sinuca" style="min-height:48px;padding:0 12px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);display:inline-flex;align-items:center;text-decoration:none;font-weight:700;white-space:nowrap" aria-label="Fila da sinuca">🎱</a><button id="bPedidos" hidden style="min-height:48px;padding:0 12px;border-radius:24px;border:2px solid var(--acc);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap" aria-label="Meus pedidos">🧾 <span id="bPedidosN"></span></button><button id="bConta" class="chip" style="min-height:48px;padding:0 14px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap">Entrar</button></span></header>
 
-<div id="cardapio"><input class="busca" id="busca" type="search" placeholder="🔎 Buscar produto" autocomplete="off" enterkeyhint="search"><div class="cabset" id="cabset" hidden></div><div class="lista" id="lista"></div>
+<div id="cardapio"><div id="avisoFechado" hidden style="margin:10px 12px 0;padding:12px;border-radius:10px;background:#fde7e7;color:#8a1c1c;font-weight:bold;text-align:center"></div><input class="busca" id="busca" type="search" placeholder="🔎 Buscar produto" autocomplete="off" enterkeyhint="search"><div class="cabset" id="cabset" hidden></div><div class="lista" id="lista"></div>
   <div class="barra"><div id="esperaBarra" style="text-align:center;font-size:14px;color:var(--mut,#999);margin-bottom:6px"></div><button class="grande" id="bCarrinho" disabled>Toque nos produtos para pedir</button></div><div id="aviso" hidden></div></div>
 
 <div id="telaConta" class="tela" hidden>
@@ -85,6 +85,7 @@ const CH = 'mukifo_pedido_app';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let aba = 0;   // aba escondida: consulta 1 a cada 5 ticks (o aviso de preparo já vai por push)
 document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) consultarTodos(); if (!document.hidden && alertaPend) { const s = alertaPend; alertaPend = null; chamarAtencao(s); } if (document.hidden) pararAlerta(); });
+let fechado = false, avisoFechado = '';
 let espera = null, cardapio = [], cat = -1, cart = new Map(), prods = new Map(), pedido = null, timer = null;
 // Vários pedidos ao mesmo tempo: `pedidos` são todos os abertos (guardados no aparelho); `pedido` é o que está na tela (ou null no cardápio).
 let pedidos = [], vendo = null; const estado = new Map();   // estado: última resposta do servidor de cada pedido
@@ -123,7 +124,9 @@ function desenhar() {
 }
 const esperaTxt = () => Espera.texto(Espera.estimar(espera, [...cart].map(([id, q]) => ({ tempo: prods.get(id)?.tempo, q }))));
 function barra() { const n = [...cart.values()].reduce((a, b) => a + b, 0), t = [...cart].reduce((s, [id, q]) => s + q * prods.get(id).preco, 0);
-  $('#bCarrinho').disabled = !n; $('#bCarrinho').textContent = n ? `🛒 Ver pedido · ${n} ${n > 1 ? 'itens' : 'item'} · ${R$(t)}` : 'Toque nos produtos para pedir'; $('#esperaBarra').textContent = n ? esperaTxt() : ''; }
+  $('#bCarrinho').disabled = !n; $('#bCarrinho').textContent = n ? `🛒 Ver pedido · ${n} ${n > 1 ? 'itens' : 'item'} · ${R$(t)}` : 'Toque nos produtos para pedir'; $('#esperaBarra').textContent = n ? esperaTxt() : '';
+  $('#avisoFechado').hidden = !fechado; $('#avisoFechado').textContent = avisoFechado;   // venda desligada pelo Dono: avisa e não deixa pedir
+  if (fechado) { $('#bCarrinho').disabled = true; $('#bCarrinho').textContent = 'Pedidos desligados'; $('#esperaBarra').textContent = ''; } }
 $('#cabset').onclick = (e) => { if (e.target.closest('#bSetores')) { if (degraus) history.back(); else { cat = -1; desenhar(); scrollTo(0, 0); } } };
 $('#busca').oninput = (e) => { busca = e.target.value; desenhar(); };
 $('#lista').onclick = (e) => { const st = e.target.closest('.setor'); if (st) { if (cat < 0) descer(); cat = +st.dataset.i; desenhar(); scrollTo(0, 0); return; } const b = e.target.closest('.p'); if (!b || b.disabled) return; const id = +b.dataset.id, lim = Math.min(prods.get(id).restam ?? 20, 20), q = cart.get(id) ?? 0;
@@ -147,7 +150,7 @@ const pagar = async (comSaldo) => { $('#bPagar').disabled = true; $('#bSaldo').d
     const j = await r.json(); if (!r.ok) throw new Error(j.erro); pedido = { id: j.id, numero: j.numero, total: j.total, chave: j.chave_qr, pix: j.pix, ate: Date.now() + j.validade_min * 60000 };
     pedidos.push(pedido); guardar(); cart.clear(); abrirPedido(pedido.id); assinarPush(); } catch (e) { $('#erro').textContent = e.message; recarregar(); } $('#bPagar').disabled = false; $('#bSaldo').disabled = false; };
 $('#bPagar').onclick = () => pagar(false); $('#bSaldo').onclick = () => pagar(true);
-async function recarregar() { try { { const d = await (await fetch('/api/venda/cardapio')).json(); cardapio = d.categorias; espera = d.espera; } prods.clear(); cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); [...cart.keys()].forEach((id) => { if (!prods.has(id) || prods.get(id).restam === 0) cart.delete(id); else if (prods.get(id).restam != null) cart.set(id, Math.min(cart.get(id), prods.get(id).restam)); }); desenhar(); } catch {} }
+async function recarregar() { try { { const d = await (await fetch('/api/venda/cardapio')).json(); cardapio = d.categorias; espera = d.espera; fechado = !!d.fechado; avisoFechado = d.aviso ?? ''; } prods.clear(); cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); [...cart.keys()].forEach((id) => { if (!prods.has(id) || prods.get(id).restam === 0) cart.delete(id); else if (prods.get(id).restam != null) cart.set(id, Math.min(cart.get(id), prods.get(id).restam)); }); desenhar(); } catch {} }
 
 // Acompanha todos os pedidos abertos; só desenha o que está na tela. Com a aba escondida, consulta 1 a cada 5 ticks.
 // Uma consulta de cada vez: o próximo tique só é agendado depois que a consulta anterior terminou (setTimeout encadeado).
@@ -197,7 +200,7 @@ $('#bNovo').onclick = () => { irCardapio(); botaoPedidos(); };
 
 (async () => {
   const fotos = Fotos.carregar();   // as fotos vêm do cache do aparelho; a lista nova chega em paralelo e só redesenha depois
-  { const d = await (await fetch('/api/venda/cardapio')).json(); cardapio = d.categorias; espera = d.espera; } cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); desenhar();
+  { const d = await (await fetch('/api/venda/cardapio')).json(); cardapio = d.categorias; espera = d.espera; fechado = !!d.fechado; avisoFechado = d.aviso ?? ''; } cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); desenhar();
   fotos.then(() => { if (!$('#cardapio').hidden) desenhar(); });
   try { const g = JSON.parse(localStorage.getItem(CH) || 'null'); pedidos = Array.isArray(g) ? g : g ? [g] : []; } catch {}   // aparelhos antigos guardavam um pedido só
   botaoPedidos(); if (pedidos.length) { acompanhar(); abrirPedido(pedidos.at(-1).id); } else if (!conta) { primeiroLogin = true; abrirConta(); }

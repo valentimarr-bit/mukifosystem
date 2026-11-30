@@ -1,6 +1,7 @@
 // App do cliente: o pedido só entra na fila DEPOIS de pago. A retirada é feita por QR de uso único, conferido no balcão.
 import { json } from './api.js';
-import { diaDoTurno, conferirQuitacao, id8, r2, erro } from './venda.js';
+import { diaDoTurno, conferirQuitacao, id8, r2, erro, AVISO_DESLIGADO, COMBO_COM_ITEM_FORA } from './venda.js';
+import { CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 import { conferirEstoque, modoTeste } from './trava.js';
 import { gerarPix } from './pagamentos/pix.js';
 import { cobrarPix, pixDaRef } from './pagamentos/gateways.js';
@@ -51,7 +52,9 @@ export async function expirarPendentes(db) {
 export const celularValido = (s) => { const d = String(s ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, ''); return /^\d{10,11}$/.test(d) ? d : null; };
 
 async function criarPedido(db, request, corpo, env) {
-  const [, teste, pix, conta] = await Promise.all([expirarPendentes(db), modoTeste(db), lerPix(db), clienteLogado(request, { DB: db })]);   // quem tem conta não precisa digitar de novo e ganha pontos
+  const [, teste, pix, conta, cfgDesl] = await Promise.all([expirarPendentes(db), modoTeste(db), lerPix(db), clienteLogado(request, { DB: db }),   // quem tem conta não precisa digitar de novo e ganha pontos
+    db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(CHAVE_DESLIGADOS).first()]);
+  if (lerDesligados(cfgDesl?.valor).includes('venda')) return erro(AVISO_DESLIGADO, 409);   // o Dono desligou a venda: não entra pedido novo
   if (teste && !pix.chave) pix.chave = 'teste@mukifo.app';
   if (!pix.chave) return erro('Os pedidos pelo celular ainda não foram liberados. Peça no balcão.', 503);
   const nome = String(conta?.nome ?? corpo?.nome ?? '').trim().slice(0, 40);
@@ -71,7 +74,7 @@ async function criarPedido(db, request, corpo, env) {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'sem-ip';
   const origemHash = await sha256(`mukifo|${ip}`);
   const [{ results: achados }, pc, po, promos] = await Promise.all([
-    db.prepare(`SELECT id, nome, preco_venda, agenda FROM produto WHERE ativo = 1 AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all(),
+    db.prepare(`SELECT p.id, p.nome, p.preco_venda, p.agenda, ${COMBO_COM_ITEM_FORA} AS fora FROM produto p WHERE p.ativo = 1 AND p.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all(),
     db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND celular = ?").bind(celular).first(),
     db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND origem_hash = ?").bind(origemHash).first(),
     carregarPromocoes(db, ids)]);
@@ -82,6 +85,7 @@ async function criarPedido(db, request, corpo, env) {
     if (q > MAX_QTD) return erro('Quantidade inválida.');
     const p = porId.get(id);
     if (!p || p.preco_venda == null) return erro('Um dos itens não está mais disponível.', 409);
+    if (p.fora) return erro('Este combo tem um item que saiu do cardápio.', 409);
     if (!dentroDaAgenda(p.agenda, agora)) return erro('Fora do horário da promoção.', 409);
     // o preço vem SEMPRE do servidor, nunca do aparelho do cliente; é o preço da hora (promoção, se valer agora)
     itens.push({ ...p, q, preco: precoDaHora(p, promos.get(id) ?? [], agora).preco });
