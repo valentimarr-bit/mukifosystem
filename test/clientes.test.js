@@ -7,7 +7,7 @@ import worker from '../src/worker.js';
 import { criarD1 } from './d1-falso.js';
 import { nivelDe, NIVEIS } from '../src/dominio/niveis.js';
 import { cifrar, avisarPedido, b64u, deb64u } from '../src/push.js';
-import { verificarGoogle } from '../src/clientes.js';
+import { verificarGoogle } from '../src/google.js';
 
 const arq = (p) => fileURLToPath(new URL(p, import.meta.url));
 const env = {

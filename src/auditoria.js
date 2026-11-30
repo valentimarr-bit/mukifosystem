@@ -7,7 +7,7 @@ const RETENCAO_DIAS = 180;
 
 // Rótulos em português por rota. Primeira que casar vence.
 const ROTULOS = [
-  ['POST', /^\/api\/auth\/entrar$/, 'Entrou no sistema'], ['POST', /^\/api\/auth\/sair$/, 'Saiu do sistema'], ['POST', /^\/api\/auth\/primeiro-acesso$/, 'Primeiro acesso (criou o superadmin)'],
+  ['POST', /^\/api\/auth\/entrar$/, 'Entrou no sistema'], ['POST', /^\/api\/auth\/google$/, 'Entrou com Google'], ['POST', /^\/api\/auth\/sair$/, 'Saiu do sistema'], ['POST', /^\/api\/auth\/primeiro-acesso$/, 'Primeiro acesso (criou o superadmin)'],
 ['POST', /^\/api\/auth\/trocar-senha$/, 'Trocou a própria senha'], ['POST', /^\/api\/auth\/passar-cargo$/, 'Passou o cargo de superadmin'],
   ['POST', /^\/api\/auth\/esqueci$/, 'Pediu código para trocar a senha (e-mail)'], ['POST', /^\/api\/auth\/redefinir$/, 'Trocou a senha pelo código do e-mail'], ['PUT', /^\/api\/auth\/meu-email$/, 'Mudou o próprio e-mail'], ['POST', /^\/api\/email\/teste$/, 'Mandou e-mail de teste'], ['POST', /^\/api\/email\/google\/desconectar$/, 'Desligou o Gmail do sistema'],
   ['POST', /^\/api\/usuarios$/, 'Criou um login'], ['PUT', /^\/api\/usuarios\/\d+\/modulos$/, 'Mudou as permissões de um login'], ['PUT', /^\/api\/usuarios\//, 'Alterou um login'], ['DELETE', /^\/api\/usuarios\//, 'Removeu um login'],
@@ -89,7 +89,7 @@ export async function rotearAuditoria(request, env, url) {
   const [{ results: registros }, { results: pessoas }, tot] = await Promise.all([
     db.prepare(`SELECT id, quando, ator_tipo, ator_nome, papel, acao, metodo, rota, status, resumo, ip FROM auditoria ${W} ORDER BY id DESC LIMIT ${lim}`).bind(...b).all(),
     db.prepare(`SELECT ator_nome AS nome, CASE WHEN SUM(ator_tipo = 'equipe') > 0 THEN 'equipe' WHEN SUM(ator_tipo = 'cliente') > 0 THEN 'cliente' ELSE 'visitante' END AS tipo, COUNT(*) AS acoes, MAX(quando) AS ultima, SUM(CASE WHEN status >= 400 THEN 1 ELSE 0 END) AS erros,
-                MAX(CASE WHEN acao = 'Entrou no sistema' AND status < 400 THEN quando END) AS ultimo_login FROM auditoria GROUP BY ator_nome ORDER BY ultima DESC LIMIT 200`).all(),
+                MAX(CASE WHEN acao IN ('Entrou no sistema', 'Entrou com Google') AND status < 400 THEN quando END) AS ultimo_login FROM auditoria GROUP BY ator_nome ORDER BY ultima DESC LIMIT 200`).all(),
     db.prepare(`SELECT COUNT(*) AS n FROM auditoria ${W}`).bind(...b).first()]);
   return json({ total: tot.n, mostrando: registros.length, retencao_dias: RETENCAO_DIAS, registros: registros.map((r) => ({ ...r, resumo: r.resumo ? (() => { try { return JSON.parse(r.resumo); } catch { return r.resumo; } })() : null })), pessoas });
 }

@@ -19,6 +19,8 @@ window.Mukifo = (() => {
   #mkLogin button:disabled{opacity:.5}
   #mkLogin button{width:100%;min-height:52px;margin-top:16px;border-radius:12px;border:0;background:var(--acc,#ffb347);color:var(--on-acc,#111);font-size:17px;font-weight:600;cursor:pointer}
   #mkLogin button.sec{background:transparent;border:1px solid var(--line,#2c2c2c);color:var(--txt,#f2f2f2);font-weight:500;margin-top:10px}
+  #mkLogin .mkOu{text-align:center;color:var(--mut,#a8a8a8);font-size:14px;margin:14px 0 0}
+  #mkLogin #mkGoogle{display:flex;justify-content:center;min-height:44px}
   #mkLogin .erro{color:var(--bad,#ff8a80);min-height:20px;margin-top:8px;font-size:14px}`;
 
   function montar() {
@@ -35,6 +37,7 @@ window.Mukifo = (() => {
         <label for="mkSenhaNova">Senha nova</label><input id="mkSenhaNova" type="password" autocomplete="new-password">
         <label for="mkSenhaNova2">Repita a senha nova</label><input id="mkSenhaNova2" type="password" autocomplete="new-password">
       </div>
+      <div id="mkGoogleBox" hidden><p class="mkOu">ou</p><div id="mkGoogle"></div></div>
       <div class="erro" id="mkErro"></div><button id="mkOk"></button>`;
     d.addEventListener('cancel', (e) => e.preventDefault()); // só fecha entrando
     document.body.appendChild(d);
@@ -61,6 +64,7 @@ window.Mukifo = (() => {
       $('#mkCodigoBox').hidden = !est.pedeCodigo;
       $('#mkEmailBox').hidden = !primeiro;
       $('#mkTrocaBox').hidden = true;
+      $('#mkGoogleBox').hidden = primeiro || !est.googleClientId;
       $('#mkSenha').autocomplete = primeiro ? 'new-password' : 'current-password';
     };
     mostrarEntrada();
@@ -79,6 +83,7 @@ window.Mukifo = (() => {
       $('#mkCodigoBox').hidden = true;
       $('#mkEmailBox').hidden = true;
       $('#mkTrocaBox').hidden = false;
+      $('#mkGoogleBox').hidden = true;
       $('#mkSenhaNova').value = ''; $('#mkSenhaNova2').value = '';
       $('#mkOk').textContent = 'Salvar senha e entrar';
     };
@@ -92,6 +97,7 @@ window.Mukifo = (() => {
       $('#mkCodigoBox').hidden = true;
       $('#mkTrocaBox').hidden = true;
       $('#mkEmailBox').hidden = false;
+      $('#mkGoogleBox').hidden = true;
       $('#mkEmail').value = '';
       $('#mkOk').textContent = 'Salvar e continuar';
     };
@@ -106,6 +112,9 @@ window.Mukifo = (() => {
       $('#mkSenha').value = ''; pendente = null; d.close(); aoEntrar && aoEntrar(r.usuario);
     };
 
+    if (!primeiro && est.googleClientId) {
+      botaoGoogle($('#mkGoogle'), est.googleClientId, { aoEntrar: concluir, aoErro: (m) => { $('#mkErro').textContent = m; } }).catch((e) => { $('#mkErro').textContent = e.message; });
+    }
     $('#mkOk').onclick = async () => {
       $('#mkOk').disabled = true; $('#mkErro').textContent = '';
       try {
@@ -132,7 +141,24 @@ window.Mukifo = (() => {
     };
   }
 
+  // Botão oficial "Entrar com Google" dentro de el. aoEntrar(resposta) recebe a sessão pronta; aoErro(mensagem) mostra o erro.
+  async function botaoGoogle(el, cid, { aoEntrar, aoErro }) {
+    await new Promise((ok, falha) => {
+      if (window.google?.accounts?.id) return ok();
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => ok(); s.onerror = () => falha(new Error('Não consegui carregar o botão do Google. Tente de novo.'));
+      document.head.appendChild(s);
+    });
+    google.accounts.id.initialize({ client_id: cid, callback: async (r) => {
+      try { await aoEntrar(await post('/api/auth/google', { credential: r.credential })); }
+      catch (e) { aoErro(e.message); }
+    } });
+    google.accounts.id.renderButton(el, { theme: 'filled_black', size: 'large', text: 'signin_with', locale: 'pt-BR', width: Math.min(400, el.clientWidth || 300) });
+  }
+
   return {
+    botaoGoogle,
     token: () => sessao?.token || '',
     usuario: () => sessao?.usuario || null,
     pedir,

@@ -2,6 +2,7 @@
 import { json } from './api.js';
 import { modulosDe, MODULOS, IDS, PADRAO_GERENTE, PADRAO_ATENDENTE, papelDe, NOME_CARGO, CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 import { enviarEmail, provedorEmail } from './email.js';
+import { verificarGoogle, certificadosGoogle, clienteGoogle } from './google.js';
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 const DIAS_SESSAO = 14;
@@ -199,6 +200,26 @@ async function redefinirEmail(request, env, corpo) {
 
 const validarNovaSenha = (s) => (typeof s === 'string' && s.length >= 6 ? null : 'A senha precisa ter pelo menos 6 caracteres.');
 
+const MSG_GOOGLE_NAO_CADASTRADO = 'Esse e-mail Google não está cadastrado na equipe. Peça ao dono para cadastrar.';
+
+/** Entrar com Google (equipe). O e-mail confirmado pelo Google tem de ser o de um login da equipe. Nunca cria login. */
+async function entrarComGoogle(request, env, corpo) {
+  const db = env.DB;
+  const cid = clienteGoogle(env); if (!cid) return erro('O login com Google ainda não foi ligado.', 503);
+  const cIp = 'google:' + (request.headers.get('cf-connecting-ip') ?? 'sem-ip');
+  if (await bloqueado(db, cIp)) return erro(MSG_BLOQUEADO, 429);
+  const g = await verificarGoogle(corpo.credential, cid, await certificadosGoogle());
+  if (!g?.email) { await falhou(db, cIp, 20); return erro('Não consegui confirmar sua conta Google. Tente de novo ou entre com nome e senha.', 401); }
+  const u = await db.prepare('SELECT * FROM usuario WHERE lower(email) = ? AND nome <> ?').bind(g.email, NOME_DEMO).first();
+  if (!u) { await falhou(db, cIp, 20); return erro(MSG_GOOGLE_NAO_CADASTRADO, 401); }
+  if (!u.ativo) return erro('Este login está desativado. Peça ao dono para ativar.', 401);
+  // O Google já confirmou quem é: a senha provisória deixa de ser exigida (a pessoa troca a senha quando quiser, em Conta).
+  await db.prepare('UPDATE usuario SET trocar_senha = 0 WHERE id = ?').bind(u.id).run();
+  await db.prepare(`DELETE FROM sessao WHERE usuario_id = ? AND expira_em <= datetime('now')`).bind(u.id).run();
+  const token = await novaSessao(db, u.id);
+  return comCookie(json({ ok: true, token, usuario: { id: u.id, nome: u.nome, papel: papelDe(u) }, trocarSenha: false }), token, DIAS_SESSAO);
+}
+
 export async function rotearAuth(request, env, url) {
   const db = env.DB;
   const m = request.method;
@@ -208,7 +229,7 @@ export async function rotearAuth(request, env, url) {
 
   if (m === 'GET' && p === '/api/auth/estado') {
     const r = await db.prepare('SELECT COUNT(*) AS n FROM usuario').first();
-    return json({ primeiroAcesso: r.n === 0, pedeCodigo: r.n === 0, faltaCodigo: r.n === 0 && !env.CODIGO_PRIMEIRO_ACESSO, demo: r.n > 0 && demoLigado(env) });
+    return json({ primeiroAcesso: r.n === 0, pedeCodigo: r.n === 0, faltaCodigo: r.n === 0 && !env.CODIGO_PRIMEIRO_ACESSO, demo: r.n > 0 && demoLigado(env), googleClientId: clienteGoogle(env) });
   }
 
   // Entrar como demonstração: sem senha, sessão de 7 dias.
@@ -265,6 +286,7 @@ export async function rotearAuth(request, env, url) {
     return comCookie(json({ ok: true, token, usuario: { id: u.id, nome: u.nome, papel: papelDe(u) }, trocarSenha: !!u.trocar_senha }), token, DIAS_SESSAO);
   }
 
+  if (m === 'POST' && p === '/api/auth/google') return entrarComGoogle(request, env, corpo);
   if (m === 'POST' && p === '/api/auth/esqueci') return esqueciEmail(request, env, corpo);
   if (m === 'POST' && p === '/api/auth/redefinir') return redefinirEmail(request, env, corpo);
 

@@ -24,7 +24,7 @@ Estado em 2026-11-24: tudo commitado e enviado a `main` (https://github.com/vale
 | `PAGAMENTO_WEBHOOK_SECRET` | assinatura do webhook de pagamento (Pix automático) | quando houver gateway |
 | `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO` | avisos push no celular | para push |
 | `LOGIN_DEMO` | `sim` liga o "Só quero ver" (demonstração somente leitura). **Desligado por padrão** | opcional |
-| `GOOGLE_CLIENT_ID` | entrar com Google | opcional |
+| `GOOGLE_CLIENT_ID` | entrar com Google (equipe e clientes); sem ele, usa `GMAIL_CLIENT_ID` (mesmo cliente OAuth, com `https://mukifosystem.camarim.workers.dev` em Origens JavaScript autorizadas) | opcional |
 | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` | Gmail do bar (Google OAuth, "Aplicativo da Web") para mandar o código de senha; o Dono conecta em Conta → E-mail do sistema. Redirect: `https://mukifosystem.camarim.workers.dev/api/email/google/retorno`. Escopo `gmail.send`; publicar o app ("Em produção"), senão a conexão expira em 7 dias. Passo a passo no manual | opcional (principal, se houver) |
 | `BREVO_API_KEY` | chave da API Brevo (reserva, se o Gmail não estiver conectado) | opcional |
 | `EMAIL_REMETENTE` | remetente dos e-mails do Brevo e do Resend; aceita "Nome <email>" ou só o e-mail | com Brevo ou Resend |
