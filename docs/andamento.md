@@ -10,6 +10,20 @@ Atualize no fim de cada sessão. Mais recente em cima.
 - Feito: `modulos_desligados` em `configuracao`; `modulosDe(u, desligados)` tira o desligado de todos; `GET /api/modulos` (qualquer logado) e `PUT /api/modulos` (só Dono); guarda da API com a mensagem própria; card na Conta; painel de permissões mostra os desligados; testes em `test/modulos_desligados.test.js`.
 - Decisão em aberto: cardápio público segue aberto mesmo com Venda desligado (documentado no manual).
 
+## 2026-11-29 (2) — pedidos do Julinho (PR #11)
+Plano e revisão por Opus; execução por Haiku em branches `j-*` juntadas em `julinho`.
+**Feito**
+- Excluir produto = arquivar (`ativo = 0`) se já foi usado; apaga só o que nunca foi usado; "Ver arquivados" + Restaurar. Foto dentro do Editar.
+- Módulos ligados/desligados só pelo Dono (`configuracao.modulos_desligados`, `GET/PUT /api/modulos`). Venda desligada também fecha o app do cliente (pedido novo e recarga recusados; pedidos já pagos seguem). Combo com item arquivado sai do cardápio.
+- Promoções agendadas (migração 0037): preço por dias/horário/datas; "agenda" para produto-promoção. Migração 0038 converteu 6 itens PROMO em promoção **pausada** no produto normal e arquivou as cópias.
+- 218 testes passando.
+
+**Próximo (dono)**
+- Em cada um dos 6 produtos (Mukifo, Jagerbomb 700ml, Kurtz n' Coke 700ml, Kit dos Guri, Brahma litrão, Original 1L): Editar → Promoção → marcar dias/horário → Ativar.
+- Desligar Combos na aba Conta, se quiser.
+- Confirmar: Kit das Guria × Kit dos Guri, Kit Duvidoso, litrões da promo são 1 unidade.
+- Testar no celular: excluir/restaurar, foto no editar, promoção aparecendo "de R$ X por R$ Y".
+
 ## 2026-11-29 — velocidade do app do cliente
 Plano e revisão por Opus; execução por Haiku (pedido do dono: "o Opus manda e os Haiku executam").
 **Feito**

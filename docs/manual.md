@@ -15,7 +15,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 - **Zerar testes** (aba Conta, só superadmin): apaga pedidos, cobranças, carteira dos clientes, caixa e pontos dos clientes (volta tudo a zero) e devolve ao estoque o que as vendas tiraram. Mantém produtos, estoque, fotos, clientes, pessoas e o histórico importado. Não dá para desfazer.
 - **Login de demonstração** ("Só quero ver"): **vem desligado**. Para ligar, crie `LOGIN_DEMO` = `sim` na Cloudflare. Ligado, só deixa olhar: não altera nada e não vê clientes, financeiro, caixa nem cancelamentos.
 - Módulos que podem ser liberados ou escondidos: Venda, Produção, Caixa, Estoque, Recomendado, Produtos e lucro, Combos, Níveis, Fotos, Registrar, Fornecedores, Clientes, Campeonato, Desempenho, Financeiro e Excel. **Desempenho, Financeiro e Excel** vêm desligados para gerentes novos.
-- **Módulos do sistema (só o Dono):** na aba **Conta**, o card **Módulos do sistema** tem um interruptor por módulo, gravado na hora. **Desligado = some para todo mundo, inclusive para você. Nada é apagado.** Some das abas, do menu e da tela inicial; a página do módulo volta para a tela inicial; e o servidor recusa os pedidos dele com "Este módulo está desligado pelo dono.". Ligue de volta quando quiser e tudo volta como estava. Os módulos desligados aparecem riscados e marcados como "(desligado pelo dono)" no painel de permissões de cada pessoa. Desligar **Venda** tira o balcão e os canais (iFood e 99) do ar, mas o **cardápio público do app do cliente continua aberto** (não é restrito pelo módulo); os pedidos do app do cliente seguem sendo recebidos. Se não quiser isso, avise antes de desligar Venda.
+- **Módulos do sistema (só o Dono):** na aba **Conta**, o card **Módulos do sistema** tem um interruptor por módulo, gravado na hora. **Desligado = some para todo mundo, inclusive para você. Nada é apagado.** Some das abas, do menu e da tela inicial; a página do módulo volta para a tela inicial; e o servidor recusa os pedidos dele com "Este módulo está desligado pelo dono.". Ligue de volta quando quiser e tudo volta como estava. Os módulos desligados aparecem riscados e marcados como "(desligado pelo dono)" no painel de permissões de cada pessoa. Desligar **Venda** tira o balcão e os canais (iFood e 99) do ar, e **também para os pedidos do app do cliente**: o cardápio continua aberto para a pessoa olhar, mas aparece o aviso "Os pedidos pelo celular estão desligados agora. Peça no balcão." e o botão de pedir fica desligado ("Pedidos desligados"). Não entra pedido novo nem recarga nova. Quem já pagou continua acompanhando o pedido, vê o QR e retira normalmente.
 - A sessão fica salva no aparelho por 14 dias. Para trocar de pessoa, use **Sair** na barra do topo.
 
 ### Visual e modo teste
@@ -68,6 +68,8 @@ Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, monta
 ### Combos
 Pacotes de produtos com preço próprio. A baixa de estoque desce nos itens de dentro do combo.
 
+**Item arquivado:** se algum produto dentro do combo for arquivado (Produtos → Arquivados), o combo **some do cardápio** (balcão e app do cliente) e não pode ser vendido: o sistema responde "Este combo tem um item que saiu do cardápio.". Quem já tem o combo na comanda pode tirar do pedido. Restaure o produto para o combo voltar.
+
 ### Níveis (alertas de estoque)
 Define, por item, com quantas embalagens o sistema avisa que está acabando.
 
@@ -119,6 +121,7 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 ## 6. App do cliente
 - **A primeira tela é o login.** A conta fica salva no aparelho e define o que a pessoa vê. Dá para entrar com celular e senha (e com Google, quando configurado). Há "esqueci a senha": o código de 6 dígitos chega pelo WhatsApp do bar (quando a izapia está ligada) e/ou por e-mail (quando o Resend está configurado); sem nenhum dos dois, o código sai no balcão.
 - **Pedir:** o cliente escolhe os itens, paga no Pix ou com saldo e **só então** o pedido é aceito. O QR do pedido é validado no balcão.
+- **Pedidos desligados:** quando o Dono desliga o módulo **Venda**, o app mostra a faixa "Os pedidos pelo celular estão desligados agora. Peça no balcão." e o botão fica como "Pedidos desligados". Pedido novo, pagar com saldo e recarga são recusados. Pedido que já foi pago continua valendo (status, QR e retirada).
 - **Vários pedidos:** com um pedido feito, o cliente continua no cardápio e pode fazer outros. O botão 🧾 no topo mostra os pedidos abertos (fica verde quando algum está pronto); tocando, volta para o QR. O aviso de "pronto" toca mesmo com o cliente olhando o cardápio.
 - **Botão voltar do celular:** volta um passo (do carrinho ou do pedido para o cardápio, do setor para a lista de setores). Só sai do app quando já está no começo do cardápio.
 - **Carteira:** saldo pré-pago por recarga via Pix. O saldo pode ser usado nos pedidos e na inscrição de campeonatos.
