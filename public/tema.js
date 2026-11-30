@@ -121,3 +121,32 @@
   aplicar(ler(), false);
   document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('select#tema').forEach(ligarSeletor));
 })();
+
+// Botão "ver a senha" (👁) em todo campo de senha do sistema: login, troca de senha, cadastro, recuperação.
+// Funciona também nos campos criados depois (diálogos), sem precisar mexer em cada tela.
+(() => {
+  const PRONTO = 'olhoSenha';
+  function ligar(inp) {
+    if (inp.dataset[PRONTO]) return;
+    inp.dataset[PRONTO] = '1';
+    const caixa = document.createElement('span');
+    caixa.style.cssText = 'position:relative;display:block;width:100%';
+    inp.parentNode.insertBefore(caixa, inp);
+    caixa.appendChild(inp);
+    inp.style.paddingRight = '52px';
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = '👁'; b.setAttribute('aria-label', 'Mostrar senha'); b.title = 'Mostrar senha';
+    b.style.cssText = 'position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:0;padding:0;margin:0;border:0;border-radius:10px;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer;opacity:.75';
+    b.addEventListener('click', () => {
+      const mostrar = inp.type === 'password';
+      inp.type = mostrar ? 'text' : 'password';
+      b.textContent = mostrar ? '🙈' : '👁';
+      b.setAttribute('aria-label', mostrar ? 'Esconder senha' : 'Mostrar senha'); b.title = b.getAttribute('aria-label');
+      inp.focus({ preventScroll: true });
+    });
+    caixa.appendChild(b);
+  }
+  const varrer = (raiz = document) => raiz.querySelectorAll?.('input[type=password]').forEach(ligar);
+  const iniciar = () => { varrer(); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.matches?.('input[type=password]')) ligar(n); else varrer(n); } }))).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
