@@ -37,8 +37,14 @@ window.Menu = (() => {
   }
 
   /** Quem está logado. Sem login válido, manda para a tela Entrar e devolve null. */
-  async function eu() {
-    if (cache) return cache;
+  // Quem chama enquanto a primeira busca ainda corre espera a mesma resposta (não pede /api/auth/eu de novo).
+  let buscando = null;
+  function eu() {
+    if (cache) return Promise.resolve(cache);
+    buscando ??= buscarEu().finally(() => { buscando = null; });
+    return buscando;
+  }
+  async function buscarEu() {
     const tk = window.Mukifo?.token?.() || '';
     const irEntrar = () => { location.href = '/entrar.html?volta=' + encodeURIComponent(location.pathname + location.hash); return null; };
     if (!tk) return irEntrar();

@@ -13,7 +13,13 @@ function paraBase64(bytes) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
-const deBase64 = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+/** Base64 para bytes. Laço simples: `Uint8Array.from(atob(...), fn)` chama uma função por caractere e fica bem mais lento em foto grande. */
+export function deBase64(b64) {
+  const s = atob(b64);
+  const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
 const versao = (s) => Date.parse(String(s).replace(' ', 'T') + 'Z') || 0;
 
 /** Enquadramento vindo do navegador: só os quatro números, já limpos. Ruim vira erro. */
@@ -70,7 +76,9 @@ export async function rotearFotos(request, env, url) {
     const { results } = await db.prepare('SELECT tipo, ref_id, atualizada_em FROM foto').all();
     const saida = { produtos: {}, insumos: {} };
     for (const r of results) saida[r.tipo === 'produto' ? 'produtos' : 'insumos'][r.ref_id] = versao(r.atualizada_em);
-    return json(saida);
+    const resposta = json(saida);
+    resposta.headers.set('cache-control', 'private, max-age=30, stale-while-revalidate=300');   // o ?v= da URL troca a imagem quando a foto muda
+    return resposta;
   }
 
   const o = p.match(/^\/api\/fotos\/(produtos|insumos)\/(\d+)\/original$/);

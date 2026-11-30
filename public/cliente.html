@@ -102,7 +102,7 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 
 <div id="telaFim" class="tela centro" hidden><div class="card"><h2 id="fTitulo"></h2><p id="fTexto" class="mut"></p><button class="grande" id="bNovo">Fazer outro pedido</button></div></div>
 
-<script src="/qrcode.js"></script><script src="/espera.js"></script><script src="/fotos.js"></script>
+<script src="/espera.js" defer></script><script src="/fotos.js" defer></script>
 <script>
 const $ = (s) => document.querySelector(s), R$ = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 const CH = 'mukifo_pedido_app';
@@ -113,7 +113,12 @@ let fechado = false, avisoFechado = '';
 let espera = null, cardapio = [], cat = -1, cart = new Map(), prods = new Map(), pedido = null, timer = null;
 // Vários pedidos ao mesmo tempo: `pedidos` são todos os abertos (guardados no aparelho); `pedido` é o que está na tela (ou null no cardápio).
 let pedidos = [], vendo = null; const estado = new Map();   // estado: última resposta do servidor de cada pedido
-const qrImg = (txt) => { const q = qrcode(0, 'M'); q.addData(txt); q.make(); return q.createDataURL(8, 2); };
+// qrcode.js (57 KB) só baixa quando um QR precisa ser desenhado; quem pede espera o mesmo download.
+let qrCarregando = null;
+const carregarQr = () => qrCarregando ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/qrcode.js'; s.onload = ok; s.onerror = () => { qrCarregando = null; s.remove(); no(new Error('QR')); }; document.head.appendChild(s); });
+const qrImg = async (txt) => { await carregarQr(); const q = qrcode(0, 'M'); q.addData(txt); q.make(); return q.createDataURL(8, 2); };
+// Desenha o QR no <img> quando ficar pronto; se outro QR for pedido antes, o mais novo ganha.
+const pintar = (img, txt) => { const n = (img.qrN = (img.qrN || 0) + 1); qrImg(txt).then((u) => { if (img.qrN === n) img.src = u; }).catch(() => {}); };
 const TELAS = ['cardapio', 'telaConta', 'telaDados', 'telaPix', 'telaQr', 'telaPedidos', 'telaFim'];
 // Botão "voltar" do celular: cada passo para dentro (setor, carrinho, conta, pedido) guarda um degrau no histórico; o voltar sobe um degrau em vez de sair do app.
 let degraus = 0; const descer = () => { degraus++; history.pushState({ mk: degraus }, ''); };
@@ -180,12 +185,14 @@ async function recarregar() { try { { const d = await (await fetch('/api/venda/c
 // Acompanha todos os pedidos abertos; só desenha o que está na tela. Com a aba escondida, consulta 1 a cada 5 ticks.
 // Uma consulta de cada vez: o próximo tique só é agendado depois que a consulta anterior terminou (setTimeout encadeado).
 let emCurso = false;   // há uma consulta de pedidos rodando agora
-function acompanhar() { parar(); consultarTodos(); timer = setTimeout(tique, 3500); }
+// O cliente está olhando quando o pedido espera o Pix ou está pronto: 3,5 s. Recebido/preparando: 8 s (basta um deles para ficar rápido).
+const intervalo = () => pedidos.some((p) => { const s = estado.get(p.id); return !s || s.status === 'aguardando_pagamento' || s.status === 'pronto'; }) ? 3500 : 8000;
+function acompanhar() { parar(); consultarTodos(); timer = setTimeout(tique, intervalo()); }
 function parar() { clearTimeout(timer); timer = null; }
 async function tique() {
   timer = null;
   try { if (!document.hidden || (aba = (aba + 1) % 5) === 0) await consultarTodos(); } catch {}
-  if (!timer && pedidos.length) timer = setTimeout(tique, 3500);   // acompanhar() pode ter agendado outro enquanto esperava
+  if (!timer && pedidos.length) timer = setTimeout(tique, intervalo());   // acompanhar() pode ter agendado outro enquanto esperava
 }
 const consultarTodos = async () => { if (emCurso) return; emCurso = true; try { await Promise.all(pedidos.map(consultar)); } finally { emCurso = false; } };
 const qual = (id) => pedidos.find((p) => p.id === id);
@@ -202,9 +209,9 @@ function botaoPedidos() { const n = pedidos.length, b = $('#bPedidos'); b.hidden
 const itemLista = (p) => `<button class="grande sec" data-pedido="${p.id}" style="text-align:left;display:flex;justify-content:space-between;gap:8px"><span>Pedido <b>${esc(p.numero)}</b> · ${R$(p.total)}</span><span>${rotulo(estado.get(p.id))}</span></button>`;
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-pedido]'); if (b) abrirPedido(+b.dataset.pedido || b.dataset.pedido); });
 $('#bPedidos').onclick = () => { if (pedidos.length === 1) return abrirPedido(pedidos[0].id); vendo = null; pedido = null; tela('telaPedidos'); botaoPedidos(); };
-function mostrarPix() { $('#pNum').textContent = pedido.numero; $('#pTotal').textContent = R$(pedido.total); $('#pCola').textContent = pedido.pix; $('#qrPix').src = qrImg(pedido.pix); $('#bCopiar').textContent = 'Copiar código Pix'; tela('telaPix'); }
+function mostrarPix() { $('#pNum').textContent = pedido.numero; $('#pTotal').textContent = R$(pedido.total); $('#pCola').textContent = pedido.pix; pintar($('#qrPix'), pedido.pix); $('#bCopiar').textContent = 'Copiar código Pix'; tela('telaPix'); }
 $('#bCopiar').onclick = async () => { try { await navigator.clipboard.writeText(pedido.pix); $('#bCopiar').textContent = 'Copiado ✓'; } catch { $('#pCola').focus(); } };
-function desenharQr(s) { const p = qual(s.id ?? vendo) ?? pedido; textos = s.textos; filaTela(s); $('#qEtapa').textContent = TEXTO[s.status] ?? TEXTO.recebido; $('#qNum').textContent = s.numero; $('#qrRet').src = qrImg(`MKF1.${p.id}.${p.chave}.${s.remessa || 0}`);
+function desenharQr(s) { const p = qual(s.id ?? vendo) ?? pedido; textos = s.textos; filaTela(s); $('#qEtapa').textContent = TEXTO[s.status] ?? TEXTO.recebido; $('#qNum').textContent = s.numero; pintar($('#qrRet'), `MKF1.${p.id}.${p.chave}.${s.remessa || 0}`);
   $('#qItens').innerHTML = (s.remessa ? `<b style="color:#f59e0b">REP ${s.remessa}</b> · entrega parcial — mostre este QR NOVO para receber o que falta<br>` : '') + s.itens.map((i) => (i.entregue >= i.quantidade ? `<s style="opacity:.55">${i.quantidade}× ${i.nome}</s> ✓ entregue` : i.entregue > 0 ? `${i.quantidade - i.entregue}× ${i.nome} <small>(falta; ${i.entregue} já entregue)</small>` : `${i.quantidade}× ${i.nome}`)).join('<br>'); tela('telaQr'); botaoPedidos(); }
 async function consultar(p) {
   if (!p) return;
@@ -223,13 +230,16 @@ function fim(p, t, x) { pedidos = pedidos.filter((o) => o.id !== p.id); estado.d
   if (vendo === p.id) { vendo = null; pedido = null; $('#fTitulo').textContent = t; $('#fTexto').textContent = x; tela('telaFim'); } else if (!$('#cardapio').hidden || !$('#telaPedidos').hidden) aviso(`Pedido ${p.numero}: ${t}`); }
 $('#bNovo').onclick = () => { irCardapio(); botaoPedidos(); };
 
-(async () => {
+// O pedido do cardápio sai assim que o script roda (o fim do corpo), sem esperar o resto da página.
+const cardapioInicial = fetch('/api/venda/cardapio').then((r) => r.json());
+cardapioInicial.catch(() => {});
+document.addEventListener('DOMContentLoaded', () => (async () => {
   const fotos = Fotos.carregar();   // as fotos vêm do cache do aparelho; a lista nova chega em paralelo e só redesenha depois
-  { const d = await (await fetch('/api/venda/cardapio')).json(); cardapio = d.categorias; espera = d.espera; fechado = !!d.fechado; avisoFechado = d.aviso ?? ''; } cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); desenhar();
+  { const d = await cardapioInicial; cardapio = d.categorias; espera = d.espera; fechado = !!d.fechado; avisoFechado = d.aviso ?? ''; } cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); desenhar();
   fotos.then(() => { if (!$('#cardapio').hidden) desenhar(); });
   try { const g = JSON.parse(localStorage.getItem(CH) || 'null'); pedidos = Array.isArray(g) ? g : g ? [g] : []; } catch {}   // aparelhos antigos guardavam um pedido só
   botaoPedidos(); if (pedidos.length) { acompanhar(); abrirPedido(pedidos.at(-1).id); } else if (!conta) { primeiroLogin = true; abrirConta(); }
-})();
+})());
 
 // ---------- conta e níveis (o cliente nunca vê pontos nem valores acumulados) ----------
 let primeiroLogin = false; const SC = 'mukifo_conta'; let conta = null, modo = 'entrar', niveis = null, etapaAtual = null;
@@ -266,7 +276,7 @@ let wTimer = null, saldoAtual = 0;
 function desenharCarteira(w) { saldoAtual = w.saldo; $('#wSaldo').textContent = R$(w.saldo);
   $('#wExtrato').innerHTML = w.movimentos.length ? w.movimentos.map((m) => `${new Date(m.criado_em.replace(' ', 'T') + 'Z').toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })} · ${MOT[m.motivo] ?? m.motivo} · <b class="${m.valor < 0 ? '' : 'bom'}">${m.valor < 0 ? '−' : '+'}${R$(Math.abs(m.valor))}</b>`).join('<br>') : 'Sem movimentos ainda.';
   $('#wPix').hidden = !w.pendente?.pix; clearTimeout(wTimer); wTimer = null;
-  if (w.pendente?.pix) { $('#wPixValor').textContent = R$(w.pendente.valor); $('#wQr').src = qrImg(w.pendente.pix); $('#wCola').textContent = w.pendente.pix; agendarCarteira(); } }
+  if (w.pendente?.pix) { $('#wPixValor').textContent = R$(w.pendente.valor); pintar($('#wQr'), w.pendente.pix); $('#wCola').textContent = w.pendente.pix; agendarCarteira(); } }
 // Com Pix pendente, consulta a carteira a cada 4 s. A próxima só é agendada depois que a anterior terminou.
 function agendarCarteira() { clearTimeout(wTimer); wTimer = setTimeout(async () => { wTimer = null;
   if (!document.hidden && !$('#cLogado').hidden) { try { desenharCarteira(await api('/api/conta/carteira')); return; } catch {} }
