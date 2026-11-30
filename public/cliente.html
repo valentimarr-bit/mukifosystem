@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
-<title>Mukifo · Peça aqui</title><script src="/tema.js"></script><script src="/fotos.js"></script>
+<title>Mukifo · Peça aqui</title><script src="/tema.js"></script>
 <style>
 [hidden]{display:none!important}::-webkit-scrollbar{display:none}*{box-sizing:border-box}img,video{max-width:100%}.tela,#cardapio{max-width:640px;margin:0 auto}.barra{padding-bottom:max(12px,env(safe-area-inset-bottom))}.barra .grande{max-width:616px;display:block;margin:0 auto}body{margin:0;background:var(--bg);color:var(--txt);font:17px system-ui,sans-serif;padding-bottom:110px}
 header{background:var(--hdr);padding:14px;position:sticky;top:0;z-index:5}header h1{margin:0;font-size:22px}header p{margin:2px 0 0;color:var(--mut);font-size:14px}
@@ -18,7 +18,7 @@ input{width:100%;min-height:52px;font-size:18px;padding:8px 12px;border-radius:1
 #cardapio>.busca{margin:10px 12px 0;width:calc(100% - 24px)}.cabset{padding:0 12px}.chips{display:none!important}
 button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style></head><body data-sem-botao-visual>
-<header style="display:flex;gap:10px;align-items:center;justify-content:space-between"><div><h1><span data-marca-emoji>🍸</span> <span data-marca-nome>Mukifo</span></h1><p>Peça pelo celular · pague no Pix · retire no balcão com o QR</p></div><span style="display:flex;gap:8px"><a href="/campeonato.html" style="min-height:48px;padding:0 12px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);display:inline-flex;align-items:center;text-decoration:none;font-weight:700;white-space:nowrap" aria-label="Campeonato de sinuca">🏆</a><a href="/sinuca.html" style="min-height:48px;padding:0 12px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);display:inline-flex;align-items:center;text-decoration:none;font-weight:700;white-space:nowrap" aria-label="Fila da sinuca">🎱</a><button id="bPedidos" hidden style="min-height:48px;padding:0 12px;border-radius:24px;border:2px solid var(--acc);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap" aria-label="Meus pedidos">🧾 <span id="bPedidosN"></span></button><button id="bConta" class="chip" style="min-height:48px;padding:0 14px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap">Entrar</button></span></header>
+<header style="display:flex;gap:10px;align-items:center;justify-content:space-between"><div><h1><span data-marca-emoji>🍸</span> <span data-marca-nome>Mukifo</span></h1><p>Peça pelo celular · pague no Pix · retire no balcão com o QR</p></div><span style="display:flex;gap:8px"><a href="/campeonato" style="min-height:48px;padding:0 12px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);display:inline-flex;align-items:center;text-decoration:none;font-weight:700;white-space:nowrap" aria-label="Campeonato de sinuca">🏆</a><a href="/sinuca" style="min-height:48px;padding:0 12px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);display:inline-flex;align-items:center;text-decoration:none;font-weight:700;white-space:nowrap" aria-label="Fila da sinuca">🎱</a><button id="bPedidos" hidden style="min-height:48px;padding:0 12px;border-radius:24px;border:2px solid var(--acc);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap" aria-label="Meus pedidos">🧾 <span id="bPedidosN"></span></button><button id="bConta" class="chip" style="min-height:48px;padding:0 14px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap">Entrar</button></span></header>
 
 <div id="cardapio"><input class="busca" id="busca" type="search" placeholder="🔎 Buscar produto" autocomplete="off" enterkeyhint="search"><div class="cabset" id="cabset" hidden></div><div class="lista" id="lista"></div>
   <div class="barra"><div id="esperaBarra" style="text-align:center;font-size:14px;color:var(--mut,#999);margin-bottom:6px"></div><button class="grande" id="bCarrinho" disabled>Toque nos produtos para pedir</button></div><div id="aviso" hidden></div></div>
@@ -78,7 +78,7 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 
 <div id="telaFim" class="tela centro" hidden><div class="card"><h2 id="fTitulo"></h2><p id="fTexto" class="mut"></p><button class="grande" id="bNovo">Fazer outro pedido</button></div></div>
 
-<script src="/qrcode.js"></script><script src="/espera.js"></script>
+<script src="/qrcode.js"></script><script src="/espera.js"></script><script src="/fotos.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), R$ = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 const CH = 'mukifo_pedido_app';
@@ -150,8 +150,16 @@ $('#bPagar').onclick = () => pagar(false); $('#bSaldo').onclick = () => pagar(tr
 async function recarregar() { try { { const d = await (await fetch('/api/venda/cardapio')).json(); cardapio = d.categorias; espera = d.espera; } prods.clear(); cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); [...cart.keys()].forEach((id) => { if (!prods.has(id) || prods.get(id).restam === 0) cart.delete(id); else if (prods.get(id).restam != null) cart.set(id, Math.min(cart.get(id), prods.get(id).restam)); }); desenhar(); } catch {} }
 
 // Acompanha todos os pedidos abertos; só desenha o que está na tela. Com a aba escondida, consulta 1 a cada 5 ticks.
-function acompanhar() { clearInterval(timer); consultarTodos(); timer = setInterval(() => { if (!document.hidden || (aba = (aba + 1) % 5) === 0) consultarTodos(); }, 3500); }
-const consultarTodos = () => Promise.all(pedidos.map(consultar));
+// Uma consulta de cada vez: o próximo tique só é agendado depois que a consulta anterior terminou (setTimeout encadeado).
+let emCurso = false;   // há uma consulta de pedidos rodando agora
+function acompanhar() { parar(); consultarTodos(); timer = setTimeout(tique, 3500); }
+function parar() { clearTimeout(timer); timer = null; }
+async function tique() {
+  timer = null;
+  try { if (!document.hidden || (aba = (aba + 1) % 5) === 0) await consultarTodos(); } catch {}
+  if (!timer && pedidos.length) timer = setTimeout(tique, 3500);   // acompanhar() pode ter agendado outro enquanto esperava
+}
+const consultarTodos = async () => { if (emCurso) return; emCurso = true; try { await Promise.all(pedidos.map(consultar)); } finally { emCurso = false; } };
 const qual = (id) => pedidos.find((p) => p.id === id);
 function abrirPedido(id) { pedido = qual(id); vendo = id; if (!pedido) return verCardapio(); const s = estado.get(id); if (s?.pago) desenharQr(s); else mostrarPix(); if (!timer) acompanhar(); else consultar(pedido); }
 function verCardapio() { vendo = null; pedido = null; tela('cardapio'); desenhar(); }
@@ -172,7 +180,7 @@ function desenharQr(s) { const p = qual(s.id ?? vendo) ?? pedido; textos = s.tex
   $('#qItens').innerHTML = (s.remessa ? `<b style="color:#f59e0b">REP ${s.remessa}</b> · entrega parcial — mostre este QR NOVO para receber o que falta<br>` : '') + s.itens.map((i) => (i.entregue >= i.quantidade ? `<s style="opacity:.55">${i.quantidade}× ${i.nome}</s> ✓ entregue` : i.entregue > 0 ? `${i.quantidade - i.entregue}× ${i.nome} <small>(falta; ${i.entregue} já entregue)</small>` : `${i.quantidade}× ${i.nome}`)).join('<br>'); tela('telaQr'); botaoPedidos(); }
 async function consultar(p) {
   if (!p) return;
-  const r = await fetch('/api/cliente/pedidos/' + p.id, { headers: { 'X-Chave-Pedido': p.chave } }).catch(() => null); if (!r || !qual(p.id)) return;
+  const r = await fetch('/api/cliente/pedidos/' + p.id, { headers: { 'X-Chave-Pedido': p.chave }, signal: AbortSignal.timeout?.(12000) }).catch(() => null); if (!r || !qual(p.id)) return;
   if (r.status === 404) return fim(p, 'Pedido não encontrado', 'Se você já pagou, fale com o balcão e mostre o comprovante do Pix.');
   const s = await r.json(); s.id = p.id;
   if (s.retirado) return fim(p, 'Pedido entregue ✓', 'Obrigado e boa noite!');
@@ -183,7 +191,7 @@ async function consultar(p) {
   else if (vendo === p.id) { const falta = Math.max(0, Math.ceil((p.ate - Date.now()) / 1000)); $('#pTempo').textContent = `Vale por mais ${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}`; }
   botaoPedidos();
 }
-function fim(p, t, x) { pedidos = pedidos.filter((o) => o.id !== p.id); estado.delete(p.id); guardar(); if (!pedidos.length) { clearInterval(timer); timer = null; }
+function fim(p, t, x) { pedidos = pedidos.filter((o) => o.id !== p.id); estado.delete(p.id); guardar(); if (!pedidos.length) parar();
   if (vendo === p.id) { vendo = null; pedido = null; $('#fTitulo').textContent = t; $('#fTexto').textContent = x; tela('telaFim'); } else if (!$('#cardapio').hidden || !$('#telaPedidos').hidden) aviso(`Pedido ${p.numero}: ${t}`); }
 $('#bNovo').onclick = () => { irCardapio(); botaoPedidos(); };
 
@@ -220,8 +228,12 @@ const MOT = { recarga: 'Recarga', compra: 'Pedido', ajuste: 'Ajuste do bar', est
 let wTimer = null, saldoAtual = 0;
 function desenharCarteira(w) { saldoAtual = w.saldo; $('#wSaldo').textContent = R$(w.saldo);
   $('#wExtrato').innerHTML = w.movimentos.length ? w.movimentos.map((m) => `${new Date(m.criado_em.replace(' ', 'T') + 'Z').toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })} · ${MOT[m.motivo] ?? m.motivo} · <b class="${m.valor < 0 ? '' : 'bom'}">${m.valor < 0 ? '−' : '+'}${R$(Math.abs(m.valor))}</b>`).join('<br>') : 'Sem movimentos ainda.';
-  $('#wPix').hidden = !w.pendente?.pix; clearInterval(wTimer);
-  if (w.pendente?.pix) { $('#wPixValor').textContent = R$(w.pendente.valor); $('#wQr').src = qrImg(w.pendente.pix); $('#wCola').textContent = w.pendente.pix; wTimer = setInterval(async () => { if (document.hidden || $('#cLogado').hidden) return; try { desenharCarteira(await api('/api/conta/carteira')); } catch {} }, 4000); } }
+  $('#wPix').hidden = !w.pendente?.pix; clearTimeout(wTimer); wTimer = null;
+  if (w.pendente?.pix) { $('#wPixValor').textContent = R$(w.pendente.valor); $('#wQr').src = qrImg(w.pendente.pix); $('#wCola').textContent = w.pendente.pix; agendarCarteira(); } }
+// Com Pix pendente, consulta a carteira a cada 4 s. A próxima só é agendada depois que a anterior terminou.
+function agendarCarteira() { clearTimeout(wTimer); wTimer = setTimeout(async () => { wTimer = null;
+  if (!document.hidden && !$('#cLogado').hidden) { try { desenharCarteira(await api('/api/conta/carteira')); return; } catch {} }
+  agendarCarteira(); }, 4000); }
 async function carteira() { try { desenharCarteira(await api('/api/conta/carteira')); } catch {} }
 $('#wAdd').onclick = async () => { $('#wErro').textContent = ''; const v = parseFloat(String($('#wValor').value).replace(',', '.')); try { desenharCarteira(await api('/api/conta/carteira/recarga', { valor: v })); $('#wValor').value = ''; } catch (e) { $('#wErro').textContent = e.message; } };
 $('#wCola').onclick = () => navigator.clipboard?.writeText($('#wCola').textContent);
