@@ -26,12 +26,12 @@ test('sem ninguém cadastrado, o sistema pede o primeiro acesso e nada de escrit
 
 let tokenA, tokenB, idB;
 test('o primeiro a entrar vira superadmin e o segundo não consegue', async () => {
-  assert.equal((await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: '123', codigo: 'codigo-teste' })).status, 400); // senha curta
-  const r = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' });
+  assert.equal((await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: '123', codigo: 'codigo-teste', email: 'dono@mukifo.test' })).status, 400); // senha curta
+  const r = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' });
   assert.equal(r.status, 200);
   assert.equal(r.corpo.usuario.papel, 'superadmin');
   tokenA = r.corpo.token;
-  assert.equal((await chamar('/api/auth/primeiro-acesso', { nome: 'Intruso', senha: 'outra-senha', codigo: 'codigo-teste' })).status, 409);
+  assert.equal((await chamar('/api/auth/primeiro-acesso', { nome: 'Intruso', senha: 'outra-senha', codigo: 'codigo-teste', email: 'dono@mukifo.test' })).status, 409);
   assert.equal((await chamar('/api/auth/estado')).corpo.primeiroAcesso, false);
 });
 
@@ -44,12 +44,12 @@ test('entrar: senha errada é recusada; o token libera as rotas com senha', asyn
 });
 
 test('superadmin cria gerente; gerente não cria ninguém', async () => {
-  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', senha: 'senha-do-beto' }, tokenA)).status, 200);
+  assert.equal((await chamar('/api/usuarios', { nome: 'Beto', email: 'beto@mukifo.test', senha: 'senha-do-beto' }, tokenA)).status, 200);
   const lista = (await chamar('/api/usuarios', null, tokenA)).corpo;
   idB = lista.find((u) => u.nome === 'Beto').id;
   tokenB = (await chamar('/api/auth/entrar', { nome: 'Beto', senha: 'senha-do-beto' })).corpo.token;
   assert.equal((await chamar('/api/auth/trocar-senha', { senhaAtual: 'senha-do-beto', senhaNova: 'beto-nova-2026' }, tokenB)).status, 200); // senha nova obrigatória no primeiro acesso
-  assert.equal((await chamar('/api/usuarios', { nome: 'X', senha: 'xxxxxxx' }, tokenB)).status, 403);
+  assert.equal((await chamar('/api/usuarios', { nome: 'X', email: 'x@mukifo.test', senha: 'xxxxxxx' }, tokenB)).status, 403);
 });
 
 test('trocar a própria senha derruba os outros aparelhos', async () => {
@@ -70,13 +70,13 @@ test('passar o cargo: exige a senha; quem passa vira gerente e o novo vira super
 });
 
 test('código de primeiro acesso é obrigatório', async () => {
-  const env2 = { ...env, DB: criarD1([arq('../migrations/0001_inicial.sql'), arq('../migrations/0002_lista_compras.sql'), arq('../migrations/0003_usuarios.sql'), arq('../migrations/0035_seguranca.sql')]), CODIGO_PRIMEIRO_ACESSO: 'abc123' }; // 0035: tabela de tentativas
+  const env2 = { ...env, DB: criarD1([arq('../migrations/0001_inicial.sql'), arq('../migrations/0002_lista_compras.sql'), arq('../migrations/0003_usuarios.sql'), arq('../migrations/0035_seguranca.sql'), arq('../migrations/0041_email_usuario.sql')]), CODIGO_PRIMEIRO_ACESSO: 'abc123' }; // 0035: tabela de tentativas
   const t = (corpo) => worker.fetch(new Request('https://x.test/api/auth/primeiro-acesso', { method: 'POST', body: JSON.stringify(corpo) }), env2);
-  assert.equal((await t({ nome: 'Ana', senha: 'senha-longa' })).status, 403);
+  assert.equal((await t({ nome: 'Ana', senha: 'senha-longa', email: 'ana@mukifo.test' })).status, 403);
   const semCodigo = { ...env2, CODIGO_PRIMEIRO_ACESSO: undefined };
-  const r = await worker.fetch(new Request('https://x.test/api/auth/primeiro-acesso', { method: 'POST', body: JSON.stringify({ nome: 'Ana', senha: 'senha-longa' }) }), semCodigo);
+  const r = await worker.fetch(new Request('https://x.test/api/auth/primeiro-acesso', { method: 'POST', body: JSON.stringify({ nome: 'Ana', senha: 'senha-longa', email: 'ana@mukifo.test' }) }), semCodigo);
   assert.equal(r.status, 503);
-  assert.equal((await t({ nome: 'Ana', senha: 'senha-longa', codigo: 'abc123' })).status, 200);
+  assert.equal((await t({ nome: 'Ana', senha: 'senha-longa', codigo: 'abc123', email: 'ana@mukifo.test' })).status, 200);
 });
 
 test('login de demonstração: vem desligado; ligado, é só de leitura e não recebe o cargo nem aparece na lista', async () => {
@@ -97,11 +97,11 @@ test('login de demonstração: vem desligado; ligado, é só de leitura e não r
     assert.equal((await chamar('/api/clientes', null, t)).status, 403);            // telas fora da lista ficam fechadas
     assert.equal((await chamar('/api/financeiro/resultado', null, t)).status, 403);
     assert.equal((await chamar('/api/venda/comandas', { mesa: 1 }, t)).status, 401); // escrita recusada
-    assert.equal((await chamar('/api/usuarios', { nome: 'Fulano', senha: 'senha-longa' }, t)).status, 401);
+    assert.equal((await chamar('/api/usuarios', { nome: 'Fulano', email: 'fulano@mukifo.test', senha: 'senha-longa' }, t)).status, 401);
     assert.equal((await chamar('/api/auth/entrar', { nome: 'Demonstração', senha: 'qualquer-coisa' })).status, 401);
     const lista = (await chamar('/api/usuarios', null, tokenB)).corpo;
     assert.ok(!lista.some((u) => u.nome === 'Demonstração'));
-    assert.equal((await chamar('/api/usuarios', { nome: 'demonstração', senha: 'senha-longa' }, tokenB)).status, 400);
+    assert.equal((await chamar('/api/usuarios', { nome: 'demonstração', email: 'demonstracao@mukifo.test', senha: 'senha-longa' }, tokenB)).status, 400);
     assert.equal((await chamar('/api/auth/sair', {}, t)).status, 200);
     assert.equal((await chamar('/api/auth/eu', null, t)).status, 401);
   } finally { delete env.LOGIN_DEMO; }

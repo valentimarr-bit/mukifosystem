@@ -23,8 +23,8 @@ const chamar = async (caminho, corpo, token, method) => {
 let tokenDono, tokenNovo;
 
 test('o Dono cria alguém com senha 123456; o login avisa que a troca é obrigatória', async () => {
-  tokenDono = (await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' })).corpo.token;
-  assert.equal((await chamar('/api/usuarios', { nome: 'Dani', senha: '123456' }, tokenDono)).status, 200);
+  tokenDono = (await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' })).corpo.token;
+  assert.equal((await chamar('/api/usuarios', { nome: 'Dani', email: 'dani@mukifo.test', senha: '123456' }, tokenDono)).status, 200);
   const r = await chamar('/api/auth/entrar', { nome: 'Dani', senha: '123456' });
   assert.equal(r.status, 200);
   assert.equal(r.corpo.trocarSenha, true);

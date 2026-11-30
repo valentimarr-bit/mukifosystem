@@ -22,9 +22,9 @@ const chamar = async (caminho, corpo, token, method) => {
 };
 
 test('GET /api/venda/comandas consulta a sessão só uma vez', async () => {
-  const dono = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste' });
+  const dono = await chamar('/api/auth/primeiro-acesso', { nome: 'Ana', senha: 'senha-da-ana', codigo: 'codigo-teste', email: 'dono@mukifo.test' });
   assert.equal(dono.status, 200);
-  const criado = await chamar('/api/usuarios', { nome: 'Bia', senha: 'provisoria-1', cargo: 'gerente' }, dono.corpo.token);
+  const criado = await chamar('/api/usuarios', { nome: 'Bia', email: 'bia@mukifo.test', senha: 'provisoria-1', cargo: 'gerente' }, dono.corpo.token);
   assert.equal(criado.status, 200);
   const provisoria = await chamar('/api/auth/entrar', { nome: 'Bia', senha: 'provisoria-1' });
   assert.equal(provisoria.status, 200);

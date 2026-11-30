@@ -19,7 +19,7 @@ Estado em 2026-11-24: tudo commitado e enviado a `main` (https://github.com/vale
 ## Segredos / variáveis (Cloudflare → Worker → Configurações; nunca no código)
 | Nome | Para quê | Obrigatório |
 |---|---|---|
-| `CODIGO_PRIMEIRO_ACESSO` | cria o primeiro dono e serve para o dono recuperar o acesso ("Sou o dono e perdi a senha"); troque depois de usar | sim |
+| `CODIGO_PRIMEIRO_ACESSO` | só para o primeiro acesso (criar o Dono); depois pode apagar | sim |
 | `ADMIN_TOKEN` | acesso técnico de emergência (só por cabeçalho `Authorization: Bearer`); use 32+ caracteres aleatórios ou apague | opcional |
 | `PAGAMENTO_WEBHOOK_SECRET` | assinatura do webhook de pagamento (Pix automático) | quando houver gateway |
 | `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO` | avisos push no celular | para push |

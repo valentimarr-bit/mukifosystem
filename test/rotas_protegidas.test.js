@@ -31,7 +31,7 @@ test('vitrine do cardápio e fotos continuam públicas → 200', async () => {
 });
 
 test('gerente só com o módulo venda não altera produtos nem contagem → 403', async () => {
-  assert.equal((await chamar('/api/usuarios', { nome: 'Gerente', senha: 'senha-gerente' }, 'segredo-teste')).status, 200);
+  assert.equal((await chamar('/api/usuarios', { nome: 'Gerente', email: 'gerente@mukifo.test', senha: 'senha-gerente' }, 'segredo-teste')).status, 200);
   const lista = (await chamar('/api/usuarios', null, 'segredo-teste')).corpo;
   const id = lista.find((u) => u.nome === 'Gerente').id;
   assert.equal((await chamar(`/api/usuarios/${id}/modulos`, { modulos: ['venda'] }, 'segredo-teste', 'PUT')).status, 200);

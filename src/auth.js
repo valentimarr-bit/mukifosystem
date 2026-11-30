@@ -24,6 +24,8 @@ export const FRACAS = ['123456', '1234567', '12345678', '123456789', '000000', '
 const MSG_FRACA = 'Escolha uma senha mais difícil (não use 123456).';
 // Com a senha pendente, só estas rotas funcionam.
 const ROTAS_COM_SENHA_PENDENTE = ['/api/auth/eu', '/api/auth/trocar-senha', '/api/auth/sair'];
+// Sem e-mail cadastrado a API recusa tudo, menos estas rotas (para a pessoa cadastrar o e-mail e sair).
+export const ROTAS_SEM_EMAIL = ['/api/auth/eu', '/api/auth/meu-email', '/api/auth/sair', '/api/auth/trocar-senha', '/api/auth/cookie'];
 // Login de demonstração: um botão que entra sem senha, só para ver as telas, e só de leitura.
 // Vem desligado; para ligar, crie LOGIN_DEMO = sim na Cloudflare.
 export const NOME_DEMO = 'Demonstração';
@@ -109,7 +111,7 @@ export async function usuarioDoToken(token, env, metodo = 'GET', caminhoAtual = 
   }
   const papel = papelDe(u);
   const desligados = lerDesligados(u.desligados);
-  return { id: u.id, nome: u.nome, papel, cargo: NOME_CARGO[papel], modulos: modulosDe(u, desligados), desligados, trocarSenha: !!u.trocar_senha, email: u.email ?? null };
+  return { id: u.id, nome: u.nome, papel, cargo: NOME_CARGO[papel], modulos: modulosDe(u, desligados), desligados, trocarSenha: !!u.trocar_senha, email: u.email ?? null, faltaEmail: !u.email };
 }
 
 /** Lê os módulos desligados pelo Dono (uma consulta). Sem banco ou sem valor: nada desligado. */
@@ -227,6 +229,8 @@ export async function rotearAuth(request, env, url) {
     const nome = String(corpo.nome ?? '').trim();
     if (nome.length < 2) return erro('Digite seu nome.');
     const e = validarNovaSenha(corpo.senha); if (e) return erro(e);
+    const em = emailValido(corpo.email); if (em.erro) return erro(em.erro);
+    if (!em.valor) return erro('O e-mail é obrigatório.');
     // Sem o código, qualquer um que achasse o site primeiro viraria superadmin.
     if (!env.CODIGO_PRIMEIRO_ACESSO) return erro('Falta criar o código de primeiro acesso na Cloudflare (Settings → Variables and Secrets → CODIGO_PRIMEIRO_ACESSO).', 503);
     const ipCodigo = 'codigo:' + (request.headers.get('cf-connecting-ip') ?? 'sem-ip');
@@ -235,37 +239,12 @@ export async function rotearAuth(request, env, url) {
     const sal = aleatorio(16);
     // Atômico: só insere se ainda não existe ninguém. Quem chegar primeiro vira superadmin.
     const r = await db.prepare(
-      `INSERT INTO usuario (nome, senha_hash, senha_sal, papel)
-       SELECT ?, ?, ?, 'superadmin' WHERE NOT EXISTS (SELECT 1 FROM usuario) RETURNING id`)
-      .bind(nome, await hashSenha(corpo.senha, sal), sal).first();
+      `INSERT INTO usuario (nome, senha_hash, senha_sal, papel, email)
+       SELECT ?, ?, ?, 'superadmin', ? WHERE NOT EXISTS (SELECT 1 FROM usuario) RETURNING id`)
+      .bind(nome, await hashSenha(corpo.senha, sal), sal, em.valor).first();
     if (!r) return erro('O sistema já tem um superadmin. Entre com seu nome e senha.', 409);
     const token = await novaSessao(db, r.id);
     return comCookie(json({ ok: true, token, usuario: { id: r.id, nome, papel: 'superadmin' } }), token, DIAS_SESSAO);
-  }
-
-  // Dono esqueceu a senha: com o código de primeiro acesso, troca a senha e pode trocar o nome.
-  if (m === 'POST' && p === '/api/auth/recuperar') {
-    if (!env.CODIGO_PRIMEIRO_ACESSO) return erro('Falta criar o código de primeiro acesso na Cloudflare (Settings → Variables and Secrets → CODIGO_PRIMEIRO_ACESSO).', 503);
-    const cCodigo = 'codigo:' + (request.headers.get('cf-connecting-ip') ?? 'sem-ip');
-    if (await bloqueado(db, cCodigo)) return erro(MSG_BLOQUEADO, 429);
-    if (!igual(String(corpo.codigo ?? ''), env.CODIGO_PRIMEIRO_ACESSO)) { await falhou(db, cCodigo, 5); return erro('Código de primeiro acesso inválido.', 403); }
-    const dono = await db.prepare(`SELECT id, nome FROM usuario WHERE papel = 'superadmin'`).first();
-    if (!dono) return erro('Ainda não há dono: faça o primeiro acesso.', 409);
-    const e = validarNovaSenha(corpo.senhaNova); if (e) return erro(e);
-    let nome = dono.nome;
-    if (corpo.nome !== undefined) {
-      nome = String(corpo.nome ?? '').trim();
-      if (nome.length < 2 || nome.length > 40) return erro('Digite um nome com 2 a 40 letras.');
-      if (await db.prepare('SELECT 1 AS x FROM usuario WHERE nome = ? AND id <> ?').bind(nome, dono.id).first()) return erro('Já existe alguém com esse nome.', 409);
-    }
-    const sal = aleatorio(16);
-    const trocar = FRACAS.includes(String(corpo.senhaNova).toLowerCase()) ? 1 : 0;
-    await db.batch([
-      db.prepare('UPDATE usuario SET nome = ?, senha_hash = ?, senha_sal = ?, ativo = 1, trocar_senha = ? WHERE id = ?').bind(nome, await hashSenha(corpo.senhaNova, sal), sal, trocar, dono.id),
-      db.prepare('DELETE FROM sessao WHERE usuario_id = ?').bind(dono.id),   // derruba quem estava logado como dono
-    ]);
-    const token = await novaSessao(db, dono.id);
-    return comCookie(json({ ok: true, token, usuario: { id: dono.id, nome, papel: 'superadmin' }, trocarSenha: !!trocar }), token, DIAS_SESSAO);
   }
 
   if (m === 'POST' && p === '/api/auth/entrar') {
@@ -321,11 +300,12 @@ export async function rotearAuth(request, env, url) {
     return json({ ok: true });
   }
 
-  // Qualquer pessoa logada põe o próprio e-mail (vazio = tirar).
+  // Qualquer pessoa logada põe o próprio e-mail. Não dá para deixar sem e-mail.
   if (m === 'PUT' && p === '/api/auth/meu-email') {
     if (!eu.id || eu.demo) return erro('Este login não tem e-mail para mudar.');
     const r = emailValido(corpo.email); if (r.erro) return erro(r.erro);
-    if (r.valor && await emailEmUso(db, r.valor, eu.id)) return erro(MSG_EMAIL_USO, 409);
+    if (!r.valor) return erro('O e-mail é obrigatório.');
+    if (await emailEmUso(db, r.valor, eu.id)) return erro(MSG_EMAIL_USO, 409);
     await db.prepare('UPDATE usuario SET email = ? WHERE id = ?').bind(r.valor, eu.id).run();
     return json({ ok: true, email: r.valor });
   }
@@ -370,7 +350,8 @@ export async function rotearAuth(request, env, url) {
     const campos = [], valores = [];
     if (corpo.email !== undefined) {
       const r = emailValido(corpo.email); if (r.erro) return erro(r.erro);
-      if (r.valor && await emailEmUso(db, r.valor, alvo.id)) return erro(MSG_EMAIL_USO, 409);
+      if (!r.valor) return erro('O e-mail é obrigatório.');
+      if (await emailEmUso(db, r.valor, alvo.id)) return erro(MSG_EMAIL_USO, 409);
       campos.push('email = ?'); valores.push(r.valor);
     }
     if (typeof corpo.ativo === 'boolean') { campos.push('ativo = ?'); valores.push(corpo.ativo ? 1 : 0); }
@@ -401,7 +382,8 @@ export async function rotearAuth(request, env, url) {
       const cargo = corpo.cargo === undefined ? 'gerente' : corpo.cargo;
       if (!CARGOS.includes(cargo)) return erro('Cargo inválido.');
       const em = emailValido(corpo.email); if (em.erro) return erro(em.erro);
-      if (em.valor && await emailEmUso(db, em.valor, -1)) return erro(MSG_EMAIL_USO, 409);
+      if (!em.valor) return erro('O e-mail é obrigatório.');
+      if (await emailEmUso(db, em.valor, -1)) return erro(MSG_EMAIL_USO, 409);
       const sal = aleatorio(16);
       try {
         await db.prepare(`INSERT INTO usuario (nome, senha_hash, senha_sal, papel, cargo, trocar_senha, email) VALUES (?, ?, ?, 'gerente', ?, 1, ?)`)

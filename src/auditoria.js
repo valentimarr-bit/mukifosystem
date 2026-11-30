@@ -8,7 +8,7 @@ const RETENCAO_DIAS = 180;
 // Rótulos em português por rota. Primeira que casar vence.
 const ROTULOS = [
   ['POST', /^\/api\/auth\/entrar$/, 'Entrou no sistema'], ['POST', /^\/api\/auth\/sair$/, 'Saiu do sistema'], ['POST', /^\/api\/auth\/primeiro-acesso$/, 'Primeiro acesso (criou o superadmin)'],
-  ['POST', /^\/api\/auth\/recuperar$/, 'Dono recuperou o acesso'], ['POST', /^\/api\/auth\/trocar-senha$/, 'Trocou a própria senha'], ['POST', /^\/api\/auth\/passar-cargo$/, 'Passou o cargo de superadmin'],
+['POST', /^\/api\/auth\/trocar-senha$/, 'Trocou a própria senha'], ['POST', /^\/api\/auth\/passar-cargo$/, 'Passou o cargo de superadmin'],
   ['POST', /^\/api\/auth\/esqueci$/, 'Pediu código para trocar a senha (e-mail)'], ['POST', /^\/api\/auth\/redefinir$/, 'Trocou a senha pelo código do e-mail'], ['PUT', /^\/api\/auth\/meu-email$/, 'Mudou o próprio e-mail'], ['POST', /^\/api\/email\/teste$/, 'Mandou e-mail de teste'], ['POST', /^\/api\/email\/google\/desconectar$/, 'Desligou o Gmail do sistema'],
   ['POST', /^\/api\/usuarios$/, 'Criou um login'], ['PUT', /^\/api\/usuarios\/\d+\/modulos$/, 'Mudou as permissões de um login'], ['PUT', /^\/api\/usuarios\//, 'Alterou um login'], ['DELETE', /^\/api\/usuarios\//, 'Removeu um login'],
   ['POST', /^\/api\/venda\/comandas$/, 'Abriu uma venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/itens$/, 'Mexeu nos itens da venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cobrar$/, 'Cobrou a venda'],

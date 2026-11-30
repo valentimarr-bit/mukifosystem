@@ -62,6 +62,7 @@ export async function portaria(request, env, url) {
   const eu = await quemEntrou(request, env, caminho);
   if (!eu) return redirecionar('/entrar.html?volta=' + encodeURIComponent(url.pathname));
   if (eu.trocarSenha) return redirecionar('/entrar.html?trocar=1');
+  if (eu.faltaEmail) return redirecionar('/entrar.html?email=1');
 
   // eu.modulos já sai sem os módulos que o Dono desligou (usuarioDoToken): página de módulo desligado cai aqui e vai para o início.
   const exigido = MAPA[caminho];
