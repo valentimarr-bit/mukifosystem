@@ -36,7 +36,7 @@ test('comparativo: simulador usa fixo e percentual, ordena e marca cartão sem t
 
 test('escolher gateway: precisa do segredo; só o superadmin troca; o resto do sistema segue igual', async () => {
   const g = await chamar('/api/pagamentos/gateway'); assert.equal(g.corpo.ativo, 'manual');
-  assert.deepEqual(g.corpo.gateways.map((x) => x.id), ['manual', 'mercadopago', 'woovi']);
+  assert.deepEqual(g.corpo.gateways.map((x) => x.id), ['manual', 'mercadopago', 'woovi', 'asaas']);
   assert.equal(g.corpo.gateways.find((x) => x.id === 'mercadopago').configurado, false);
   assert.equal((await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'mercadopago' })).status, 409);   // sem MP_ACCESS_TOKEN
   assert.equal((await chamar('/api/pagamentos/gateway', 'PUT', { gateway: 'inventado' })).status, 400);
