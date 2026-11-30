@@ -20,6 +20,16 @@ label{display:block;margin:8px 0 4px;color:var(--mut);font-size:14px}input,selec
     <div class="rolar" style="margin-top:10px"><table id="tSim"></table></div><p class="mut" id="sNota"></p></div>
   <div class="card"><h2>Tabela de taxas</h2><div class="rolar"><table id="tTax"></table></div><div id="notas" class="mut" style="margin-top:10px"></div></div>
   <div class="card"><h2>Gateway ativo</h2><p class="mut">O Pix do app (pedidos, carteira e campeonato) sai pelo gateway ativo e confirma sozinho. Sem gateway, vale o Pix da chave do bar com confirmação manual. A chave Pix cadastrada continua como reserva se o gateway cair.</p><div id="gws"></div><p class="mut" id="urlAviso"></p></div>
+  <div class="card"><h2>📱 Maquininha no celular (InfinitePay)</h2>
+    <p class="mut">Quem não quer cadastrar cartão usa o próprio celular como maquininha (aproximação do cartão). A cobrança cai na conta do bar no InfinitePay.</p>
+    <p class="mut"><b>Cada celular precisa do app InfinitePay instalado e logado na conta do bar (o dono pode criar acesso para funcionários no app). Funciona em Android com NFC e iPhone XS ou mais novo.</b></p>
+    <label><input type="checkbox" id="tLig" style="width:auto;min-height:auto"> Ligada (aparece o botão 📱 Cobrar no celular na venda)</label>
+    <div class="grade"><div><label>InfiniteTag (sem o $)</label><input id="tHandle" autocomplete="off" placeholder="ex.: mukifo"></div><div><label>CNPJ da conta do InfinitePay (só números)</label><input id="tDoc" inputmode="numeric" autocomplete="off"></div></div>
+    <button class="btn" id="tSalvar">Salvar</button></div>
+  <div class="card"><h2>Conferência InfiniteTap</h2>
+    <p class="mut">Cobranças pagas no celular, do dia. Confira com o extrato do app InfinitePay (mesmo NSU e mesmo valor). Quem cobrou fica na coluna Operador.</p>
+    <label>Dia</label><input type="date" id="tDia" style="max-width:220px">
+    <div class="rolar"><table id="tConf"></table></div><p class="mut" id="tTot"></p></div>
 </main><div id="msg" hidden></div>
 <script src="/entrar.js"></script><script src="/menu.js"></script>
 <script>
@@ -59,6 +69,16 @@ document.addEventListener('click', async (e) => {
   gateways();
 });
 ['#sT', '#sP', '#sD', '#sC'].forEach((s) => $(s).addEventListener('input', () => { clearTimeout(simular.t); simular.t = setTimeout(() => simular().catch((e) => aviso(e.message)), 300); }));
-function iniciar() { if (!token) return Mukifo.pedir(() => { token = Mukifo.token(); iniciar(); }); window.Menu && Menu.barra(); simular().catch((e) => aviso(e.message)); gateways().catch((e) => aviso(e.message)); }
+async function tapConfig() { const c = await api('/api/pagamentos/infinitetap'); $('#tLig').checked = c.ativo; $('#tHandle').value = c.handle; $('#tDoc').value = c.doc; }
+$('#tSalvar').onclick = async () => { try { await api('/api/pagamentos/infinitetap', { ativo: $('#tLig').checked, handle: $('#tHandle').value, doc: $('#tDoc').value }, 'PUT'); aviso('Maquininha no celular salva.'); tapConfig().catch(() => {}); } catch (e) { aviso(e.message); } };
+async function conferencia() {
+  const j = await api('/api/pagamentos/infinitetap/conferencia' + ($('#tDia').value ? '?dia=' + $('#tDia').value : ''));
+  if (!$('#tDia').value) $('#tDia').value = j.dia;
+  const quando = (t) => new Date(String(t).replace(' ', 'T') + 'Z').toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+  $('#tConf').innerHTML = `<thead><tr><th>Hora</th><th>Comanda</th><th>Valor</th><th>NSU</th><th>Aut.</th><th>Bandeira</th><th>Operador</th><th>Situação</th></tr></thead><tbody>${j.pagamentos.map((p) => `<tr><td>${quando(p.criado_em)}</td><td>${esc(p.numero)}${p.mesa ? ' · ' + esc(p.mesa) : ''}</td><td>${R$(p.valor)}${p.valor_informado != null && Math.abs(p.valor_informado - p.valor) > 0.005 ? ' <b>(app: ' + R$(p.valor_informado) + ')</b>' : ''}</td><td>${esc(p.nsu)}</td><td>${esc(p.aut)}</td><td>${esc(p.bandeira ?? '—')}</td><td>${esc(p.operador ?? '—')}</td><td>${p.situacao === 'confirmado' ? '<span class="chip ok">confirmado</span>' : '<b>confira no app</b>'}</td></tr>`).join('') || '<tr><td colspan="8">Nenhum pagamento no celular neste dia.</td></tr>'}</tbody>`;
+  $('#tTot').textContent = `Confirmados: ${j.quantidade} · ${R$(j.total)}${j.revisar ? ' · ' + j.revisar + ' para conferir no app' : ''}`;
+}
+$('#tDia').onchange = () => conferencia().catch((e) => aviso(e.message));
+function iniciar() { if (!token) return Mukifo.pedir(() => { token = Mukifo.token(); iniciar(); }); window.Menu && Menu.barra(); simular().catch((e) => aviso(e.message)); gateways().catch((e) => aviso(e.message)); tapConfig().catch((e) => aviso(e.message)); conferencia().catch(() => {}); }
 iniciar();
 </script></body></html>

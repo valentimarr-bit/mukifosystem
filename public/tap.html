@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Mukifo · Cobrança no celular</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#111;color:#f5f5f5;font:18px system-ui,sans-serif;padding:20px;box-sizing:border-box}
+.caixa{text-align:center;max-width:420px;width:100%}.ico{font-size:72px;line-height:1.1}.titulo{font-size:28px;font-weight:700;margin:12px 0}.texto{font-size:18px;color:#ccc;margin:8px 0 22px}
+a.grande{display:block;background:#f5c542;color:#111;font-size:22px;font-weight:700;padding:18px;border-radius:16px;text-decoration:none}
+.ok .ico{color:#4cd964}.ruim .ico{color:#ff6b6b}.aviso .ico{color:#f5c542}
+</style></head>
+<body>
+<main class="caixa" id="caixa"><div class="ico">⏳</div><div class="titulo">Conferindo o pagamento…</div></main>
+<script>
+// Página de retorno do app InfinitePay (InfiniteTap). Pública: o token de uso único na URL é que autoriza.
+// Lê todos os parâmetros que o app devolveu e manda ao servidor, sem o token dentro de "params".
+(function () {
+  const caixa = document.getElementById('caixa');
+  const q = new URLSearchParams(location.search);
+  const k = q.get('k') || '';
+  const params = {};
+  q.forEach((v, chave) => { if (chave !== 'k') params[chave] = v; });
+
+  function mostrar(ico, cls, titulo, texto) {
+    caixa.className = 'caixa ' + cls;
+    caixa.textContent = '';
+    const bloco = (tag, txt, classe) => { const el = document.createElement(tag); el.textContent = txt; if (classe) el.className = classe; caixa.appendChild(el); };
+    bloco('div', ico, 'ico');
+    bloco('div', titulo, 'titulo');
+    if (texto) bloco('div', texto, 'texto');
+    const a = document.createElement('a');
+    a.className = 'grande'; a.href = '/venda.html'; a.textContent = 'Voltar para a venda';
+    caixa.appendChild(a);
+  }
+  const reais = (n) => 'R$ ' + Number(n).toFixed(2).replace('.', ',');
+
+  if (!k) { mostrar('⚠️', 'ruim', 'Link inválido', 'Volte para a venda e cobre de novo no celular.'); return; }
+  fetch('/api/venda/tap/retorno', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k, params }) })
+    .then((r) => r.json().catch(() => ({})).then((j) => ({ status: r.status, j })))
+    .then(({ status, j }) => {
+      if (status === 200 && j.situacao === 'confirmado') return mostrar('✅', 'ok', 'Pagamento aprovado', reais(j.valor) + ' recebido. A venda foi fechada.');
+      if (status === 200 && j.situacao === 'ja_registrado') return mostrar('✅', 'ok', 'Pagamento já registrado', 'Esse pagamento já estava na venda.');
+      if (status === 200 && j.situacao === 'revisar') return mostrar('⚠️', 'aviso', 'Confira no app InfinitePay', j.mensagem || 'Valor diferente, confira no app InfinitePay');
+      if (status === 200 && j.situacao === 'nao_concluido') return mostrar('✖', 'ruim', 'Pagamento não concluído', 'Nada foi cobrado. Se precisar, volte para a venda e cobre de novo.');
+      return mostrar('⚠️', 'ruim', 'Não consegui registrar', j.erro || 'Confira no app InfinitePay e na tela de venda.');
+    })
+    .catch(() => mostrar('⚠️', 'ruim', 'Sem conexão', 'Volte para a venda e confira se o pagamento entrou.'));
+})();
+</script>
+</body></html>

@@ -62,6 +62,7 @@ function modulosDaPessoa(u) {
 /** Que módulo protege essa rota? Devolve um módulo, uma lista (basta ter um deles) ou null (livre para qualquer pessoa logada, ou pública). */
 export function moduloDaRota(p, m = 'GET') {
   if (p === '/api/venda/cardapio') return null;
+  if (p === '/api/venda/tap/retorno') return null;   // público: o retorno do app InfinitePay leva só o token de uso único
   if (p.startsWith('/api/venda/')) return 'venda';
   if (p === '/api/cancelamentos' || /^\/api\/pedidos\/[\w-]+\/cancelar$/.test(p)) return 'cancelar';
   if (p.startsWith('/api/producao') || p === '/api/canais/sincronizar') return 'producao';

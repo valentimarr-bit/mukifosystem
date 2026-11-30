@@ -1,4 +1,5 @@
 // Rotas de pagamentos: aviso (webhook) dos gateways, escolha do gateway ativo e tabela comparativa.
+import { rotearTapConfig, conferenciaTap } from '../infinitetap.js';
 import { json } from '../api.js';
 import { erro, conferirQuitacao } from '../venda.js';
 import { usuarioLogado } from '../auth.js';
@@ -47,6 +48,8 @@ export async function rotearPagamentos(request, env, url) {
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha.', 401);
   if (p.startsWith('/api/pagamentos/monitor')) return monitorPix(request, env, url, eu);
+  if (p === '/api/pagamentos/infinitetap' && ['GET', 'PUT'].includes(m)) return rotearTapConfig(request, env, eu);
+  if (p === '/api/pagamentos/infinitetap/conferencia' && m === 'GET') return eu.papel === 'superadmin' ? conferenciaTap(env.DB, url) : erro('Só o Dono vê a conferência.', 403);
   if (p === '/api/pagamentos/gateway' && m === 'GET') {
     const ativo = await gatewayAtivo(env.DB, env);
     return json({ ativo: ativo.id, url_aviso: `${env.URL_PUBLICA || url.origin}/api/pagamentos/aviso/`,

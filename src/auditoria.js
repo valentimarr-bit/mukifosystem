@@ -13,6 +13,7 @@ const ROTULOS = [
   ['POST', /^\/api\/usuarios$/, 'Criou um login'], ['PUT', /^\/api\/usuarios\/\d+\/modulos$/, 'Mudou as permissões de um login'], ['PUT', /^\/api\/usuarios\//, 'Alterou um login'], ['DELETE', /^\/api\/usuarios\//, 'Removeu um login'],
   ['POST', /^\/api\/venda\/comandas$/, 'Abriu uma venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/itens$/, 'Mexeu nos itens da venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cobrar$/, 'Cobrou a venda'],
   ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cliente$/, 'Ligou a venda a um cliente'], ['DELETE', /^\/api\/venda\/comandas\//, 'Descartou a venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cancelar$/, 'Cancelou a venda'],
+  ['POST', /^\/api\/venda\/cobrancas\/[\w-]+\/tap\/iniciar$/, 'Cobrou no celular (InfiniteTap)'], ['POST', /^\/api\/venda\/tap\/retorno$/, 'Voltou do app InfinitePay (cobrança no celular)'], ['PUT', /^\/api\/pagamentos\/infinitetap$/, 'Mudou a maquininha no celular (InfiniteTap)'],
   ['POST', /^\/api\/venda\/cobrancas\/[\w-]+\/confirmar$/, 'Confirmou um pagamento'], ['POST', /^\/api\/venda\/cobrancas\/[\w-]+\/cancelar$/, 'Cancelou uma cobrança'],
   ['POST', /^\/api\/venda\/retirada$/, 'Conferiu/entregou pelo QR'], ['PUT', /^\/api\/venda\/pix$/, 'Mudou a chave Pix'], ['PUT', /^\/api\/venda\/trava$/, 'Ligou/desligou a trava de estoque'], ['PUT', /^\/api\/venda\/roteamento$/, 'Mudou o roteamento das maquininhas'], ['PUT', /^\/api\/venda\/maquininhas\//, 'Alterou uma maquininha'],
   ['POST', /^\/api\/producao\/[\w-]+\/preparo$/, 'Moveu pedido na produção'],
@@ -29,7 +30,7 @@ const ROTULOS = [
 ];
 const rotuloDe = (m, p) => ROTULOS.find(([mm, re]) => mm === m && re.test(p))?.[2] ?? `${m} ${p.replace('/api/', '')}`;
 const IGNORAR = [/^\/api\/auditoria/, /^\/api\/whatsapp\/webhook$/, /^\/api\/cliente\/pedidos\/[\w-]+\/push$/, /^\/api\/cliente\/pagamento\/webhook$/];
-const SEGREDO = /senha|token|codigo|chave|credential|secret|authorization|p256dh|auth$|endpoint|imagem|foto|base64|dados|email|^t$/i;   // ^t$: o token do link de confirmação   // nada sensível (nem fotos em base64) vai para o registro
+const SEGREDO = /senha|token|codigo|chave|credential|secret|authorization|p256dh|auth$|endpoint|imagem|foto|base64|dados|email|^t$|^k$/i;   // ^t$: o token do link de confirmação; ^k$: o token do retorno do InfiniteTap   // nada sensível (nem fotos em base64) vai para o registro
 
 function resumir(v, nivel = 0) {
   if (v == null) return v;
