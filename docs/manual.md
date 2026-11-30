@@ -54,6 +54,10 @@ O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, per
 ### Produtos e lucro
 Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, montar a **ficha técnica** (ingredientes e quantidades) e desativar. Mostra custo (CMV) e lucro por produto. O custo de cada drink vem da ficha técnica.
 
+**Foto do produto:** dentro do editar aparece a foto atual. Toque em **Trocar foto** para escolher uma imagem ou em **Tirar foto** para usar a câmera. Dá para trocar depois de salvar o produto. A aba Fotos continua para enviar várias de uma vez.
+
+**Excluir produto:** no editar, o botão vermelho **Excluir produto** pede confirmação. Se o produto nunca foi vendido, ele é apagado de vez. **Se já foi vendido, ele vai para Arquivados e pode voltar.** Arquivado some do cardápio, da venda, da lista de compras e dos canais, mas continua no histórico de vendas e no CMV. Para ver os arquivados, toque em **Ver arquivados** na aba Produtos e depois em **Restaurar** para o produto voltar ao cardápio.
+
 ### Combos
 Pacotes de produtos com preço próprio. A baixa de estoque desce nos itens de dentro do combo.
 

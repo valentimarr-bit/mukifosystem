@@ -47,21 +47,63 @@ async function validar(db, corpo, idAtual) {
     ficha: ficha.map((l) => ({ insumo: Number(l.insumo_id), q: Number(l.quantidade), obs: l.observacao ? String(l.observacao).trim() || null : null })) } };
 }
 
+/**
+ * "Excluir" de verdade só quando o produto nunca foi vendido nem usado (em combo ou promo).
+ * Se já foi usado, ele só é arquivado (ativo = 0): some do cardápio, venda e listas, mas continua no histórico e no CMV.
+ */
+async function excluirOuArquivar(db, id) {
+  const p = await db.prepare('SELECT id, nome FROM produto WHERE id = ?').bind(id).first();
+  if (!p) return erro('Produto não encontrado.', 404);
+  const usos = await db.prepare(
+    `SELECT (SELECT COUNT(*) FROM item_pedido WHERE produto_id = ? OR nome = ?)
+          + (SELECT COUNT(*) FROM combo_item WHERE produto_id = ?)
+          + (SELECT COUNT(*) FROM produto_componente WHERE componente_id = ?) AS n`).bind(id, p.nome, id, id).first();
+  if (Number(usos?.n) > 0) {
+    await db.prepare('UPDATE produto SET ativo = 0 WHERE id = ?').bind(id).run();
+    return json({ arquivado: true });
+  }
+  await db.batch([
+    db.prepare('DELETE FROM ficha_tecnica WHERE produto_id = ?').bind(id),
+    db.prepare('DELETE FROM produto_componente WHERE produto_id = ?').bind(id),
+    db.prepare('DELETE FROM combo_item WHERE combo_id = ?').bind(id),
+    db.prepare("DELETE FROM foto WHERE tipo = 'produto' AND ref_id = ?").bind(id),
+    db.prepare('DELETE FROM produto WHERE id = ?').bind(id),
+  ]);
+  return json({ apagado: true });
+}
+
 export async function rotearProdutos(request, env, url) {
   const db = env.DB;
   const m = request.method;
   const k = url.pathname.match(/^\/api\/produtos\/(\d+)$/);
+  const restaura = url.pathname.match(/^\/api\/produtos\/(\d+)\/restaurar$/);
   const colecao = url.pathname === '/api/produtos';
-  if (!k && !(colecao && m === 'POST')) return null;
+  const arquivados = url.pathname === '/api/produtos/arquivados' && m === 'GET';
+  if (!k && !restaura && !arquivados && !(colecao && m === 'POST')) return null;
 
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha', 401);
-  const id = k ? Number(k[1]) : null;
+  const id = k ? Number(k[1]) : restaura ? Number(restaura[1]) : null;
+
+  if (arquivados) {
+    const { results } = await db.prepare('SELECT id, nome, categoria, preco_venda FROM produto WHERE ativo = 0 ORDER BY nome COLLATE NOCASE').all();
+    return json(results);
+  }
 
   if (m === 'GET' && k) {
     const p = await lerProduto(db, id);
     return p ? json(p) : erro('Produto não encontrado.', 404);
   }
+
+  if (m === 'DELETE' && k) return excluirOuArquivar(db, id);
+
+  if (m === 'POST' && restaura) {
+    const atual = await db.prepare('SELECT id FROM produto WHERE id = ?').bind(id).first();
+    if (!atual) return erro('Produto não encontrado.', 404);
+    await db.prepare('UPDATE produto SET ativo = 1 WHERE id = ?').bind(id).run();
+    return json({ ok: true, produto: await lerProduto(db, id) });
+  }
+  if (restaura) return null;
 
   let corpo;
   try { corpo = await request.json(); } catch { return erro('Corpo da requisição não é JSON'); }

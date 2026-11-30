@@ -17,8 +17,8 @@ const ativo = (cfg, id) => cfg[`canal_${id}_ativo`] === 'sim';
 
 /** Acha o produto do cardápio: pelo código que você cadastrou na plataforma (= nº do produto no Mukifo) ou pelo nome igual. */
 async function produtoDoItem(db, it) {
-  if (it.codigo && /^\d+$/.test(String(it.codigo))) { const p = await db.prepare('SELECT id FROM produto WHERE id = ?').bind(Number(it.codigo)).first(); if (p) return p.id; }
-  const p = await db.prepare('SELECT id FROM produto WHERE nome_normalizado = ?').bind(normalizarNome(it.nome)).first();
+  if (it.codigo && /^\d+$/.test(String(it.codigo))) { const p = await db.prepare('SELECT id FROM produto WHERE id = ? AND ativo = 1').bind(Number(it.codigo)).first(); if (p) return p.id; }
+  const p = await db.prepare('SELECT id FROM produto WHERE nome_normalizado = ? AND ativo = 1').bind(normalizarNome(it.nome)).first();
   return p?.id ?? null;
 }
 

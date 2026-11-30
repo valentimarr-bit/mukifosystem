@@ -101,6 +101,9 @@
   #dlgProduto input:not([type=checkbox]), #dlgProduto select { width:100%; }
   #dlgProduto .lfi { display:grid; grid-template-columns:1fr 84px 38px 42px; gap:6px; align-items:center; margin-bottom:6px; }
   #dlgProduto .acoes { display:flex; gap:8px; margin-top:14px; } #dlgProduto .acoes .btn { flex:1; }
+  #dlgProduto .foto-mini { width:96px; height:96px; }
+  #dlgProduto [hidden] { display:none !important; }
+  #prodExcluir { background:var(--bad); color:#fff; border-color:var(--bad); }
   .faixa-alerta { background:var(--aviso-bg); color:var(--aviso-txt); border-radius:10px; padding:10px 14px; margin-bottom:12px; }
   tr.em-alerta td:first-child { box-shadow:inset 4px 0 0 var(--bad); }
   th[data-ordem] { cursor:pointer; user-select:none; white-space:nowrap; }
@@ -168,9 +171,10 @@
   <section id="planilhas" hidden></section>
 
   <section id="produtos" hidden>
-    <div class="bar"><button class="btn prim" id="novoProduto">＋ Novo produto</button><input id="pBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"></div>
+    <div class="bar"><button class="btn prim" id="novoProduto">＋ Novo produto</button><input id="pBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><button class="btn" id="verArquivados">Ver arquivados</button></div>
     <p class="mut">Toque num produto para editar nome, preço e ficha. CMV = custo dos ingredientes pela ficha. Enquanto não houver compra registrada, o custo usa o preço estimado da planilha.</p>
     <table><thead><tr><th>Produto</th><th>Preço</th><th>CMV</th><th class="larga">Lucro</th><th>Lucro %</th><th></th></tr></thead><tbody id="tbProdutos"></tbody></table>
+    <div id="arquivadosBox" hidden><h3>Arquivados</h3><p class="mut">Produtos que já foram vendidos e saíram do cardápio. Continuam no histórico e no custo. Toque em Restaurar para voltarem.</p><div id="listaArquivados"></div></div>
   </section>
 
   <section id="desempenho" hidden>
@@ -294,6 +298,11 @@
 
   <dialog id="dlgProduto">
     <h3 id="prodTitulo"></h3>
+    <div class="linha-foto" style="margin-top:8px"><img class="foto-mini vazia" id="prodFotoPrevia" alt="">
+      <div><div class="mut" id="prodFotoMsg"></div>
+        <button class="btn" id="prodTrocarFoto">Trocar foto</button> <button class="btn" id="prodTirarFoto">Tirar foto</button></div></div>
+    <input type="file" id="prodArquivo" accept="image/*" hidden>
+    <input type="file" id="prodCamera" accept="image/*" capture="environment" hidden>
     <label for="prodNome">Nome (igual ao do sistema de vendas)</label><input id="prodNome" autocomplete="off">
     <label class="chk"><input type="checkbox" id="prodPronta"> Pronta entrega (não passa pela produção — o cliente só busca no balcão)</label>
     <label for="prodTempo">Tempo de preparo (min) — vazio usa o padrão</label><input id="prodTempo" inputmode="decimal" placeholder="ex.: 4">
@@ -306,6 +315,8 @@
     <div id="prodFicha"></div>
     <button class="btn" id="prodAddIng">＋ Ingrediente</button>
     <p class="mut" id="prodMsg"></p>
+    <div class="acoes" id="prodExcluirBox" hidden><button class="btn" id="prodExcluir">Excluir produto</button></div>
+    <p class="mut" id="prodExcluirAviso" hidden>Se já foi vendido, ele vai para Arquivados e pode voltar.</p>
     <div class="acoes"><button class="btn" id="prodFechar">Cancelar</button><button class="btn prim" id="prodSalvar">Salvar</button></div>
   </dialog>
 
@@ -470,6 +481,7 @@ async function carregarProdutos() {
   p.sort((a, b) => (b.tem_ficha - a.tem_ficha) || ((a.lucro_pct ?? 999) - (b.lucro_pct ?? 999)));
   produtosLista = p;
   desenharProdutos();
+  if (!$('#arquivadosBox').hidden) mostrarArquivados();
 }
 function desenharProdutos() {
   const q = $('#pBusca').value.toLowerCase();
@@ -516,8 +528,67 @@ async function abrirProduto(id) {
   $('#prodAtivo').checked = pEdit.ativo; $('#prodAtivoBox').hidden = !id;
   $('#prodFicha').innerHTML = pEdit.ficha.map(linhaFicha).join('');
   $('#prodMsg').textContent = id ? 'Se mudar o nome, ele precisa continuar igual ao do sistema de vendas, senão os relatórios novos não encontram o produto.' : '';
+  $('#prodExcluirBox').hidden = !id; $('#prodExcluirAviso').hidden = !id;
+  prodFotoMostrar();
   $('#dlgProduto').showModal();
 }
+/** Foto do produto dentro do editar. Só dá para trocar depois de salvar o produto (precisa do número dele). */
+function prodFotoMostrar() {
+  const u = pEdit?.id ? Fotos.url('produtos', pEdit.id) : null;
+  $('#prodFotoPrevia').src = u || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
+  $('#prodFotoPrevia').style.visibility = u ? 'visible' : 'hidden';
+  $('#prodFotoMsg').textContent = !pEdit?.id ? 'Salve o produto primeiro para pôr a foto.' : u ? 'Foto atual' : 'Sem foto ainda';
+  $('#prodTrocarFoto').disabled = $('#prodTirarFoto').disabled = !pEdit?.id;
+}
+async function prodEnviarFoto(arquivo) {
+  if (!pEdit?.id) return;
+  $('#prodFotoMsg').textContent = 'Enviando…';
+  try {
+    await Fotos.enviar('produtos', pEdit.id, arquivo, Mukifo.token());
+    prodFotoMostrar(); desenharProdutos();
+    $('#prodFotoMsg').textContent = 'Foto salva ✓';
+  } catch (e) { $('#prodFotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
+}
+$('#prodTrocarFoto').addEventListener('click', () => $('#prodArquivo').click());
+$('#prodTirarFoto').addEventListener('click', () => $('#prodCamera').click());
+$('#prodArquivo').addEventListener('change', () => { const f = $('#prodArquivo').files[0]; $('#prodArquivo').value = ''; if (f) prodEnviarFoto(f); });
+$('#prodCamera').addEventListener('change', () => { const f = $('#prodCamera').files[0]; $('#prodCamera').value = ''; if (f) prodEnviarFoto(f); });
+
+$('#prodExcluir').addEventListener('click', async () => {
+  if (!pEdit?.id) return;
+  if (!confirm(`Excluir "${pEdit.nome}"?\n\nSe já foi vendido, ele vai para Arquivados e pode voltar.\nSe nunca foi vendido, é apagado de vez.`)) return;
+  $('#prodExcluir').disabled = true;
+  try {
+    const r = await chamar('/api/produtos/' + pEdit.id, 'DELETE');
+    $('#dlgProduto').close(); fCatalogo.produtos = null; await carregarProdutos();
+    alertar(r.apagado ? 'Produto excluído ✓' : 'Produto arquivado ✓ (está em Arquivados, se precisar voltar)', 'pos');
+  } catch (e) { $('#prodMsg').textContent = e.message; }
+  $('#prodExcluir').disabled = false;
+});
+
+$('#verArquivados').addEventListener('click', async () => {
+  if (!$('#arquivadosBox').hidden) { $('#arquivadosBox').hidden = true; return; }
+  await mostrarArquivados();
+});
+async function mostrarArquivados() {
+  if (!Mukifo.token()) return Mukifo.pedir(mostrarArquivados);
+  try {
+    const lista = await chamar('/api/produtos/arquivados', 'GET');
+    $('#listaArquivados').innerHTML = lista.length
+      ? `<table><tbody>${lista.map((x) => `<tr><td><div class="linha-foto">${Fotos.miniatura('produtos', x.id, 40)}<div>${esc(x.nome)}<div class="mut">${esc(x.categoria ?? '')}</div></div></div></td><td><button class="btn prim" data-restaurar="${x.id}">Restaurar</button></td></tr>`).join('')}</tbody></table>`
+      : '<p class="mut">Nenhum produto arquivado.</p>';
+    $('#arquivadosBox').hidden = false;
+  } catch (e) { alertar(e.message, 'neg'); }
+}
+$('#listaArquivados').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-restaurar]'); if (!b) return;
+  b.disabled = true;
+  try {
+    await chamar('/api/produtos/' + b.dataset.restaurar + '/restaurar', 'POST', {});
+    fCatalogo.produtos = null; await carregarProdutos();
+    alertar('Produto restaurado ✓', 'pos');
+  } catch (e) { alertar(e.message, 'neg'); b.disabled = false; }
+});
 const semAcento = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const insumoPorNome = (n) => insumosLista.find((i) => semAcento(i.nome) === semAcento(n));
 $('#prodAddIng').addEventListener('click', () => $('#prodFicha').insertAdjacentHTML('beforeend', linhaFicha()));
