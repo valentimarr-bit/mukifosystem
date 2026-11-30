@@ -13,7 +13,7 @@ const base = criarD1([
   '0015_recuperar_senha', '0016_auditoria', '0017_tempo_preparo', '0018_pronta_entrega', '0019_entrega_parcial', '0020_carteira',
   '0021_item_pronto', '0022_campeonato', '0023_gateway', '0024_sinuca', '0025_nota_fiscal', '0026_fiscal', '0027_pix_monitor',
   '0028_canais', '0029_whatsapp', '0030_consentimento_whats', '0031_campeonato_nivel', '0032_jogador_titulo', '0033_sinuca_resultado',
-  '0034_cancelamento', '0035_seguranca', '0037_promocao', '0038_converter_promos',
+  '0034_cancelamento', '0035_seguranca', '0037_promocao', '0038_converter_promos', '0039_foto_original',
 ].map((m) => arq(`../migrations/${m}.sql`)).concat(arq('../seed/seed.sql')));
 
 // Contador de consultas: cada prepare().all/first/run conta uma; cada batch conta como BATCH.

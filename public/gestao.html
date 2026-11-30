@@ -85,12 +85,12 @@
   .linha-foto > :last-child { min-width:0; }
   .gradefoto { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
   .cartao-foto { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px; text-align:center; cursor:pointer; }
-  .cartao-foto .foto-mini { width:100%; height:130px; border-radius:8px; }
+  .cartao-foto .foto-mini { width:100%; height:auto; aspect-ratio:4/3; border-radius:8px; }
   .cartao-foto div { margin-top:6px; font-size:14px; line-height:1.25; }
   .cartao-foto.falta { border-style:dashed; }
   #dlgFoto { border:none; border-radius:16px; background:var(--card); color:var(--txt); width:min(92vw,440px); padding:20px; }
   #dlgFoto::backdrop { background:rgba(0,0,0,.7); }
-  #dlgFoto .previa { width:100%; height:260px; object-fit:contain; background:var(--bg); border-radius:10px; margin:10px 0; display:block; }
+  #dlgFoto .previa { width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; background:var(--bg); border-radius:10px; margin:10px 0; display:block; }
   #dlgFoto .acoes { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
   #dlgFoto .acoes .btn { flex:1; min-width:120px; text-align:center; text-decoration:none; }
   #dlgProduto { border:none; border-radius:16px; background:var(--card); color:var(--txt); width:min(94vw,560px); max-height:92vh; padding:20px; }
@@ -101,7 +101,7 @@
   #dlgProduto input:not([type=checkbox]), #dlgProduto select { width:100%; }
   #dlgProduto .lfi { display:grid; grid-template-columns:1fr 84px 38px 42px; gap:6px; align-items:center; margin-bottom:6px; }
   #dlgProduto .acoes { display:flex; gap:8px; margin-top:14px; } #dlgProduto .acoes .btn { flex:1; }
-  #dlgProduto .foto-mini { width:96px; height:96px; }
+  #dlgProduto .foto-mini { width:128px; height:96px; }
   #dlgProduto [hidden] { display:none !important; }
   #prodExcluir { background:var(--bad); color:#fff; border-color:var(--bad); }
   .faixa-alerta { background:var(--aviso-bg); color:var(--aviso-txt); border-radius:10px; padding:10px 14px; margin-bottom:12px; }
@@ -309,7 +309,7 @@
     <h3 id="prodTitulo"></h3>
     <div class="linha-foto" style="margin-top:8px"><img class="foto-mini vazia" id="prodFotoPrevia" alt="">
       <div><div class="mut" id="prodFotoMsg"></div>
-        <button class="btn" id="prodTrocarFoto">Trocar foto</button> <button class="btn" id="prodTirarFoto">Tirar foto</button></div></div>
+        <button class="btn" id="prodTrocarFoto">Trocar foto</button> <button class="btn" id="prodTirarFoto">Tirar foto</button> <button class="btn" id="prodAjustarFoto">Ajustar enquadramento</button></div></div>
     <input type="file" id="prodArquivo" accept="image/*" hidden>
     <input type="file" id="prodCamera" accept="image/*" capture="environment" hidden>
     <label for="prodNome">Nome (igual ao do sistema de vendas)</label><input id="prodNome" autocomplete="off">
@@ -356,7 +356,7 @@
       <a class="btn" id="fotoGoogle" target="_blank" rel="noopener">Procurar no Google</a>
     </div>
     <p class="mut" id="fotoMsg"></p>
-    <div class="acoes"><button class="btn" id="fotoRemover">Remover foto</button><button class="btn" id="fotoFechar">Fechar</button></div>
+    <div class="acoes"><button class="btn prim" id="fotoAjustar">Ajustar enquadramento</button><button class="btn" id="fotoRemover">Remover foto</button><button class="btn" id="fotoFechar">Fechar</button></div>
   </dialog>
 
   <pre id="cupom"></pre>
@@ -567,16 +567,27 @@ function prodFotoMostrar() {
   $('#prodFotoPrevia').style.visibility = u ? 'visible' : 'hidden';
   $('#prodFotoMsg').textContent = !pEdit?.id ? 'Salve o produto primeiro para pôr a foto.' : u ? 'Foto atual' : 'Sem foto ainda';
   $('#prodTrocarFoto').disabled = $('#prodTirarFoto').disabled = !pEdit?.id;
+  $('#prodAjustarFoto').disabled = !u;
 }
 async function prodEnviarFoto(arquivo) {
   if (!pEdit?.id) return;
-  $('#prodFotoMsg').textContent = 'Enviando…';
+  $('#prodFotoMsg').textContent = 'Ajuste a foto e toque em Salvar…';
   try {
-    await Fotos.enviar('produtos', pEdit.id, arquivo, Mukifo.token());
+    const v = await Fotos.novaFoto('produtos', pEdit.id, arquivo, Mukifo.token(), pEdit.nome);
     prodFotoMostrar(); desenharProdutos();
-    $('#prodFotoMsg').textContent = 'Foto salva ✓';
+    $('#prodFotoMsg').textContent = v ? 'Foto salva ✓' : 'Nada foi trocado.';
   } catch (e) { $('#prodFotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
 }
+async function prodAjustarFoto() {
+  if (!pEdit?.id) return;
+  $('#prodFotoMsg').textContent = 'Abrindo a foto original…';
+  try {
+    const v = await Fotos.ajustarFoto('produtos', pEdit.id, Mukifo.token(), pEdit.nome);
+    prodFotoMostrar(); desenharProdutos();
+    $('#prodFotoMsg').textContent = v ? 'Enquadramento salvo ✓' : 'Nada foi trocado.';
+  } catch (e) { $('#prodFotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
+}
+$('#prodAjustarFoto').addEventListener('click', prodAjustarFoto);
 $('#prodTrocarFoto').addEventListener('click', () => $('#prodArquivo').click());
 $('#prodTirarFoto').addEventListener('click', () => $('#prodCamera').click());
 $('#prodArquivo').addEventListener('change', () => { const f = $('#prodArquivo').files[0]; $('#prodArquivo').value = ''; if (f) prodEnviarFoto(f); });
@@ -1018,7 +1029,7 @@ $('#fGrade').addEventListener('click', (ev) => {
 function abrirFoto(tipo, id, nome) {
   fAtual = { tipo, id, nome };
   $('#fotoNome').textContent = nome;
-  $('#fotoMsg').textContent = 'Use uma foto sua ou da divulgação do fornecedor. O sistema reduz o tamanho sozinho.';
+  $('#fotoMsg').textContent = 'Use uma foto sua ou da divulgação do fornecedor. Depois de escolher, você ajusta o enquadramento antes de salvar.';
   $('#fotoGoogle').href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(nome + (tipo === 'insumos' ? ' garrafa' : ''));
   atualizarPrevia();
   $('#dlgFoto').showModal();
@@ -1028,20 +1039,26 @@ function atualizarPrevia() {
   $('#fotoPrevia').src = u || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
   $('#fotoPrevia').style.visibility = u ? 'visible' : 'hidden';
   $('#fotoRemover').hidden = !u;
+  $('#fotoAjustar').hidden = !u;
 }
 $('#fotoEscolher').addEventListener('click', () => $('#fotoArquivo').click());
 $('#fotoArquivo').addEventListener('change', async () => {
   const f = $('#fotoArquivo').files[0]; $('#fotoArquivo').value = '';
   if (!f) return;
   $('#fotoMsg').textContent = 'Enviando…';
-  try { await Fotos.enviar(fAtual.tipo, fAtual.id, f, Mukifo.token()); $('#fotoMsg').textContent = 'Foto salva ✓'; atualizarPrevia(); carregarFotos(); }
+  try { const v = await Fotos.novaFoto(fAtual.tipo, fAtual.id, f, Mukifo.token(), fAtual.nome); $('#fotoMsg').textContent = v ? 'Foto salva ✓' : 'Nada foi trocado.'; atualizarPrevia(); carregarFotos(); }
+  catch (e) { $('#fotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
+});
+$('#fotoAjustar').addEventListener('click', async () => {
+  $('#fotoMsg').textContent = 'Abrindo a foto original…';
+  try { const v = await Fotos.ajustarFoto(fAtual.tipo, fAtual.id, Mukifo.token(), fAtual.nome); $('#fotoMsg').textContent = v ? 'Enquadramento salvo ✓' : 'Nada foi trocado.'; atualizarPrevia(); carregarFotos(); }
   catch (e) { $('#fotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
 });
 $('#fotoRemover').addEventListener('click', async () => {
   try { await Fotos.remover(fAtual.tipo, fAtual.id, Mukifo.token()); atualizarPrevia(); carregarFotos(); $('#fotoMsg').textContent = 'Foto removida.'; }
   catch (e) { $('#fotoMsg').textContent = e.message; }
 });
-// Várias de uma vez: o nome do arquivo diz de quem é (ex.: "caipirinha.jpg"); a foto é cortada em quadrado do centro.
+// Várias de uma vez: o nome do arquivo diz de quem é (ex.: "caipirinha.jpg"); a foto entra centralizada em 4:3, sem editor.
 $('#fVarias').addEventListener('click', () => { if (!Mukifo.token()) return Mukifo.pedir(); $('#fVariasArq').click(); });
 $('#fVariasArq').addEventListener('change', async () => {
   const arqs = [...$('#fVariasArq').files]; $('#fVariasArq').value = '';
@@ -1056,7 +1073,7 @@ $('#fVariasArq').addEventListener('change', async () => {
     try { await Fotos.enviar(tipo, item.id, f, Mukifo.token()); ok++; }
     catch (e) { if (/Entre/.test(e.message)) { Mukifo.pedir(); break; } falhou.push(f.name + ' (' + e.message + ')'); }
   }
-  msg.textContent = `${ok} foto(s) enviada(s).` + (sem.length ? ` Sem item correspondente: ${sem.join(', ')} — renomeie o arquivo com o nome do produto ou use o toque no item.` : '') + (falhou.length ? ` Falharam: ${falhou.join('; ')}.` : '');
+  msg.textContent = `${ok} foto(s) enviada(s). Toque em Ajustar para enquadrar.` + (sem.length ? ` Sem item correspondente: ${sem.join(', ')} — renomeie o arquivo com o nome do produto ou use o toque no item.` : '') + (falhou.length ? ` Falharam: ${falhou.join('; ')}.` : '');
   carregarFotos();
 });
 $('#fotoFechar').addEventListener('click', () => $('#dlgFoto').close());

@@ -2,6 +2,10 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-29 — Fotos em 4:3 com ajuste (branch j-fotos)
+- Feito: migração 0039 (`original_b64`, `original_mime`, `enquadramento`); `src/fotos.js` com `GET/PUT /api/fotos/:tipo/:id/original` (login); `public/fotos.js` com `Fotos.ajustar` (editor em tela cheia, 800 × 600), geometria pura testável e `novaFoto`/`ajustarFoto`/`enviar`; gestão (Produtos → Editar e aba Fotos) com Ajustar enquadramento; miniaturas 4:3. `test/fotos_original.test.js` e `test/fotos_geometria.test.js`; `npm test` com 232 passando.
+- Em aberto: editor não foi visto num celular de verdade; cliente.html e compras já mostravam 4:3 e não mudaram.
+
 ## 2026-11-29 — Promoções agendadas (branch j-promocao)
 - Feito: migração 0037 (`promocao`, `produto.agenda`); `src/dominio/promocao.js` (janela, madrugada, menor preço); `src/promocao.js` (rotas); cardápio, venda no balcão e pedido do cliente usam o preço da hora; "Só aparece em"; seção 🏷️ Promoção no editar; badge na lista; cliente vê o preço antigo riscado. `test/promocao.test.js` (10 testes); `npm test` com 207 passando.
 - Em aberto: canais (iFood/99Food) não mexem no preço (vem da plataforma); comanda já aberta mantém o preço que entrou; telas do editar e do cliente não foram vistas no navegador.

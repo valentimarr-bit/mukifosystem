@@ -55,7 +55,7 @@ O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, per
 ### Produtos e lucro
 Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, montar a **ficha técnica** (ingredientes e quantidades) e desativar. Mostra custo (CMV) e lucro por produto. O custo de cada drink vem da ficha técnica.
 
-**Foto do produto:** dentro do editar aparece a foto atual. Toque em **Trocar foto** para escolher uma imagem ou em **Tirar foto** para usar a câmera. Dá para trocar depois de salvar o produto. A aba Fotos continua para enviar várias de uma vez.
+**Foto do produto:** dentro do editar aparece a foto atual. Toque em **Trocar foto** para escolher uma imagem ou em **Tirar foto** para usar a câmera; a foto abre no **Ajustar foto** antes de salvar. Depois de salvar o produto, **Ajustar enquadramento** reabre a foto original para mudar o recorte. A aba Fotos continua para enviar várias de uma vez.
 
 **Excluir produto:** no editar, o botão vermelho **Excluir produto** pede confirmação. Se o produto nunca foi vendido, ele é apagado de vez. **Se já foi vendido, ele vai para Arquivados e pode voltar.** Arquivado some do cardápio, da venda, da lista de compras e dos canais, mas continua no histórico de vendas e no CMV. Para ver os arquivados, toque em **Ver arquivados** na aba Produtos e depois em **Restaurar** para o produto voltar ao cardápio.
 
@@ -74,7 +74,19 @@ Pacotes de produtos com preço próprio. A baixa de estoque desce nos itens de d
 Define, por item, com quantas embalagens o sistema avisa que está acabando.
 
 ### Fotos
-Grade de fotos de produtos e insumos, com filtro "só os que faltam", tirar ou escolher a foto e remover. A foto é cortada do centro em quadrado e reduzida (640 px) no próprio aparelho antes de subir. **Enviar várias fotos**: escolha vários arquivos de uma vez; cada um vai para o item que tem o nome parecido com o do arquivo (ex.: `caipirinha-de-limao.jpg`, `Heineken.png`). Arquivo que não acha item, ou que combina com mais de um, é listado para você renomear ou subir pelo toque no item.
+Grade de fotos de produtos e insumos, com filtro "só os que faltam", tirar ou escolher a foto e remover. Toda foto fica no formato **4:3** (o mesmo do cardápio do cliente).
+
+**Como ajustar a foto (Ajustar foto):** ao escolher ou tirar uma foto, abre a tela **Ajustar foto** com um quadro 4:3. O que aparece dentro do quadro é exatamente o que vai para o app.
+- **Mover:** arraste a foto com o dedo (ou com o mouse).
+- **Aproximar e afastar:** pinça com dois dedos, a roda do mouse, ou a barra **Tamanho** (à esquerda, a foto **cabe inteira**; à direita, **4×**).
+- **↺ Girar:** gira a foto 90 graus.
+- **Centralizar:** volta a foto para o meio.
+- **Salvar** grava a foto; **Cancelar** (ou Esc) desiste sem mudar nada.
+- Embaixo do quadro aparece uma prévia com o nome e o preço, como no cardápio.
+
+A foto original fica guardada. Para mudar o recorte depois, toque no item (ou no produto, em **Editar**) e em **Ajustar enquadramento**: a foto original abre com o recorte que você tinha salvo. Foto antiga, que já foi cortada antes, abre do jeito que está.
+
+**Enviar várias fotos**: escolha vários arquivos de uma vez; cada um vai para o item que tem o nome parecido com o do arquivo (ex.: `caipirinha-de-limao.jpg`, `Heineken.png`). Elas entram centralizadas em 4:3, sem abrir o ajuste de cada uma. Depois, toque no item e em **Ajustar enquadramento** para ajustar. Arquivo que não acha item, ou que combina com mais de um, é listado para você renomear ou subir pelo toque no item.
 
 ### Registrar
 Registro de compras, contagem de estoque e importação do relatório de vendas.
