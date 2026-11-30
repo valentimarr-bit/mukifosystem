@@ -8,7 +8,7 @@ const RETENCAO_DIAS = 180;
 // Rótulos em português por rota. Primeira que casar vence.
 const ROTULOS = [
   ['POST', /^\/api\/auth\/entrar$/, 'Entrou no sistema'], ['POST', /^\/api\/auth\/sair$/, 'Saiu do sistema'], ['POST', /^\/api\/auth\/primeiro-acesso$/, 'Primeiro acesso (criou o superadmin)'],
-  ['POST', /^\/api\/auth\/trocar-senha$/, 'Trocou a própria senha'], ['POST', /^\/api\/auth\/passar-cargo$/, 'Passou o cargo de superadmin'],
+  ['POST', /^\/api\/auth\/recuperar$/, 'Dono recuperou o acesso'], ['POST', /^\/api\/auth\/trocar-senha$/, 'Trocou a própria senha'], ['POST', /^\/api\/auth\/passar-cargo$/, 'Passou o cargo de superadmin'],
   ['POST', /^\/api\/usuarios$/, 'Criou um login'], ['PUT', /^\/api\/usuarios\/\d+\/modulos$/, 'Mudou as permissões de um login'], ['PUT', /^\/api\/usuarios\//, 'Alterou um login'], ['DELETE', /^\/api\/usuarios\//, 'Removeu um login'],
   ['POST', /^\/api\/venda\/comandas$/, 'Abriu uma venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/itens$/, 'Mexeu nos itens da venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cobrar$/, 'Cobrou a venda'],
   ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cliente$/, 'Ligou a venda a um cliente'], ['DELETE', /^\/api\/venda\/comandas\//, 'Descartou a venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cancelar$/, 'Cancelou a venda'],
@@ -18,7 +18,7 @@ const ROTULOS = [
   ['PUT', /^\/api\/teste$/, 'Ligou/desligou o modo teste'], ['POST', /^\/api\/zerar-testes$/, 'Zerou os pedidos e vendas de teste'], ['PUT', /^\/api\/visual$/, 'Salvou o visual padrão da casa'],
   ['POST', /^\/api\/listas$/, 'Gerou lista de compras'], ['POST', /^\/api\/listas\/\d+\/limpar$/, 'Limpou a lista de compras'], ['POST', /^\/api\/listas\/\d+\/finalizar$/, 'Finalizou a compra'], ['POST', /^\/api\/listas\/\d+\/itens$/, 'Adicionou item à lista'], ['PATCH', /^\/api\/listas\//, 'Marcou/editou item da lista'],
   ['PUT', /^\/api\/recomendados/, 'Mudou o estoque recomendado'], ['PUT', /^\/api\/alertas/, 'Mudou nível de aviso'], ['POST', /^\/api\/contagem/, 'Fez contagem de estoque'], ['POST', /^\/api\/compras/, 'Registrou compra'], ['POST', /^\/api\/relatorio/, 'Importou relatório de vendas'], ['POST', /^\/api\/perdas?/, 'Registrou perda'],
-  ['POST', /^\/api\/produtos/, 'Criou produto'], ['PUT', /^\/api\/produtos\//, 'Editou produto'], ['DELETE', /^\/api\/produtos\//, 'Removeu produto'], ['POST', /^\/api\/combos/, 'Criou combo'], ['PUT', /^\/api\/combos\//, 'Editou combo'], ['DELETE', /^\/api\/combos\//, 'Removeu combo'],
+  ['POST', /^\/api\/produtos\/\d+\/restaurar$/, 'Restaurou produto arquivado'], ['POST', /^\/api\/produtos/, 'Criou produto'], ['PUT', /^\/api\/produtos\//, 'Editou produto'], ['DELETE', /^\/api\/produtos\//, 'Excluiu ou arquivou produto'], ['POST', /^\/api\/combos/, 'Criou combo'], ['PUT', /^\/api\/combos\//, 'Editou combo'], ['DELETE', /^\/api\/combos\//, 'Removeu combo'],
   ['POST', /^\/api\/fotos/, 'Enviou foto'], ['PUT', /^\/api\/fotos/, 'Alterou foto'], ['DELETE', /^\/api\/fotos/, 'Removeu foto'],
   ['POST', /^\/api\/fornecedores/, 'Criou fornecedor'], ['PUT', /^\/api\/fornecedores\//, 'Editou fornecedor'], ['DELETE', /^\/api\/fornecedores\//, 'Removeu fornecedor'],
   ['POST', /^\/api\/clientes\/[\w-]+\/codigo-senha$/, 'Gerou código de recuperação de senha de cliente'], ['POST', /^\/api\/clientes\/[\w-]+\/pontos$/, 'Ajustou pontos de cliente'], ['PUT', /^\/api\/clientes\//, 'Editou cliente'],

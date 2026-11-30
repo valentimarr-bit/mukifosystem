@@ -1,6 +1,7 @@
 // Carteira do cliente: recarga por Pix (confirmada pelo balcão ou pelo webhook do gateway), compra com saldo e extrato.
 import { json } from './api.js';
-import { r2, erro, id8 } from './venda.js';
+import { r2, erro, id8, AVISO_DESLIGADO } from './venda.js';
+import { desligadosDo } from './auth.js';
 import { gerarPix } from './pagamentos/pix.js';
 import { cobrarPix, pixDaRef } from './pagamentos/gateways.js';
 import { lerPix } from './cliente.js';
@@ -55,6 +56,7 @@ export async function rotearCarteira(request, env, url) {
   if (!cli) return erro('Entre na sua conta.', 401);
   if (m === 'GET' && p === '/api/conta/carteira') return json(await extrato(db, cli.id));
   if (m === 'POST' && p === '/api/conta/carteira/recarga') {
+    if ((await desligadosDo(db)).includes('venda')) return erro(AVISO_DESLIGADO, 409);   // venda desligada pelo Dono: sem recarga nova
     let c = {}; try { c = await request.json(); } catch { /* vazio */ }
     const valor = r2(Number(c?.valor));
     if (!Number.isFinite(valor) || valor < MIN_RECARGA || valor > MAX_RECARGA) return erro(`Recarga de R$ ${MIN_RECARGA} a R$ ${MAX_RECARGA}.`);

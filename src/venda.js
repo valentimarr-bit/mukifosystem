@@ -2,17 +2,24 @@
 import { json } from './api.js';
 import { creditarPontos } from './clientes.js';
 import { usuarioLogado } from './auth.js';
+import { CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 import { ordenarCategorias } from './dominio/categorias.js';
 import { escolherMaquininha } from './pagamentos/roteador.js';
 import { validarRetirada, listarRetiradas, lerPix, salvarPix } from './cliente.js';
 import { conferirEstoque, disponibilidade, travaLigada, modoTeste } from './trava.js';
 import { enviarCobranca, naviConfigurado } from './pagamentos/navi.js';
 import { recargasPendentes, confirmarRecarga } from './carteira.js';
+import { carregarPromocoes } from './promocao.js';
+import { precoDaHora, dentroDaAgenda } from './dominio/promocao.js';
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 const r2 = (x) => Math.round(x * 100) / 100;
 const FORMAS = ['pix', 'debito', 'credito', 'dinheiro'];
 const ABERTAS = ['aberta', 'aguardando_pagamento'];
+/** Mensagem quando o Dono desligou a venda: o app do cliente para de aceitar pedidos (quem já pagou continua recebendo). */
+export const AVISO_DESLIGADO = 'Os pedidos pelo celular estão desligados agora. Peça no balcão.';
+/** Combo com algum item que saiu do cardápio (arquivado). Usado como condição SQL, sobre o alias `p` do produto. */
+export const COMBO_COM_ITEM_FORA = 'EXISTS (SELECT 1 FROM combo_item ci JOIN produto x ON x.id = ci.produto_id WHERE ci.combo_id = p.id AND x.ativo = 0)';
 
 /** O "dia" do bar vira às 6h (horário de Brasília): vendas da 1h da manhã de sábado contam para sexta. */
 export { lerComanda, conferirQuitacao, getCardapio, r2, id8, erro };
@@ -83,19 +90,32 @@ export async function esperaDoDia(db) {
   return { media_min: mins.length ? Math.round((mins.reduce((a, b) => a + b, 0) / mins.length) * 10) / 10 : null, amostra: mins.length, padrao_min: padrao };
 }
 
+// Micro-cache do cardápio por isolate, só no Cloudflare (fora dele, como nos testes, não guarda nada).
+const NO_WORKER = typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
+let cacheCardapio = null;
+
 async function getCardapio(db) {
-  const { results } = await db.prepare(
-    `SELECT id, nome, categoria, preco_venda AS preco, tempo_preparo_min AS tempo FROM produto WHERE ativo = 1 AND preco_venda IS NOT NULL ORDER BY nome`).all();
-  const [disp, espera] = await Promise.all([disponibilidade(db, results.map((p) => p.id)), esperaDoDia(db)]);
+  const [{ results }, disp, espera, promos, cfgDesl] = await Promise.all([
+    db.prepare(`SELECT p.id, p.nome, p.categoria, p.preco_venda AS preco, p.tempo_preparo_min AS tempo, p.agenda FROM produto p
+                WHERE p.ativo = 1 AND p.preco_venda IS NOT NULL AND NOT ${COMBO_COM_ITEM_FORA} ORDER BY p.nome`).all(),
+    disponibilidade(db, null),
+    esperaDoDia(db),
+    carregarPromocoes(db),
+    db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(CHAVE_DESLIGADOS).first()]);
+  const fechado = lerDesligados(cfgDesl?.valor).includes('venda');   // venda desligada pelo Dono: o cardápio continua visível, mas sem pedir
   const porCat = new Map();
+  const agora = new Date();
   for (const p of results) {
+    if (!dentroDaAgenda(p.agenda, agora)) continue;   // produto que é promoção só aparece na janela dele
     const c = p.categoria ?? 'Outros';
     if (!porCat.has(c)) porCat.set(c, []);
     const r = disp.get(p.id);   // quantas dá para vender; só informado quando é pouco (não expõe o estoque todo)
-    porCat.get(c).push({ id: p.id, nome: p.nome, preco: p.preco, tempo: p.tempo, restam: r != null && r <= 20 ? r : null });
+    const preco = precoDaHora({ preco_venda: p.preco }, promos.get(p.id) ?? [], agora);   // preço da hora (promoção, se valer agora)
+    porCat.get(c).push({ id: p.id, nome: p.nome, preco: preco.preco, ...(preco.promo ? { preco_normal: preco.preco_normal } : {}),
+      tempo: p.tempo, restam: r != null && r <= 20 ? r : null });
   }
-  const r = json({ categorias: ordenarCategorias(porCat.keys()).map((nome) => ({ nome, produtos: porCat.get(nome) })), espera });
-  r.headers.set('cache-control', 'public, max-age=5, s-maxage=10');   // o cardápio é lido por todo cliente; 5 s alivia o banco (a trava no servidor continua valendo)
+  const r = json({ categorias: ordenarCategorias(porCat.keys()).map((nome) => ({ nome, produtos: porCat.get(nome) })), espera, fechado, aviso: fechado ? AVISO_DESLIGADO : null });
+  r.headers.set('cache-control', 'public, max-age=5');   // o cardápio é lido por todo cliente; 5 s alivia o banco (a trava no servidor continua valendo)
   return r;
 }
 
@@ -126,8 +146,12 @@ async function mudarItem(db, id, corpo) {
   if (!ABERTAS.includes(c.status)) return erro('Essa comanda já foi fechada.', 409);
   const delta = Number(corpo?.delta);
   if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 99) return erro('Quantidade inválida.');
-  const p = await db.prepare('SELECT id, nome, preco_venda FROM produto WHERE id = ? AND ativo = 1').bind(Number(corpo?.produto_id)).first();
+  const p = await db.prepare(`SELECT p.id, p.nome, p.preco_venda, p.agenda, ${COMBO_COM_ITEM_FORA} AS fora FROM produto p WHERE p.id = ? AND p.ativo = 1`).bind(Number(corpo?.produto_id)).first();
   if (!p || p.preco_venda == null) return erro('Produto não encontrado ou sem preço.', 404);
+  const agora = new Date();
+  if (delta > 0 && p.fora) return erro('Este combo tem um item que saiu do cardápio.', 409);   // tirar do pedido continua permitido
+  if (delta > 0 && !dentroDaAgenda(p.agenda, agora)) return erro('Fora do horário da promoção.', 409);
+  const preco = precoDaHora(p, (await carregarPromocoes(db, [p.id])).get(p.id) ?? [], agora).preco;   // a venda guarda o preço da hora
   const linha = c.itens.find((i) => i.produto_id === p.id);
   if (delta > 0) {
     const demanda = new Map(c.itens.map((i) => [i.produto_id, i.quantidade]));
@@ -140,7 +164,7 @@ async function mudarItem(db, id, corpo) {
     await (q > 0 ? db.prepare('UPDATE item_pedido SET quantidade = ? WHERE id = ?').bind(q, linha.id)
                  : db.prepare('DELETE FROM item_pedido WHERE id = ?').bind(linha.id)).run();
   } else if (delta > 0) {
-    await db.prepare('INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES (?, ?, ?, ?, ?)').bind(id, p.id, p.nome, delta, p.preco_venda).run();
+    await db.prepare('INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES (?, ?, ?, ?, ?)').bind(id, p.id, p.nome, delta, preco).run();
   }
   const total = await recalcular(db, id);
   if (c.pago > total + 0.005 || (c.pago + c.pendente > total + 0.005 && c.pendente > 0)) {
@@ -248,7 +272,12 @@ async function configurarMaquininha(db, id, corpo) {
 
 export async function rotearVenda(request, env, url) {
   const db = env.DB, m = request.method, p = url.pathname;
-  if (m === 'GET' && p === '/api/venda/cardapio') return getCardapio(db);
+  if (m === 'GET' && p === '/api/venda/cardapio') {
+    if (NO_WORKER && cacheCardapio && cacheCardapio.ate > Date.now()) return new Response(cacheCardapio.corpo, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=5' } });
+    const r = await getCardapio(db);
+    if (NO_WORKER && r.ok) cacheCardapio = { ate: Date.now() + 5000, corpo: await r.clone().text() };
+    return r;
+  }
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha', 401);
   let corpo = {};

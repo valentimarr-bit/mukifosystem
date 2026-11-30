@@ -85,12 +85,12 @@
   .linha-foto > :last-child { min-width:0; }
   .gradefoto { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
   .cartao-foto { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px; text-align:center; cursor:pointer; }
-  .cartao-foto .foto-mini { width:100%; height:130px; border-radius:8px; }
+  .cartao-foto .foto-mini { width:100%; height:auto; aspect-ratio:4/3; border-radius:8px; }
   .cartao-foto div { margin-top:6px; font-size:14px; line-height:1.25; }
   .cartao-foto.falta { border-style:dashed; }
   #dlgFoto { border:none; border-radius:16px; background:var(--card); color:var(--txt); width:min(92vw,440px); padding:20px; }
   #dlgFoto::backdrop { background:rgba(0,0,0,.7); }
-  #dlgFoto .previa { width:100%; height:260px; object-fit:contain; background:var(--bg); border-radius:10px; margin:10px 0; display:block; }
+  #dlgFoto .previa { width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; background:var(--bg); border-radius:10px; margin:10px 0; display:block; }
   #dlgFoto .acoes { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
   #dlgFoto .acoes .btn { flex:1; min-width:120px; text-align:center; text-decoration:none; }
   #dlgProduto { border:none; border-radius:16px; background:var(--card); color:var(--txt); width:min(94vw,560px); max-height:92vh; padding:20px; }
@@ -101,6 +101,9 @@
   #dlgProduto input:not([type=checkbox]), #dlgProduto select { width:100%; }
   #dlgProduto .lfi { display:grid; grid-template-columns:1fr 84px 38px 42px; gap:6px; align-items:center; margin-bottom:6px; }
   #dlgProduto .acoes { display:flex; gap:8px; margin-top:14px; } #dlgProduto .acoes .btn { flex:1; }
+  #dlgProduto .foto-mini { width:128px; height:96px; }
+  #dlgProduto [hidden] { display:none !important; }
+  #prodExcluir { background:var(--bad); color:#fff; border-color:var(--bad); }
   .faixa-alerta { background:var(--aviso-bg); color:var(--aviso-txt); border-radius:10px; padding:10px 14px; margin-bottom:12px; }
   tr.em-alerta td:first-child { box-shadow:inset 4px 0 0 var(--bad); }
   th[data-ordem] { cursor:pointer; user-select:none; white-space:nowrap; }
@@ -114,12 +117,18 @@
     body { background:#fff; color:#000; } header, main > *:not(#cupom) { display:none !important; }
     #cupom { display:block; width:58mm; font:12px/1.3 "Courier New",monospace; white-space:pre-wrap; }
   }
+  .dias-botoes { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .dias-botoes .dia { min-width:52px; padding:12px 10px; font-weight:600; }
+  .dias-botoes .dia[aria-pressed="true"] { background:var(--acc); color:var(--on-acc); border-color:var(--acc); }
+  .promo-linha { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:8px 0; border-bottom:1px solid var(--line); }
+  .promo-linha .acoes { margin:0; gap:6px; }
+  .tag-promo { font-size:13px; background:var(--acc); color:var(--on-acc); border-radius:6px; padding:2px 6px; margin-left:6px; white-space:nowrap; }
 </style>
 </head>
 <body data-sem-botao-visual>
-<script src="/entrar.js"></script><script src="/ordenar.js"></script>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ordenar.js"></script>
 <header>
-  <b>MUKIFO</b><span id="atalhos" style="margin-left:auto;display:flex;gap:4px"><a href="/venda.html" data-modulo="venda" style="color:var(--acc);padding:0 12px;align-self:center;font-weight:700">Venda →</a><a href="/producao.html" data-modulo="producao" style="color:var(--acc);padding:0 12px;align-self:center;font-weight:700">Produção →</a><a href="/torneio.html" data-modulo="campeonato" style="color:var(--acc);padding:0 12px;align-self:center;font-weight:700">Campeonato →</a><a href="/pagamentos.html" data-modulo="financeiro" style="color:var(--acc);padding:0 12px;align-self:center;font-weight:700">Pagamentos →</a><a href="/canais.html" data-modulo="venda" style="color:var(--acc);padding:0 12px;align-self:center;font-weight:700">iFood/99 →</a><a href="/manual.html" style="color:var(--acc);padding:0 12px;align-self:center;font-weight:700">📖 Manual</a><a href="/pix.html" data-modulo="financeiro" style="color:var(--acc);padding:0 12px;align-self:center;font-weight:700">Monitor Pix →</a><a href="/fiscal.html" data-modulo="financeiro" style="color:var(--acc);padding:0 12px;align-self:center;font-weight:700">Notas fiscais →</a></span>
+  <b>MUKIFO</b>
   <div class="navg" id="grupos"></div><div class="navg sub" id="subabas"></div>
   <nav id="navAbas">
     <button data-aba="estoque" aria-pressed="true">Estoque</button>
@@ -168,9 +177,10 @@
   <section id="planilhas" hidden></section>
 
   <section id="produtos" hidden>
-    <div class="bar"><button class="btn prim" id="novoProduto">＋ Novo produto</button><input id="pBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"></div>
+    <div class="bar"><button class="btn prim" id="novoProduto">＋ Novo produto</button><input id="pBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><button class="btn" id="verArquivados">Ver arquivados</button></div>
     <p class="mut">Toque num produto para editar nome, preço e ficha. CMV = custo dos ingredientes pela ficha. Enquanto não houver compra registrada, o custo usa o preço estimado da planilha.</p>
     <table><thead><tr><th>Produto</th><th>Preço</th><th>CMV</th><th class="larga">Lucro</th><th>Lucro %</th><th></th></tr></thead><tbody id="tbProdutos"></tbody></table>
+    <div id="arquivadosBox" hidden><h3>Arquivados</h3><p class="mut">Produtos que já foram vendidos e saíram do cardápio. Continuam no histórico e no custo. Toque em Restaurar para voltarem.</p><div id="listaArquivados"></div></div>
   </section>
 
   <section id="desempenho" hidden>
@@ -238,19 +248,24 @@
 
     <h3>🎨 Design</h3>
     <div class="bar"><label>Tema <select id="tema" aria-label="Mudar o visual"></select></label><button class="btn prim" id="abrirVisual" type="button">Editar design (cores, botões, fonte, marca)</button></div>
-    <p class="mut">Vale para este aparelho. O superadmin pode salvar como padrão da casa dentro do editor.</p>
+    <p class="mut">Vale para este aparelho. O dono pode salvar como padrão da casa dentro do editor.</p>
 
     <h3>Trocar minha senha</h3>
     <div class="bar"><input type="text" autocomplete="username" hidden aria-hidden="true" tabindex="-1"><input id="cSenhaAtual" type="password" placeholder="Senha atual" autocomplete="current-password"><input id="cSenhaNova" type="password" placeholder="Senha nova (mín. 6)" autocomplete="new-password"><button class="btn prim" id="cTrocar">Trocar senha</button></div>
 
     <div id="areaSuper" hidden>
+      <h3>Módulos do sistema</h3>
+      <p class="mut">Desligado = some para todo mundo, inclusive para você. Nada é apagado. Ligue de volta quando quiser.</p>
+      <div id="modulosDono" class="card" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px"></div>
       <h3>Pessoas com acesso</h3>
       <table><thead><tr><th>Nome</th><th>Cargo</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table>
       <h3>O que cada pessoa enxerga</h3>
-      <p class="mut">Marque os módulos de cada gerente. O servidor bloqueia o resto, não só esconde o botão. O superadmin sempre vê tudo.</p>
+      <p class="mut">Marque os módulos de cada gerente e de cada atendente. O servidor bloqueia o resto, não só esconde o botão. O dono sempre vê tudo.</p>
       <div id="permissoes"></div>
-      <h3>Adicionar gerente</h3>
-      <div class="bar"><input id="uNome" placeholder="Nome"><input id="uSenha" type="password" placeholder="Senha (mín. 6)" autocomplete="new-password"><button class="btn prim" id="uCriar">Adicionar</button></div>
+      <h3>Adicionar pessoa</h3>
+      <div class="bar"><input id="uNome" placeholder="Nome"><input id="uSenha" type="password" placeholder="Senha provisória (mín. 6)" autocomplete="new-password"><select id="uCargo" aria-label="Cargo"><option value="gerente">Gerente</option><option value="atendente">Atendente</option></select><button class="btn prim" id="uCriar">Adicionar</button></div>
+      <p class="mut">A pessoa vai criar a própria senha no primeiro acesso.</p>
+      <div class="bar"><button class="btn" id="lgCriar" type="button">Criar logins iniciais (Gerente e Atendente)</button></div>
       <h3>Pedidos pelo celular (Pix)</h3>
       <p class="mut">Os clientes só conseguem pedir depois que você colocar a chave Pix do bar. Link para o cliente: <b>/cliente.html</b></p>
       <div class="bar"><input id="pixChave" placeholder="Chave Pix (CNPJ, e-mail, celular...)"><input id="pixNome" placeholder="Nome no Pix (máx. 25)"><input id="pixCidade" placeholder="Cidade (máx. 15)"><button class="btn prim" id="pixSalvar">Salvar Pix</button></div>
@@ -274,8 +289,29 @@
     <div class="bar"><button class="btn" id="sair">Sair deste aparelho</button></div>
   </section>
 
+  <dialog id="dlgLogins" style="max-width:94vw;width:420px">
+    <h3>Criar logins iniciais</h3>
+    <p class="mut">Vai criar o login “Gerente” e o login “Atendente”. Digite a senha provisória que você vai passar para eles.</p>
+    <label for="lgSenha">Senha provisória (mín. 6)</label><input id="lgSenha" type="password" autocomplete="new-password">
+    <p class="neg" id="lgErro"></p>
+    <div class="acoes"><button class="btn" id="lgCancelar" type="button">Cancelar</button><button class="btn prim" id="lgOk" type="button">Criar</button></div>
+  </dialog>
+
+  <dialog id="dlgRedefinir" style="max-width:94vw;width:420px">
+    <h3 id="rdTitulo">Redefinir senha</h3>
+    <p class="mut">Digite a nova senha provisória. A pessoa troca depois, se quiser.</p>
+    <label for="rdSenha">Senha nova (mín. 6)</label><input id="rdSenha" type="password" autocomplete="new-password">
+    <p class="neg" id="rdErro"></p>
+    <div class="acoes"><button class="btn" id="rdCancelar" type="button">Cancelar</button><button class="btn prim" id="rdOk" type="button">Salvar senha</button></div>
+  </dialog>
+
   <dialog id="dlgProduto">
     <h3 id="prodTitulo"></h3>
+    <div class="linha-foto" style="margin-top:8px"><img class="foto-mini vazia" id="prodFotoPrevia" alt="">
+      <div><div class="mut" id="prodFotoMsg"></div>
+        <button class="btn" id="prodTrocarFoto">Trocar foto</button> <button class="btn" id="prodTirarFoto">Tirar foto</button> <button class="btn" id="prodAjustarFoto">Ajustar enquadramento</button></div></div>
+    <input type="file" id="prodArquivo" accept="image/*" hidden>
+    <input type="file" id="prodCamera" accept="image/*" capture="environment" hidden>
     <label for="prodNome">Nome (igual ao do sistema de vendas)</label><input id="prodNome" autocomplete="off">
     <label class="chk"><input type="checkbox" id="prodPronta"> Pronta entrega (não passa pela produção — o cliente só busca no balcão)</label>
     <label for="prodTempo">Tempo de preparo (min) — vazio usa o padrão</label><input id="prodTempo" inputmode="decimal" placeholder="ex.: 4">
@@ -288,6 +324,26 @@
     <div id="prodFicha"></div>
     <button class="btn" id="prodAddIng">＋ Ingrediente</button>
     <p class="mut" id="prodMsg"></p>
+    <div class="acoes" id="prodExcluirBox" hidden><button class="btn" id="prodExcluir">Excluir produto</button></div>
+    <p class="mut" id="prodExcluirAviso" hidden>Se já foi vendido, ele vai para Arquivados e pode voltar.</p>
+    <div id="promoBox" hidden>
+      <h4>🏷️ Promoção</h4>
+      <p class="mut">Preço mais barato em dias e horários escolhidos. Vale no cardápio, na venda e no pedido pelo celular.</p>
+      <div id="promoLista"></div>
+      <p class="mut" id="promoMsgLista"></p>
+      <div class="mut" style="margin-top:12px"><b>Nova promoção</b></div>
+      <label for="promoPreco">Preço promocional (R$)</label><input id="promoPreco" inputmode="decimal" placeholder="ex.: 30,00">
+      <div id="promoForm"></div>
+      <p class="mut" id="promoMsg"></p>
+      <div class="acoes"><button class="btn prim" id="promoSalvar">Salvar promoção</button></div>
+    </div>
+    <div id="agendaBox" hidden>
+      <h4>Só aparece em</h4>
+      <p class="mut">Para produto que já é uma promoção (receita própria, ex.: "PROMO HEINEKEN LATÃO"). Fora desse horário ele some do cardápio e não pode ser vendido. Sem marcar nada = sempre.</p>
+      <div id="agendaForm"></div>
+      <p class="mut" id="agendaMsg"></p>
+      <div class="acoes"><button class="btn" id="agendaSempre">Sempre</button><button class="btn prim" id="agendaSalvar">Salvar horário</button></div>
+    </div>
     <div class="acoes"><button class="btn" id="prodFechar">Cancelar</button><button class="btn prim" id="prodSalvar">Salvar</button></div>
   </dialog>
 
@@ -300,7 +356,7 @@
       <a class="btn" id="fotoGoogle" target="_blank" rel="noopener">Procurar no Google</a>
     </div>
     <p class="mut" id="fotoMsg"></p>
-    <div class="acoes"><button class="btn" id="fotoRemover">Remover foto</button><button class="btn" id="fotoFechar">Fechar</button></div>
+    <div class="acoes"><button class="btn prim" id="fotoAjustar">Ajustar enquadramento</button><button class="btn" id="fotoRemover">Remover foto</button><button class="btn" id="fotoFechar">Fechar</button></div>
   </dialog>
 
   <pre id="cupom"></pre>
@@ -353,10 +409,11 @@ document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('
 }));
 
 async function api(caminho, corpo) {
-  const op = corpo ? { method: 'POST', body: JSON.stringify(corpo), headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() } } : {};
+  const cab = { authorization: 'Bearer ' + Mukifo.token() };
+  const op = corpo ? { method: 'POST', body: JSON.stringify(corpo), headers: { ...cab, 'content-type': 'application/json' } } : { headers: cab };
   const r = await fetch(caminho, op);
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && corpo) { Mukifo.pedir(carregarEstoque); }
+  if (r.status === 401) { Mukifo.pedir(carregarEstoque); }
   if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status);
   return j;
 }
@@ -451,10 +508,11 @@ async function carregarProdutos() {
   p.sort((a, b) => (b.tem_ficha - a.tem_ficha) || ((a.lucro_pct ?? 999) - (b.lucro_pct ?? 999)));
   produtosLista = p;
   desenharProdutos();
+  if (!$('#arquivadosBox').hidden) mostrarArquivados();
 }
 function desenharProdutos() {
   const q = $('#pBusca').value.toLowerCase();
-  $('#tbProdutos').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q)).map((x) => `<tr><td><div class="linha-foto">${Fotos.miniatura('produtos', x.id, 40)}<div>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}</div></div></td>
+  $('#tbProdutos').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q)).map((x) => `<tr><td><div class="linha-foto">${Fotos.miniatura('produtos', x.id, 40)}<div>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}${x.promo_agora ? ' <span class="tag-promo">🏷️ Promoção agora</span>' : ''}</div></div></td>
     <td>${brl(x.preco_venda)}</td><td>${x.tem_ficha ? brl(x.cmv) : '—'}</td><td class="larga">${x.tem_ficha ? brl(x.lucro) : '—'}</td>
     <td class="${x.lucro_pct != null && x.lucro_pct < 60 ? 'neg' : ''}">${x.tem_ficha && x.lucro_pct != null ? fmt(x.lucro_pct) + '%' : '—'}</td>
     <td><button class="btn" data-editar-produto="${x.id}">Editar</button></td></tr>`).join('');
@@ -497,8 +555,79 @@ async function abrirProduto(id) {
   $('#prodAtivo').checked = pEdit.ativo; $('#prodAtivoBox').hidden = !id;
   $('#prodFicha').innerHTML = pEdit.ficha.map(linhaFicha).join('');
   $('#prodMsg').textContent = id ? 'Se mudar o nome, ele precisa continuar igual ao do sistema de vendas, senão os relatórios novos não encontram o produto.' : '';
+  $('#prodExcluirBox').hidden = !id; $('#prodExcluirAviso').hidden = !id;
+  prodFotoMostrar();
+  promoMostrar(id);
   $('#dlgProduto').showModal();
 }
+/** Foto do produto dentro do editar. Só dá para trocar depois de salvar o produto (precisa do número dele). */
+function prodFotoMostrar() {
+  const u = pEdit?.id ? Fotos.url('produtos', pEdit.id) : null;
+  $('#prodFotoPrevia').src = u || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
+  $('#prodFotoPrevia').style.visibility = u ? 'visible' : 'hidden';
+  $('#prodFotoMsg').textContent = !pEdit?.id ? 'Salve o produto primeiro para pôr a foto.' : u ? 'Foto atual' : 'Sem foto ainda';
+  $('#prodTrocarFoto').disabled = $('#prodTirarFoto').disabled = !pEdit?.id;
+  $('#prodAjustarFoto').disabled = !u;
+}
+async function prodEnviarFoto(arquivo) {
+  if (!pEdit?.id) return;
+  $('#prodFotoMsg').textContent = 'Ajuste a foto e toque em Salvar…';
+  try {
+    const v = await Fotos.novaFoto('produtos', pEdit.id, arquivo, Mukifo.token(), pEdit.nome, pEdit.preco_venda);
+    prodFotoMostrar(); desenharProdutos();
+    $('#prodFotoMsg').textContent = v ? 'Foto salva ✓' : 'Nada foi trocado.';
+  } catch (e) { $('#prodFotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
+}
+async function prodAjustarFoto() {
+  if (!pEdit?.id) return;
+  $('#prodFotoMsg').textContent = 'Abrindo a foto original…';
+  try {
+    const v = await Fotos.ajustarFoto('produtos', pEdit.id, Mukifo.token(), pEdit.nome, pEdit.preco_venda);
+    prodFotoMostrar(); desenharProdutos();
+    $('#prodFotoMsg').textContent = v ? 'Enquadramento salvo ✓' : 'Nada foi trocado.';
+  } catch (e) { $('#prodFotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
+}
+$('#prodAjustarFoto').addEventListener('click', prodAjustarFoto);
+$('#prodTrocarFoto').addEventListener('click', () => $('#prodArquivo').click());
+$('#prodTirarFoto').addEventListener('click', () => $('#prodCamera').click());
+$('#prodArquivo').addEventListener('change', () => { const f = $('#prodArquivo').files[0]; $('#prodArquivo').value = ''; if (f) prodEnviarFoto(f); });
+$('#prodCamera').addEventListener('change', () => { const f = $('#prodCamera').files[0]; $('#prodCamera').value = ''; if (f) prodEnviarFoto(f); });
+
+$('#prodExcluir').addEventListener('click', async () => {
+  if (!pEdit?.id) return;
+  if (!confirm(`Excluir "${pEdit.nome}"?\n\nSe já foi vendido, ele vai para Arquivados e pode voltar.\nSe nunca foi vendido, é apagado de vez.`)) return;
+  $('#prodExcluir').disabled = true;
+  try {
+    const r = await chamar('/api/produtos/' + pEdit.id, 'DELETE');
+    $('#dlgProduto').close(); fCatalogo.produtos = null; await carregarProdutos();
+    alertar(r.apagado ? 'Produto excluído ✓' : 'Produto arquivado ✓ (está em Arquivados, se precisar voltar)', 'pos');
+  } catch (e) { $('#prodMsg').textContent = e.message; }
+  $('#prodExcluir').disabled = false;
+});
+
+$('#verArquivados').addEventListener('click', async () => {
+  if (!$('#arquivadosBox').hidden) { $('#arquivadosBox').hidden = true; return; }
+  await mostrarArquivados();
+});
+async function mostrarArquivados() {
+  if (!Mukifo.token()) return Mukifo.pedir(mostrarArquivados);
+  try {
+    const lista = await chamar('/api/produtos/arquivados', 'GET');
+    $('#listaArquivados').innerHTML = lista.length
+      ? `<table><tbody>${lista.map((x) => `<tr><td><div class="linha-foto">${Fotos.miniatura('produtos', x.id, 40)}<div>${esc(x.nome)}<div class="mut">${esc(x.categoria ?? '')}</div></div></div></td><td><button class="btn prim" data-restaurar="${x.id}">Restaurar</button></td></tr>`).join('')}</tbody></table>`
+      : '<p class="mut">Nenhum produto arquivado.</p>';
+    $('#arquivadosBox').hidden = false;
+  } catch (e) { alertar(e.message, 'neg'); }
+}
+$('#listaArquivados').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-restaurar]'); if (!b) return;
+  b.disabled = true;
+  try {
+    await chamar('/api/produtos/' + b.dataset.restaurar + '/restaurar', 'POST', {});
+    fCatalogo.produtos = null; await carregarProdutos();
+    alertar('Produto restaurado ✓', 'pos');
+  } catch (e) { alertar(e.message, 'neg'); b.disabled = false; }
+});
 const semAcento = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const insumoPorNome = (n) => insumosLista.find((i) => semAcento(i.nome) === semAcento(n));
 $('#prodAddIng').addEventListener('click', () => $('#prodFicha').insertAdjacentHTML('beforeend', linhaFicha()));
@@ -524,6 +653,107 @@ $('#prodSalvar').addEventListener('click', async () => {
   $('#prodSalvar').disabled = false;
 });
 $('#prodFechar').addEventListener('click', () => $('#dlgProduto').close());
+
+// ---- promoções e agenda ("Só aparece em") ----
+const DIAS_NOMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+/** Formulário de janela (dias, horário, datas). Os ids ganham o prefixo p (promo ou agenda). */
+function formJanela(p) {
+  return `<div class="mut" style="margin-top:8px">Dias da semana (sem marcar nenhum = todos os dias)</div>
+    <div class="dias-botoes" data-dias="${p}">${DIAS_NOMES.map((n, i) => `<button type="button" class="btn dia" data-dia="${i}" aria-pressed="false">${n}</button>`).join('')}</div>
+    <div class="linha-foto" style="gap:8px;flex-wrap:wrap">
+      <div><label for="${p}Ini">Horário de</label><input type="time" id="${p}Ini"></div>
+      <div><label for="${p}Fim">até</label><input type="time" id="${p}Fim"></div>
+    </div>
+    <p class="mut">Se o "até" for menor que o "de" (ex.: 22:00 até 02:00), a promoção passa da meia-noite.</p>
+    <div class="linha-foto" style="gap:8px;flex-wrap:wrap">
+      <div><label for="${p}DataIni">Data inicial (opcional)</label><input type="date" id="${p}DataIni"></div>
+      <div><label for="${p}DataFim">Data final (opcional)</label><input type="date" id="${p}DataFim"></div>
+    </div>`;
+}
+$('#promoForm').innerHTML = formJanela('promo');
+$('#agendaForm').innerHTML = formJanela('agenda');
+document.querySelectorAll('.dias-botoes').forEach((el) => el.addEventListener('click', (ev) => {
+  const b = ev.target.closest('.dia'); if (!b) return;
+  b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+}));
+function lerJanelaForm(p) {
+  const dias = [...document.querySelectorAll(`[data-dias="${p}"] .dia[aria-pressed="true"]`)].map((b) => Number(b.dataset.dia));
+  return { dias: dias.length ? dias : null, hora_inicio: $(`#${p}Ini`).value || null, hora_fim: $(`#${p}Fim`).value || null,
+    data_inicio: $(`#${p}DataIni`).value || null, data_fim: $(`#${p}DataFim`).value || null };
+}
+function preencherJanela(p, j = {}) {
+  const marcados = new Set(j.dias ?? []);
+  document.querySelectorAll(`[data-dias="${p}"] .dia`).forEach((b) => b.setAttribute('aria-pressed', marcados.has(Number(b.dataset.dia)) ? 'true' : 'false'));
+  $(`#${p}Ini`).value = j.hora_inicio ?? ''; $(`#${p}Fim`).value = j.hora_fim ?? '';
+  $(`#${p}DataIni`).value = j.data_inicio ?? ''; $(`#${p}DataFim`).value = j.data_fim ?? '';
+}
+/** Texto curto de uma janela: "Sex, Sáb · 22:00 às 02:00 · de 27/11 a 28/11". */
+function descreverJanela(j) {
+  const partes = [];
+  partes.push(j.dias?.length ? j.dias.map((d) => DIAS_NOMES[d]).join(', ') : 'todos os dias');
+  if (j.hora_inicio && j.hora_fim) partes.push(`${j.hora_inicio} às ${j.hora_fim}`);
+  const br = (d) => d.split('-').reverse().slice(0, 2).join('/');
+  if (j.data_inicio || j.data_fim) partes.push(`${j.data_inicio ? 'a partir de ' + br(j.data_inicio) : ''}${j.data_inicio && j.data_fim ? ' ' : ''}${j.data_fim ? 'até ' + br(j.data_fim) : ''}`);
+  return partes.join(' · ');
+}
+let promosDoProduto = [];
+function promoDesenhar() {
+  $('#promoLista').innerHTML = promosDoProduto.length ? promosDoProduto.map((x) => `<div class="promo-linha">
+      <div><b>R$ ${fmt(x.preco, 2)}</b> · ${esc(descreverJanela(x))}
+        <div class="mut">${!x.ativo ? 'Pausada' : x.agora ? '🏷️ Valendo agora' : 'Programada (ainda não está no horário)'}</div></div>
+      <div class="acoes"><button class="btn" data-alternar-promo="${x.id}" data-ativo="${x.ativo ? 0 : 1}">${x.ativo ? 'Pausar' : 'Ativar'}</button>
+        <button class="btn" data-apagar-promo="${x.id}">Apagar</button></div></div>`).join('')
+    : '<p class="mut">Nenhuma promoção cadastrada para este produto.</p>';
+}
+async function promoMostrar(id) {
+  $('#promoBox').hidden = !id; $('#agendaBox').hidden = !id;
+  $('#promoMsg').textContent = ''; $('#agendaMsg').textContent = ''; $('#promoMsgLista').textContent = '';
+  $('#promoPreco').value = '';
+  preencherJanela('promo', {});
+  if (!id) return;
+  const ag = pEdit.agenda;   // o servidor manda dias como texto ('2,3'); a tela usa lista
+  preencherJanela('agenda', ag ? { ...ag, dias: ag.dias ? String(ag.dias).split(',').map(Number) : null } : {});
+  try { promosDoProduto = (await chamar('/api/produtos/' + id + '/promocoes', 'GET')).promocoes; promoDesenhar(); }
+  catch (e) { $('#promoMsgLista').textContent = e.message; }
+}
+const promoCorpo = () => ({ preco: lerNumero($('#promoPreco').value), ...lerJanelaForm('promo') });
+$('#promoSalvar').addEventListener('click', async () => {
+  $('#promoMsg').textContent = '';
+  $('#promoSalvar').disabled = true;
+  try {
+    const r = await chamar('/api/produtos/' + pEdit.id + '/promocoes', 'POST', promoCorpo());
+    promosDoProduto = r.promocoes; promoDesenhar();
+    $('#promoPreco').value = ''; preencherJanela('promo', {});
+    $('#promoMsg').textContent = 'Promoção salva ✓';
+    fCatalogo.produtos = null; await carregarProdutos();
+  } catch (e) { $('#promoMsg').textContent = e.message; }
+  $('#promoSalvar').disabled = false;
+});
+$('#promoLista').addEventListener('click', async (ev) => {
+  const a = ev.target.closest('[data-alternar-promo]'), d = ev.target.closest('[data-apagar-promo]');
+  try {
+    if (a) {
+      const r = await chamar('/api/promocoes/' + a.dataset.alternarPromo, 'PUT', { ativo: a.dataset.ativo === '1' });
+      promosDoProduto = r.promocoes;
+    } else if (d) {
+      if (!confirm('Apagar esta promoção?')) return;
+      const r = await chamar('/api/promocoes/' + d.dataset.apagarPromo, 'DELETE');
+      promosDoProduto = r.promocoes;
+    } else return;
+    promoDesenhar(); fCatalogo.produtos = null; await carregarProdutos();
+  } catch (e) { $('#promoMsgLista').textContent = e.message; }
+});
+async function agendaSalvar(corpo) {
+  $('#agendaMsg').textContent = '';
+  try {
+    await chamar('/api/produtos/' + pEdit.id + '/agenda', 'PUT', corpo);
+    pEdit.agenda = Object.values(corpo).some((v) => v && (!Array.isArray(v) || v.length)) ? corpo : null;
+    $('#agendaMsg').textContent = 'Horário salvo ✓';
+    fCatalogo.produtos = null; await carregarProdutos();
+  } catch (e) { $('#agendaMsg').textContent = e.message; }
+}
+$('#agendaSalvar').addEventListener('click', () => agendaSalvar(lerJanelaForm('agenda')));
+$('#agendaSempre').addEventListener('click', () => { preencherJanela('agenda', {}); agendaSalvar({}); });
 
 function desenharContagem() {
   $('#contagemLista').innerHTML = `<table><tbody>${estoque.map((i, k) => `
@@ -652,21 +882,38 @@ async function chamarConta(url, corpo, metodo = 'POST') {
   if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status);
   return j;
 }
+const ROTULO_CARGO = { superadmin: 'Dono', gerente: 'Gerente', atendente: 'Atendente' };
 async function carregarConta() {
   try {
     const { usuario } = await chamarConta('/api/auth/eu', null, 'GET');
     Mukifo.atualizarUsuario(usuario);
     $('#contaOla').textContent = 'Olá, ' + usuario.nome;
-    $('#contaPapel').textContent = usuario.papel === 'superadmin' ? 'Você é o superadmin: pode adicionar pessoas e passar o cargo.' : 'Você é gerente.';
+    $('#contaPapel').textContent = usuario.papel === 'superadmin' ? 'Você é o Dono: pode adicionar pessoas e passar o cargo.' : `Você é ${(ROTULO_CARGO[usuario.papel] ?? 'da equipe').toLowerCase()}.`;
     $('#areaSuper').hidden = usuario.papel !== 'superadmin';
     if (usuario.papel === 'superadmin') {
       const us = await chamarConta('/api/usuarios', null, 'GET');
+      carregarModulosDono();
       Cadastros.carregarPermissoes();
-      $('#tbUsuarios').innerHTML = us.map((u) => `<tr><td>${esc(u.nome)}</td><td>${u.papel === 'superadmin' ? 'Superadmin' : 'Gerente'}</td><td>${u.papel === 'gerente' ? `<button class="btn" data-passar="${u.id}" data-nome="${esc(u.nome)}">Passar o cargo de superadmin</button>` : ''}</td></tr>`).join('');
+      $('#tbUsuarios').innerHTML = us.map((u) => `<tr><td>${esc(u.nome)}</td><td>${esc(ROTULO_CARGO[u.papel] ?? u.papel)}</td><td>${u.papel === 'superadmin' ? '' : `<div class="bar"><button class="btn" data-senha-id="${u.id}" data-nome="${esc(u.nome)}">Redefinir senha</button><button class="btn" data-ativo-id="${u.id}" data-ativo="${u.ativo ? 1 : 0}">${u.ativo ? 'Desativar' : 'Ativar'}</button>${u.papel === 'gerente' ? `<button class="btn" data-passar="${u.id}" data-nome="${esc(u.nome)}">Passar o cargo de dono</button>` : ''}</div>`}</td></tr>`).join('');
       carregarVenda();
     }
   } catch (e) { msgConta(e.message, 'neg'); }
 }
+// Módulos do sistema (só o Dono): um interruptor por módulo, gravado na hora.
+async function carregarModulosDono() {
+  const cfg = await chamarConta('/api/modulos', null, 'GET');
+  const off = new Set(cfg.desligados);
+  $('#modulosDono').innerHTML = cfg.modulos.map((m) => `<label class="chk" style="display:flex;align-items:center;gap:10px;padding:6px 0;${off.has(m.id) ? 'opacity:.6' : ''}"><input type="checkbox" role="switch" data-modulo="${esc(m.id)}" ${off.has(m.id) ? '' : 'checked'} style="width:22px;height:22px;flex:none"><span>${esc(m.nome)}</span><span class="mut">${off.has(m.id) ? 'desligado' : 'ligado'}</span></label>`).join('');
+}
+$('#modulosDono').onchange = async (e) => {
+  const t = e.target.closest('[data-modulo]'); if (!t) return;
+  const desligados = [...document.querySelectorAll('#modulosDono [data-modulo]')].filter((x) => !x.checked).map((x) => x.dataset.modulo);
+  try {
+    await chamarConta('/api/modulos', { desligados }, 'PUT');
+    msgConta(desligados.includes(t.dataset.modulo) ? 'Módulo desligado para todo mundo.' : 'Módulo ligado de novo.');
+    await carregarModulosDono(); await aplicarPermissoes(); Cadastros.carregarPermissoes();
+  } catch (er) { t.checked = !t.checked; msgConta(er.message, 'neg'); }
+};
 let maqLista = [];
 async function carregarVenda() {
   const pix = await chamarConta('/api/venda/pix', null, 'GET');
@@ -693,14 +940,60 @@ $('#cTrocar').addEventListener('click', async () => {
   catch (e) { msgConta(e.message, 'neg'); }
 });
 $('#uCriar').addEventListener('click', async () => {
-  try { await chamarConta('/api/usuarios', { nome: $('#uNome').value, senha: $('#uSenha').value }); $('#uNome').value = $('#uSenha').value = ''; msgConta('Gerente adicionado.'); carregarConta(); }
+  try { await chamarConta('/api/usuarios', { nome: $('#uNome').value, senha: $('#uSenha').value, cargo: $('#uCargo').value }); $('#uNome').value = $('#uSenha').value = ''; msgConta('Pessoa adicionada.'); carregarConta(); }
   catch (e) { msgConta(e.message, 'neg'); }
 });
+// Criar logins iniciais: pede a senha num diálogo próprio e cria Gerente e Atendente.
+async function criarPessoa(nome, cargo, senha) {
+  const r = await fetch('/api/usuarios', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() }, body: JSON.stringify({ nome, senha, cargo }) });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, erro: j.erro };
+}
+$('#lgCriar').onclick = () => { $('#lgSenha').value = ''; $('#lgErro').textContent = ''; $('#dlgLogins').showModal(); $('#lgSenha').focus(); };
+$('#lgCancelar').onclick = () => $('#dlgLogins').close();
+$('#lgOk').onclick = async () => {
+  const senha = $('#lgSenha').value;
+  if (senha.length < 6) { $('#lgErro').textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+  $('#lgOk').disabled = true;
+  try {
+    const criados = [], ja = [], falhas = [];
+    for (const [nome, cargo] of [['Gerente', 'gerente'], ['Atendente', 'atendente']]) {
+      const r = await criarPessoa(nome, cargo, senha);
+      if (r.ok) criados.push(nome); else if (r.status === 409) ja.push(nome); else falhas.push(`${nome}: ${r.erro || 'erro ' + r.status}`);
+    }
+    $('#lgSenha').value = ''; $('#dlgLogins').close();
+    const partes = [];
+    if (criados.length) partes.push(`Criado: ${criados.join(' e ')}.`);
+    if (ja.length) partes.push(`Já existia: ${ja.join(' e ')}.`);
+    if (falhas.length) partes.push(`Não foi possível criar: ${falhas.join('; ')}.`);
+    msgConta(partes.join(' ') || 'Nada para criar.', falhas.length ? 'neg' : 'pos');
+    carregarConta();
+  } catch (e) { $('#lgErro').textContent = e.message; }
+  finally { $('#lgOk').disabled = false; }
+};
+// Redefinir senha de uma pessoa: diálogo próprio.
+let rdId = null;
+$('#rdCancelar').onclick = () => $('#dlgRedefinir').close();
+$('#rdOk').onclick = async () => {
+  const senha = $('#rdSenha').value;
+  if (senha.length < 6) { $('#rdErro').textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+  try { await chamarConta('/api/usuarios/' + rdId, { senha }, 'PUT'); $('#rdSenha').value = ''; $('#dlgRedefinir').close(); msgConta('Senha trocada. Avise a pessoa.'); }
+  catch (e) { $('#rdErro').textContent = e.message; }
+};
 $('#tbUsuarios').addEventListener('click', async (ev) => {
+  const s = ev.target.closest('[data-senha-id]');
+  if (s) { rdId = s.dataset.senhaId; $('#rdTitulo').textContent = 'Redefinir senha de ' + s.dataset.nome; $('#rdSenha').value = ''; $('#rdErro').textContent = ''; $('#dlgRedefinir').showModal(); $('#rdSenha').focus(); return; }
+  const a = ev.target.closest('[data-ativo-id]');
+  if (a) {
+    const ativo = a.dataset.ativo !== '1';
+    try { await chamarConta('/api/usuarios/' + a.dataset.ativoId, { ativo }, 'PUT'); msgConta(ativo ? 'Pessoa ativada.' : 'Pessoa desativada. Ela não entra até ser ativada de novo.'); carregarConta(); }
+    catch (e) { msgConta(e.message, 'neg'); }
+    return;
+  }
   const b = ev.target.closest('[data-passar]'); if (!b) return;
-  const senha = prompt(`Para passar o cargo de superadmin para ${b.dataset.nome}, digite a SUA senha:`);
+  const senha = prompt(`Para passar o cargo de dono para ${b.dataset.nome}, digite a SUA senha:`);
   if (!senha) return;
-  try { await chamarConta('/api/auth/passar-cargo', { usuarioId: Number(b.dataset.passar), senha }); msgConta(`${b.dataset.nome} agora é o superadmin. Você virou gerente.`); carregarConta(); }
+  try { await chamarConta('/api/auth/passar-cargo', { usuarioId: Number(b.dataset.passar), senha }); msgConta(`${b.dataset.nome} agora é o dono. Você virou gerente.`); carregarConta(); }
   catch (e) { msgConta(e.message, 'neg'); }
 });
 $('#sair').addEventListener('click', () => Mukifo.sair());
@@ -736,7 +1029,7 @@ $('#fGrade').addEventListener('click', (ev) => {
 function abrirFoto(tipo, id, nome) {
   fAtual = { tipo, id, nome };
   $('#fotoNome').textContent = nome;
-  $('#fotoMsg').textContent = 'Use uma foto sua ou da divulgação do fornecedor. O sistema reduz o tamanho sozinho.';
+  $('#fotoMsg').textContent = 'Use uma foto sua ou da divulgação do fornecedor. Depois de escolher, você ajusta o enquadramento antes de salvar.';
   $('#fotoGoogle').href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(nome + (tipo === 'insumos' ? ' garrafa' : ''));
   atualizarPrevia();
   $('#dlgFoto').showModal();
@@ -746,20 +1039,26 @@ function atualizarPrevia() {
   $('#fotoPrevia').src = u || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
   $('#fotoPrevia').style.visibility = u ? 'visible' : 'hidden';
   $('#fotoRemover').hidden = !u;
+  $('#fotoAjustar').hidden = !u;
 }
 $('#fotoEscolher').addEventListener('click', () => $('#fotoArquivo').click());
 $('#fotoArquivo').addEventListener('change', async () => {
   const f = $('#fotoArquivo').files[0]; $('#fotoArquivo').value = '';
   if (!f) return;
   $('#fotoMsg').textContent = 'Enviando…';
-  try { await Fotos.enviar(fAtual.tipo, fAtual.id, f, Mukifo.token()); $('#fotoMsg').textContent = 'Foto salva ✓'; atualizarPrevia(); carregarFotos(); }
+  try { const v = await Fotos.novaFoto(fAtual.tipo, fAtual.id, f, Mukifo.token(), fAtual.nome); $('#fotoMsg').textContent = v ? 'Foto salva ✓' : 'Nada foi trocado.'; atualizarPrevia(); carregarFotos(); }
+  catch (e) { $('#fotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
+});
+$('#fotoAjustar').addEventListener('click', async () => {
+  $('#fotoMsg').textContent = 'Abrindo a foto original…';
+  try { const v = await Fotos.ajustarFoto(fAtual.tipo, fAtual.id, Mukifo.token(), fAtual.nome); $('#fotoMsg').textContent = v ? 'Enquadramento salvo ✓' : 'Nada foi trocado.'; atualizarPrevia(); carregarFotos(); }
   catch (e) { $('#fotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
 });
 $('#fotoRemover').addEventListener('click', async () => {
   try { await Fotos.remover(fAtual.tipo, fAtual.id, Mukifo.token()); atualizarPrevia(); carregarFotos(); $('#fotoMsg').textContent = 'Foto removida.'; }
   catch (e) { $('#fotoMsg').textContent = e.message; }
 });
-// Várias de uma vez: o nome do arquivo diz de quem é (ex.: "caipirinha.jpg"); a foto é cortada em quadrado do centro.
+// Várias de uma vez: o nome do arquivo diz de quem é (ex.: "caipirinha.jpg"); a foto entra centralizada em 4:3, sem editor.
 $('#fVarias').addEventListener('click', () => { if (!Mukifo.token()) return Mukifo.pedir(); $('#fVariasArq').click(); });
 $('#fVariasArq').addEventListener('change', async () => {
   const arqs = [...$('#fVariasArq').files]; $('#fVariasArq').value = '';
@@ -774,7 +1073,7 @@ $('#fVariasArq').addEventListener('change', async () => {
     try { await Fotos.enviar(tipo, item.id, f, Mukifo.token()); ok++; }
     catch (e) { if (/Entre/.test(e.message)) { Mukifo.pedir(); break; } falhou.push(f.name + ' (' + e.message + ')'); }
   }
-  msg.textContent = `${ok} foto(s) enviada(s).` + (sem.length ? ` Sem item correspondente: ${sem.join(', ')} — renomeie o arquivo com o nome do produto ou use o toque no item.` : '') + (falhou.length ? ` Falharam: ${falhou.join('; ')}.` : '');
+  msg.textContent = `${ok} foto(s) enviada(s). Toque em Ajustar para enquadrar.` + (sem.length ? ` Sem item correspondente: ${sem.join(', ')} — renomeie o arquivo com o nome do produto ou use o toque no item.` : '') + (falhou.length ? ` Falharam: ${falhou.join('; ')}.` : '');
   carregarFotos();
 });
 $('#fotoFechar').addEventListener('click', () => $('#dlgFoto').close());
@@ -825,7 +1124,18 @@ $('#aSalvar').addEventListener('click', async () => {
 });
 
 async function aplicarPermissoes() { try { const j = await chamarConta('/api/auth/eu', null, 'GET'); Mukifo.atualizarUsuario?.(j.usuario); Cadastros.aplicarModulos(j.usuario.modulos); } catch {} }
-if (Mukifo.token()) { carregarEstoque(); window.addEventListener('load', aplicarPermissoes); } else Mukifo.pedir(() => { carregarEstoque(); aplicarPermissoes(); });
+// Primeiro as permissões (esconde abas sem módulo); depois abre a aba do endereço (#aba) se ela estiver visível, senão a primeira visível.
+async function iniciarTelas() {
+  if (window.Menu && Mukifo.token()) Menu.barra();
+  await aplicarPermissoes();
+  const visiveis = [...document.querySelectorAll('#navAbas button[data-aba]')].filter((b) => !b.hidden);
+  const pedida = location.hash.slice(1);
+  const alvo = visiveis.find((b) => b.dataset.aba === pedida) ?? visiveis[0];
+  if (!alvo) return;
+  alvo.click();
+  if (alvo.dataset.aba === 'estoque') carregarEstoque();   // só com o módulo de estoque
+}
+if (Mukifo.token()) window.addEventListener('load', iniciarTelas); else Mukifo.pedir(() => iniciarTelas());
 </script>
 </body>
 </html>

@@ -5,12 +5,18 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 ## 1. Primeiros passos
 
 ### Entrar e quem vê o quê
-- Quem trabalha entra com **nome e senha**. O primeiro acesso cria o **superadmin** (o dono), usando o código de primeiro acesso guardado na Cloudflare.
-- O superadmin vê tudo e, na aba **Conta**, escolhe o que cada gerente pode ver (painel de permissões). O sistema também bloqueia no servidor: esconder o botão não é o único cuidado.
+- **Sem login, ninguém entra na gestão.** Abrindo o endereço do sistema, aparece a tela **Entrar** (`/entrar.html`): nome e senha. Quem é cliente toca em **"📱 Sou cliente: fazer pedido"** e vai para o app do cliente.
+- **Três cargos:** **Dono** (vê tudo), **Gerente** (o que o dono liberar; por padrão quase tudo, menos Desempenho, Financeiro e Excel) e **Atendente** (por padrão só **Venda** e **Produção**). O servidor também bloqueia: esconder o botão não é o único cuidado.
+- Depois de entrar, cada um cai na **tela inicial** (`/inicio.html`) com botões grandes só do que pode usar.
+- **Senha provisória:** login criado pelo dono (ou senha redefinida por ele) obriga a pessoa a criar a própria senha no primeiro acesso. Senhas fáceis como 123456 não são aceitas como senha definitiva.
+- **5 senhas erradas seguidas** bloqueiam aquele nome por 15 minutos.
+- **Dono perdeu a senha:** na tela Entrar, toque em **"Sou o dono e perdi a senha"** e use o código de primeiro acesso guardado na Cloudflare (`CODIGO_PRIMEIRO_ACESSO`). Depois de usar, troque esse código na Cloudflare.
+- O primeiro acesso cria o **Dono**, usando o mesmo código. Na aba **Conta**, o dono cria os logins (**Criar logins iniciais** faz Gerente e Atendente de uma vez), escolhe o cargo, redefine senha, desativa e escolhe o que cada um vê (painel de permissões).
 - **Zerar testes** (aba Conta, só superadmin): apaga pedidos, cobranças, carteira dos clientes, caixa e pontos dos clientes (volta tudo a zero) e devolve ao estoque o que as vendas tiraram. Mantém produtos, estoque, fotos, clientes, pessoas e o histórico importado. Não dá para desfazer.
-- **Login de demonstração** (botão "Só quero ver" na tela de entrada): entra sem senha, com todas as telas liberadas, para mostrar o sistema (7 dias). Só não gerencia pessoas nem passa o cargo. **Vem ligado**: para desligar, crie `LOGIN_DEMO` = `nao` na Cloudflare (Settings → Variables and Secrets).
+- **Login de demonstração** ("Só quero ver"): **vem desligado**. Para ligar, crie `LOGIN_DEMO` = `sim` na Cloudflare. Ligado, só deixa olhar: não altera nada e não vê clientes, financeiro, caixa nem cancelamentos.
 - Módulos que podem ser liberados ou escondidos: Venda, Produção, Caixa, Estoque, Recomendado, Produtos e lucro, Combos, Níveis, Fotos, Registrar, Fornecedores, Clientes, Campeonato, Desempenho, Financeiro e Excel. **Desempenho, Financeiro e Excel** vêm desligados para gerentes novos.
-- A sessão fica salva no aparelho. Para trocar de pessoa, use **Conta → Sair**.
+- **Módulos do sistema (só o Dono):** na aba **Conta**, o card **Módulos do sistema** tem um interruptor por módulo, gravado na hora. **Desligado = some para todo mundo, inclusive para você. Nada é apagado.** Some das abas, do menu e da tela inicial; a página do módulo volta para a tela inicial; e o servidor recusa os pedidos dele com "Este módulo está desligado pelo dono.". Ligue de volta quando quiser e tudo volta como estava. Os módulos desligados aparecem riscados e marcados como "(desligado pelo dono)" no painel de permissões de cada pessoa. Desligar **Venda** tira o balcão e os canais (iFood e 99) do ar, e **também para os pedidos do app do cliente**: o cardápio continua aberto para a pessoa olhar, mas aparece o aviso "Os pedidos pelo celular estão desligados agora. Peça no balcão." e o botão de pedir fica desligado ("Pedidos desligados"). Não entra pedido novo nem recarga nova. Quem já pagou continua acompanhando o pedido, vê o QR e retira normalmente.
+- A sessão fica salva no aparelho por 14 dias. Para trocar de pessoa, use **Sair** na barra do topo.
 
 ### Visual e modo teste
 - O visual (Escuro, Claro, Vinho, Alto contraste) é escolhido na gestão e fica salvo no aparelho.
@@ -49,14 +55,38 @@ O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, per
 ### Produtos e lucro
 Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, montar a **ficha técnica** (ingredientes e quantidades) e desativar. Mostra custo (CMV) e lucro por produto. O custo de cada drink vem da ficha técnica.
 
+**Foto do produto:** dentro do editar aparece a foto atual. Toque em **Trocar foto** para escolher uma imagem ou em **Tirar foto** para usar a câmera; a foto abre no **Ajustar foto** antes de salvar. Depois de salvar o produto, **Ajustar enquadramento** reabre a foto original para mudar o recorte. A aba Fotos continua para enviar várias de uma vez.
+
+**Excluir produto:** no editar, o botão vermelho **Excluir produto** pede confirmação. Se o produto nunca foi vendido, ele é apagado de vez. **Se já foi vendido, ele vai para Arquivados e pode voltar.** Arquivado some do cardápio, da venda, da lista de compras e dos canais, mas continua no histórico de vendas e no CMV. Para ver os arquivados, toque em **Ver arquivados** na aba Produtos e depois em **Restaurar** para o produto voltar ao cardápio.
+
+**Promoção com preço e horário:** no editar de um produto, a seção **🏷️ Promoção** tem o preço promocional e os dias da semana (toque nos dias; sem marcar nenhum = todos). Escolha o horário de/até (se o "até" for menor que o "de", ex.: 22:00 até 02:00, a promoção passa da meia-noite e a madrugada conta como a noite do dia em que começou) e, se quiser, as datas inicial e final. Toque em **Salvar promoção**. Cada promoção aparece na lista com **Pausar/Ativar** e **Apagar**. Quando uma promoção está valendo, o produto mostra **🏷️ Promoção agora** na lista de produtos. Se um produto tem várias promoções valendo ao mesmo tempo, vale a mais barata. A promoção aparece no cardápio do balcão e do cliente (o preço antigo fica riscado) e a venda guarda o preço da hora.
+
+**Promoções convertidas (29/11/2026):** seis produtos que eram cópias com "PROMO" no nome (Mukifo, Jagerbomb, Kurtz n' Coke, Kit dos Guri, Litrão Brahma e Litrão Original) viraram promoção do produto normal, mas ficam **pausadas**. Para cada um: abra o produto → **🏷️ Promoção** → marque os dias e o horário → **Ativar**. Enquanto não ativar, o produto normal vende pelo preço cheio.
+
+**Só aparece em (produto que é promoção):** para um produto que já é uma promoção em si, com receita própria (ex.: "PROMO HEINEKEN LATÃO"), a seção **Só aparece em** define a janela em que ele existe: dias, horário e datas. Fora dela, o produto some do cardápio e não pode ser vendido ("Fora do horário da promoção."). Sem marcar nada, ele fica sempre disponível. Depois de salvar, o botão **Sempre** tira a janela.
+
 ### Combos
 Pacotes de produtos com preço próprio. A baixa de estoque desce nos itens de dentro do combo.
+
+**Item arquivado:** se algum produto dentro do combo for arquivado (Produtos → Arquivados), o combo **some do cardápio** (balcão e app do cliente) e não pode ser vendido: o sistema responde "Este combo tem um item que saiu do cardápio.". Quem já tem o combo na comanda pode tirar do pedido. Restaure o produto para o combo voltar.
 
 ### Níveis (alertas de estoque)
 Define, por item, com quantas embalagens o sistema avisa que está acabando.
 
 ### Fotos
-Grade de fotos de produtos e insumos, com filtro "só os que faltam", tirar ou escolher a foto e remover. A foto é cortada do centro em quadrado e reduzida (640 px) no próprio aparelho antes de subir. **Enviar várias fotos**: escolha vários arquivos de uma vez; cada um vai para o item que tem o nome parecido com o do arquivo (ex.: `caipirinha-de-limao.jpg`, `Heineken.png`). Arquivo que não acha item, ou que combina com mais de um, é listado para você renomear ou subir pelo toque no item.
+Grade de fotos de produtos e insumos, com filtro "só os que faltam", tirar ou escolher a foto e remover. Toda foto fica no formato **4:3** (o mesmo do cardápio do cliente).
+
+**Como ajustar a foto (Ajustar foto):** ao escolher ou tirar uma foto, abre a tela **Ajustar foto** com um quadro 4:3. O que aparece dentro do quadro é exatamente o que vai para o app.
+- **Mover:** arraste a foto com o dedo (ou com o mouse).
+- **Aproximar e afastar:** pinça com dois dedos, a roda do mouse, ou a barra **Tamanho** (à esquerda, a foto **cabe inteira**; à direita, **4×**).
+- **↺ Girar:** gira a foto 90 graus.
+- **Centralizar:** volta a foto para o meio.
+- **Salvar** grava a foto; **Cancelar** (ou Esc) desiste sem mudar nada.
+- Embaixo do quadro aparece uma prévia com o nome e o preço, como no cardápio.
+
+A foto original fica guardada. Para mudar o recorte depois, toque no item (ou no produto, em **Editar**) e em **Ajustar enquadramento**: a foto original abre com o recorte que você tinha salvo. Foto antiga, que já foi cortada antes, abre do jeito que está.
+
+**Enviar várias fotos**: escolha vários arquivos de uma vez; cada um vai para o item que tem o nome parecido com o do arquivo (ex.: `caipirinha-de-limao.jpg`, `Heineken.png`). Elas entram centralizadas em 4:3, sem abrir o ajuste de cada uma. Depois, toque no item e em **Ajustar enquadramento** para ajustar. Arquivo que não acha item, ou que combina com mais de um, é listado para você renomear ou subir pelo toque no item.
 
 ### Registrar
 Registro de compras, contagem de estoque e importação do relatório de vendas.
@@ -93,14 +123,19 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 - A **trava de estoque** impede vender o que não tem (pode ser desligada).
 
 ## 5. Produção
+- **Cancelar pedido:** botão "✖ Cancelar pedido" no fim de cada cartão (para quem tem a permissão **Cancelar pedidos**; vem ligada para gerentes). O motivo é obrigatório. Se o pedido já foi pago, escolha como o dinheiro volta: no **saldo do cliente** (só quem tem conta; pago com saldo volta sozinho), **devolvido no balcão** ou **sem devolução**. Marque se os itens voltam para o estoque (vem marcado quando ainda não começou o preparo). Os pontos do cliente daquele pedido saem. O cliente vê "Pedido cancelado pelo bar".
+- **📜 Cancelados:** histórico dos últimos 30 dias — número, itens, cliente, motivo, quem cancelou, quando, quanto tinha entrado e como voltou. Não dá para apagar.
 - Quadro com três colunas: **Recebido**, **Em produção** e **Entregue**.
 - Cada pedido mostra o tempo de espera. É possível marcar **pronto por item** e fazer **entrega parcial** (REP 1, REP 2…), quando só parte do pedido ficou pronta.
 - O cliente é avisado quando o pedido fica pronto: vibração e som na tela, e notificação no celular quando os avisos push estão configurados.
 - No balcão, a entrega confere o **QR** do cliente. Pedido do app que ainda não foi pago aparece como **não pago**: não entregue.
 
 ## 6. App do cliente
-- **A primeira tela é o login.** A conta fica salva no aparelho e define o que a pessoa vê. Dá para entrar com celular e senha (e com Google, quando configurado). Há "esqueci a senha" por e-mail, quando o envio de e-mail está configurado.
+- **A primeira tela é o login.** A conta fica salva no aparelho e define o que a pessoa vê. Dá para entrar com celular e senha (e com Google, quando configurado). Há "esqueci a senha": o código de 6 dígitos chega pelo WhatsApp do bar (quando a izapia está ligada) e/ou por e-mail (quando o Resend está configurado); sem nenhum dos dois, o código sai no balcão.
 - **Pedir:** o cliente escolhe os itens, paga no Pix ou com saldo e **só então** o pedido é aceito. O QR do pedido é validado no balcão.
+- **Pedidos desligados:** quando o Dono desliga o módulo **Venda**, o app mostra a faixa "Os pedidos pelo celular estão desligados agora. Peça no balcão." e o botão fica como "Pedidos desligados". Pedido novo, pagar com saldo e recarga são recusados. Pedido que já foi pago continua valendo (status, QR e retirada).
+- **Vários pedidos:** com um pedido feito, o cliente continua no cardápio e pode fazer outros. O botão 🧾 no topo mostra os pedidos abertos (fica verde quando algum está pronto); tocando, volta para o QR. O aviso de "pronto" toca mesmo com o cliente olhando o cardápio.
+- **Botão voltar do celular:** volta um passo (do carrinho ou do pedido para o cardápio, do setor para a lista de setores). Só sai do app quando já está no começo do cardápio.
 - **Carteira:** saldo pré-pago por recarga via Pix. O saldo pode ser usado nos pedidos e na inscrição de campeonatos.
 - **Níveis de cliente:** não aparecem mais no app do cliente (cartão de convite, nível no botão e tela de níveis). O cálculo continua por trás e o painel Clientes ainda mostra. Nunca aparecem pontos ou valores gastos.
 - Atalhos no topo: 🏆 campeonato e 🎱 fila da sinuca.

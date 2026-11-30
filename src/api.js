@@ -2,6 +2,8 @@
 import { usuarioLogado, rotearAuth } from './auth.js';
 import { rotearFotos } from './fotos.js';
 import { rotearProdutos } from './produtos.js';
+import { rotearPromocoes, carregarPromocoes } from './promocao.js';
+import { precoDaHora } from './dominio/promocao.js';
 import { rotearVenda } from './venda.js';
 import { rotearCliente } from './cliente.js';
 import { rotearCombos } from './combos.js';
@@ -18,6 +20,7 @@ import { rotearCanais } from './canais.js';
 import { rotearPagamentos } from './pagamentos/aviso.js';
 import { rotearAuditoria } from './auditoria.js';
 import { rotearProducao } from './producao.js';
+import { rotearCancelamento } from './cancelamento.js';
 import { moduloDaRota } from './dominio/modulos.js';
 import {
   normalizarNome, painelEstoque, consumoPorVendas, cmv, produtosSemFicha, sugestaoCompra,
@@ -144,9 +147,10 @@ async function getListaCompras(db, url) {
 }
 
 async function getProdutos(db) {
-  const [insumos, produtos] = await Promise.all([carregarInsumos(db), carregarProdutos(db)]);
+  const [insumos, produtos, promos] = await Promise.all([carregarInsumos(db), carregarProdutos(db), carregarPromocoes(db)]);
   const porNome = new Map(insumos.map((i) => [i.nome, i]));
   const precos = new Map(insumos.map((i) => [i.nome, precoDe(i)]));
+  const agora = new Date();
   return json(produtos.map((p) => {
     const c = cmv(p, porNome, precos);
     const lucro = p.preco_venda != null ? p.preco_venda - c : null;
@@ -154,6 +158,7 @@ async function getProdutos(db) {
       id: p.id, produto: p.nome, categoria: p.categoria ?? null, preco_venda: p.preco_venda, cmv: r2(c), lucro: lucro == null ? null : r2(lucro),
       lucro_pct: lucro == null || !p.preco_venda ? null : Math.round((lucro / p.preco_venda) * 1000) / 10,
       tem_ficha: p.ficha.length > 0 || !p.baixa_estoque, ficha: p.ficha,
+      promo_agora: precoDaHora(p, promos.get(p.id) ?? [], agora).promo,   // 🏷️ badge: tem promoção valendo agora
     };
   }));
 }
@@ -414,9 +419,10 @@ import { modoTeste } from './trava.js';
 const TEMAS_OK = ['escuro', 'claro', 'vinho', 'chimarrao', 'oceano', 'grafite', 'areia', 'contraste'];
 async function visualDaCasa(request, env, db) {
   if (request.method === 'GET') {
-    const r = await db.prepare("SELECT valor FROM configuracao WHERE chave = 'visual'").first();
-    let v = null; try { v = r ? JSON.parse(r.valor) : null; } catch { /* vazio */ }
-    return json({ visual: v, teste: await modoTeste(db) });
+    const { results } = await db.prepare("SELECT chave, valor FROM configuracao WHERE chave IN ('visual', 'modo_teste')").all();
+    const c = Object.fromEntries(results.map((r) => [r.chave, r.valor]));
+    let v = null; try { v = c.visual ? JSON.parse(c.visual) : null; } catch { /* vazio */ }
+    return json({ visual: v, teste: c.modo_teste === 'sim' });
   }
   if (request.method !== 'PUT') return erro('Método não permitido', 405);
   const eu = await usuarioLogado(request, env);
@@ -476,10 +482,13 @@ export async function rotearApi(request, env, url) {
     const r = await db.batch(passos.map(([, sql]) => db.prepare(sql)));
     return json({ ok: true, apagado: Object.fromEntries(passos.map(([nome], i) => [nome, r[i]?.meta?.changes ?? 0])) });
   }
-  const modulo = moduloDaRota(p);
+  const modulo = moduloDaRota(p, request.method);
   if (modulo) {   // painel de permissões: o servidor também barra, não só esconde o botão
     const eu = await usuarioLogado(request, env);
-    if (eu && !eu.modulos.includes(modulo)) return erro('Seu login não tem acesso a esta parte. Peça ao superadmin.', 403);
+    if (!eu) return erro('Entre com seu nome e senha', 401);
+    const pedidos = [].concat(modulo);
+    if (pedidos.every((x) => (eu.desligados ?? []).includes(x))) return erro('Este módulo está desligado pelo dono.', 403);
+    if (!pedidos.some((x) => eu.modulos.includes(x))) return erro('Seu login não tem acesso a esta parte. Peça ao dono.', 403);
   }
   if (p.startsWith('/api/fotos')) return rotearFotos(request, env, url);
   if (p.startsWith('/api/venda/')) return rotearVenda(request, env, url);
@@ -494,6 +503,7 @@ export async function rotearApi(request, env, url) {
   if (p.startsWith('/api/conta/')) return rotearConta(request, env, url);
   if (p === '/api/clientes' || p.startsWith('/api/clientes/')) return rotearClientes(request, env, url);
   if (p === '/api/producao' || p.startsWith('/api/producao/')) return rotearProducao(request, env, url);
+  if (p === '/api/cancelamentos' || /^\/api\/pedidos\/[\w-]+\/cancelar$/.test(p)) return rotearCancelamento(request, env, url);
   if (p === '/api/fornecedores' || p.startsWith('/api/fornecedores/')) return rotearFornecedores(request, env, url);
   if (p === '/api/planilhas' || p.startsWith('/api/planilhas/')) return rotearPlanilhas(request, env, url);
   if (p === '/api/desempenho' && request.method === 'GET') return getDesempenho(request, env, url);
@@ -501,6 +511,7 @@ export async function rotearApi(request, env, url) {
   if (m === 'GET' && p === '/api/estoque') return getEstoque(db, url);
   if (m === 'GET' && p === '/api/lista-compras') return getListaCompras(db, url);
   if (m === 'GET' && p === '/api/produtos') return getProdutos(db);
+  if (/^\/api\/(produtos\/\d+\/(promocoes|agenda)|promocoes\/\d+)$/.test(p)) return rotearPromocoes(request, env, url);
   if (p === '/api/produtos' || p.startsWith('/api/produtos/')) return rotearProdutos(request, env, url);
   if (m === 'GET' && p === '/api/insumos') {
     const { results } = await db.prepare('SELECT id, nome, embalagem, unidade_ficha FROM insumo WHERE ativo = 1 ORDER BY nome').all();
