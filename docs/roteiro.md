@@ -47,6 +47,7 @@ Atualizado em 29/11/2026.
 - **Compras:** previsão do tempo ajustando a lista (Open-Meteo); pedido aos fornecedores por WhatsApp; carrinho montado no Zaffari/Bourbon (link VTEX); nota da compra dando entrada no estoque.
 - **Bar:** taxa de serviço e comissão do garçom; couvert/consumação mínima; bloqueio na saída; fiado com limite.
 - **Para vender a outros bares:** várias lojas; modo evento; saldo pré-pago.
+- **Serviço de QR gravado a laser (a decidir):** gravar o QR da mesa em madeira, acrílico ou metal, para durar mais que papel plastificado. Pode ser vendido como serviço à parte para outros bares que usarem o módulo Entrega, ou ficar como opção de compra dentro do próprio módulo. Precisa de definir o material, o prazo de entrega e o preço antes de decidir.
 
 ### Upgrade: celular verificado por WhatsApp (grátis) — feito (falta ligar)
 - Feito em 2026-11-30 (`src/whats_confirmar.js`, migração 0042): ver o manual, seção 13. Falta ligar: número dedicado, app na Meta e os três segredos (`WHATSAPP_NUMERO`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`).
