@@ -7,17 +7,28 @@ function inline(t) {
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
 }
 
+// Marca no fim do título: {modulo=id} ou {modulo=id1,id2}. A parte vai para data-modulo (só some se TODOS estiverem desligados).
+const MARCA = /\s*\{modulo=([a-z0-9_,-]+)\}\s*$/;
+
 export function mdParaHtml(md) {
-  const linhas = md.replace(/\r/g, '').split('\n'), out = [], toc = [];
+  const linhas = md.replace(/\r/g, '').split('\n'), out = [], toc = [], abertas = [];
+  // Fecha as seções abertas de nível igual ou maior ao do título novo (a mais de dentro fecha primeiro).
+  const fechar = (n) => { while (abertas.length && abertas[abertas.length - 1] >= n) { out.push('</section>'); abertas.pop(); } };
   let i = 0;
   while (i < linhas.length) {
     const l = linhas[i];
     if (!l.trim()) { i++; continue; }
     let m;
     if ((m = l.match(/^(#{1,4})\s+(.*)$/))) {
-      const n = m[1].length, id = slug(m[2]);
-      if (n === 2) toc.push({ id, texto: m[2] });
-      out.push(`<h${n} id="${id}">${inline(m[2])}</h${n}>`); i++; continue;
+      const n = m[1].length;
+      fechar(n);
+      let texto = m[2], modulo = null;
+      const marca = texto.match(MARCA);
+      if (marca) { modulo = marca[1]; texto = texto.slice(0, marca.index).trim(); }
+      const id = slug(texto);
+      if (modulo) { out.push(`<section data-modulo="${modulo}">`); abertas.push(n); }
+      if (n === 2) toc.push(modulo ? { id, texto, modulo } : { id, texto });
+      out.push(`<h${n} id="${id}">${inline(texto)}</h${n}>`); i++; continue;
     }
     if (/^\|.*\|\s*$/.test(l) && /^\|[\s:|-]+\|\s*$/.test(linhas[i + 1] ?? '')) {
       const cel = (s) => s.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
@@ -36,6 +47,7 @@ export function mdParaHtml(md) {
     const p = []; while (i < linhas.length && linhas[i].trim() && !/^(#{1,4}\s|\s*[-*]\s|\s*\d+\.\s|\|)/.test(linhas[i])) p.push(linhas[i++]);
     out.push(`<p>${inline(p.join(' '))}</p>`);
   }
+  fechar(0);
   return { html: out.join('\n'), toc };
 }
 
@@ -62,23 +74,45 @@ p,li{overflow-wrap:anywhere}li{margin:4px 0}code{background:var(--input);border:
 <header><h1>📖 Manual do sistema</h1><a href="/gestao.html">Gestão</a></header>
 <div class="corpo">
 <input id="busca" type="search" placeholder="Procurar no manual (ex.: troco, fila, nota fiscal)" aria-label="Procurar no manual">
-<nav class="toc">${toc.map((t) => `<a href="#${t.id}">${esc(t.texto)}</a>`).join('')}</nav>
+<p id="avisoOff" class="nada" hidden>Algumas partes estão escondidas porque o módulo está desligado (aba Conta).</p>
+<nav class="toc">${toc.map((t) => `<a href="#${t.id}"${t.modulo ? ` data-modulo="${t.modulo}"` : ''}>${esc(t.texto)}</a>`).join('')}</nav>
 <div id="nada" class="nada" hidden>Nada encontrado. Tente outra palavra.</div>
 <main id="texto">
 ${m.html}
 <h2 id="novidades">Novidades e alterações</h2>
 ${a.html}
 </main></div>
+<script src="/entrar.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
+const planos = []; const achatar = (no) => { for (const el of [...no.children]) { if (el.tagName === 'SECTION') achatar(el); else planos.push(el); } }; achatar($('#texto'));
 const blocos = []; let atual = null;
-for (const el of [...$('#texto').children]) { if (el.tagName === 'H2') { atual = { els: [el] }; blocos.push(atual); } else if (atual) atual.els.push(el); else (atual = { els: [el] }, blocos.push(atual)); }
+for (const el of planos) { if (el.tagName === 'H2') { atual = { els: [el] }; blocos.push(atual); } else if (atual) atual.els.push(el); else (atual = { els: [el] }, blocos.push(atual)); }
 const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+const escondidoPeloModulo = (el) => !!el.closest('[data-modulo][hidden]');
 $('#busca').addEventListener('input', (e) => {
   const q = norm(e.target.value.trim()); let achou = 0;
-  for (const b of blocos) { const ok = !q || b.els.some((el) => norm(el.textContent).includes(q)); b.els.forEach((el) => (el.hidden = !ok)); if (ok) achou++; }
+  for (const b of blocos) { const ok = !q || b.els.some((el) => !escondidoPeloModulo(el) && norm(el.textContent).includes(q)); b.els.forEach((el) => (el.hidden = !ok)); if (ok) achou++; }
   $('#nada').hidden = achou > 0;
 });
+</script>
+<script>
+(function () {
+  var tk = window.Mukifo ? window.Mukifo.token() : '';
+  if (!tk) return;
+  fetch('/api/modulos', { headers: { authorization: 'Bearer ' + tk } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      if (!j || !Array.isArray(j.desligados)) return;
+      var off = j.desligados, n = 0;
+      document.querySelectorAll('[data-modulo]').forEach(function (el) {
+        var ids = el.getAttribute('data-modulo').split(',');
+        if (ids.every(function (id) { return off.indexOf(id) >= 0; })) { el.hidden = true; n++; }
+      });
+      if (n) document.getElementById('avisoOff').hidden = false;
+    })
+    .catch(function () {});
+})();
 </script></body></html>
 `;
 }

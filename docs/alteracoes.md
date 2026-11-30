@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-11-30 — **Manual some com módulo desligado**: quando o Dono desliga um módulo (aba Conta), a parte dele no manual (seção e item do índice) fica escondida; o manual lê a lista em `/api/modulos` com o login de quem abre a página (`/manual.html`). Os títulos de `docs/manual.md` ganharam `{modulo=id}`.
 - 2026-11-30 — **Ver a senha**: todo campo de senha (entrar, trocar senha, criar conta, esqueci a senha, app do cliente) tem o botão 👁 para mostrar ou esconder o que foi digitado.
 - 2026-11-30 — **Lista de compras no celular**: o botão "Limpar" virou só uma lixeira 🗑 (o texto aparece no computador), sobrando espaço para "Finalizar compra" (`/compras/`).
 - 2026-11-30 — **Confirmação de e-mail**: o cliente e a equipe recebem um e-mail com o botão "Confirmar meu e-mail" (página `/confirmar-email.html`, link de 48 horas, uma vez). Cliente vê cartão amarelo na conta e a equipe, faixa amarela no topo (ambos com Reenviar; não bloqueia nada). Na aba Conta, a coluna E-mail mostra ✅ confirmado ou ⏳ não confirmado com Reenviar; o Google já confirmado conta como confirmado

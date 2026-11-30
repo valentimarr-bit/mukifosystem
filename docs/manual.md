@@ -23,7 +23,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 - **Login de demonstração** ("Só quero ver"): **vem desligado**. Para ligar, crie `LOGIN_DEMO` = `sim` na Cloudflare. Ligado, só deixa olhar: não altera nada e não vê clientes, financeiro, caixa nem cancelamentos.
 - Módulos que podem ser liberados ou escondidos: Venda, Produção, Caixa, Estoque, Recomendado, Produtos e lucro, Combos, Níveis, Fotos, Registrar, Fornecedores, Clientes, Campeonato, Desempenho, Financeiro e Excel. **Desempenho, Financeiro e Excel** vêm desligados para gerentes novos.
 - **Quem vê o quê (só o Dono):** na aba **Conta**, a tabela mostra uma linha por módulo e uma coluna por login ativo (gerente e atendente), como uma planilha. Toque na caixinha para ligar ou desligar; salva na hora e aparece **Salvo ✓**. Se algo não salvar, a caixinha volta e uma mensagem vermelha avisa. Toque no nome da pessoa (no topo da coluna) para abrir um menu com **Marcar tudo**, **Desmarcar tudo** e **Voltar ao padrão do cargo**. Quem tem a lista mudada à mão aparece com **● personalizado**. A última linha, **Resumo**, mostra quantos módulos ligados cada um vê. O Dono sempre vê tudo que estiver ligado.
-- **Sistema (todos):** a primeira coluna da tabela desliga um módulo para todo mundo, inclusive para você. **Desligado = some para todo mundo, inclusive para você. Nada é apagado.** A linha fica cinza e as caixinhas de cada pessoa ficam travadas (mostram "desligado para todos"), com o valor que cada um já tinha guardado. Some das abas, do menu e da tela inicial; a página do módulo volta para a tela inicial; e o servidor recusa os pedidos dele com "Este módulo está desligado pelo dono.". Ligue de volta quando quiser e tudo volta como estava. Desligar **Venda** tira o balcão e os canais (iFood e 99) do ar, e **também para os pedidos do app do cliente**: o cardápio continua aberto para a pessoa olhar, mas aparece o aviso "Os pedidos pelo celular estão desligados agora. Peça no balcão." e o botão de pedir fica desligado ("Pedidos desligados"). Não entra pedido novo nem recarga nova. Quem já pagou continua acompanhando o pedido, vê o QR e retira normalmente.
+- **Sistema (todos):** a primeira coluna da tabela desliga um módulo para todo mundo, inclusive para você. **Desligado = some para todo mundo, inclusive para você. Nada é apagado.** A linha fica cinza e as caixinhas de cada pessoa ficam travadas (mostram "desligado para todos"), com o valor que cada um já tinha guardado. Some das abas, do menu e da tela inicial; a página do módulo volta para a tela inicial; e o servidor recusa os pedidos dele com "Este módulo está desligado pelo dono.". Ligue de volta quando quiser e tudo volta como estava. Desligar um módulo também **esconde a parte dele neste manual** (a seção e o item do índice); o aviso "Algumas partes estão escondidas" aparece no topo. Desligar **Venda** tira o balcão e os canais (iFood e 99) do ar, e **também para os pedidos do app do cliente**: o cardápio continua aberto para a pessoa olhar, mas aparece o aviso "Os pedidos pelo celular estão desligados agora. Peça no balcão." e o botão de pedir fica desligado ("Pedidos desligados"). Não entra pedido novo nem recarga nova. Quem já pagou continua acompanhando o pedido, vê o QR e retira normalmente.
 - A sessão fica salva no aparelho por 14 dias. Para trocar de pessoa, use **Sair** na barra do topo.
 
 ### Confirmar o e-mail (clientes e equipe)
@@ -64,16 +64,16 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 
 ## 2. Gestão
 
-### Estoque
+### Estoque {modulo=estoque}
 O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, perdas). Nunca é sobrescrito. As colunas são clicáveis para ordenar: um toque ordena, o segundo inverte, o terceiro volta ao normal.
 
-### Recomendado (lista de compras)
+### Recomendado (lista de compras) {modulo=recomendado}
 - Mostra o que comprar na **segunda** (cobre terça e quarta) e na **quinta** (cobre quinta a domingo).
 - O mínimo de cada item é a média de consumo dos dias cobertos mais 20% de folga. A sugestão é o mínimo menos o que há em estoque, com arredondamentos (inteiros para cima; destilados pela garrafa mais próxima; limão e produção de 0,5 em 0,5).
 - Botões de gerar: **Segunda**, **Quinta** e **Pelo estoque**. "Pelo estoque" monta a lista só com o que está abaixo do mínimo ou do nível de alerta, sem depender do dia da semana.
 - No celular (`/compras/`) marca-se cada item com um toque. Funciona sem internet e envia quando a conexão volta. Ao finalizar, o sistema cria a compra por fornecedor, dá entrada no estoque e atualiza o preço real.
 
-### Produtos e lucro
+### Produtos e lucro {modulo=produtos}
 Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, montar a **ficha técnica** (ingredientes e quantidades) e desativar. Mostra custo (CMV) e lucro por produto. O custo de cada drink vem da ficha técnica.
 
 **Foto do produto:** dentro do editar aparece a foto atual. Toque em **Trocar foto** para escolher uma imagem ou em **Tirar foto** para usar a câmera; a foto abre no **Ajustar foto** antes de salvar. Depois de salvar o produto, **Ajustar enquadramento** reabre a foto original para mudar o recorte. A aba Fotos continua para enviar várias de uma vez.
@@ -86,15 +86,15 @@ Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, monta
 
 **Só aparece em (produto que é promoção):** para um produto que já é uma promoção em si, com receita própria (ex.: "PROMO HEINEKEN LATÃO"), a seção **Só aparece em** define a janela em que ele existe: dias, horário e datas. Fora dela, o produto some do cardápio e não pode ser vendido ("Fora do horário da promoção."). Sem marcar nada, ele fica sempre disponível. Depois de salvar, o botão **Sempre** tira a janela.
 
-### Combos
+### Combos {modulo=combos}
 Pacotes de produtos com preço próprio. A baixa de estoque desce nos itens de dentro do combo.
 
 **Item arquivado:** se algum produto dentro do combo for arquivado (Produtos → Arquivados), o combo **some do cardápio** (balcão e app do cliente) e não pode ser vendido: o sistema responde "Este combo tem um item que saiu do cardápio.". Quem já tem o combo na comanda pode tirar do pedido. Restaure o produto para o combo voltar.
 
-### Níveis (alertas de estoque)
+### Níveis (alertas de estoque) {modulo=niveis}
 Define, por item, com quantas embalagens o sistema avisa que está acabando.
 
-### Fotos
+### Fotos {modulo=fotos}
 Grade de fotos de produtos e insumos, com filtro "só os que faltam", tirar ou escolher a foto e remover. Toda foto fica no formato **4:3** (o mesmo do cardápio do cliente).
 
 **Como ajustar a foto (Ajustar foto):** ao escolher ou tirar uma foto, abre a tela **Ajustar foto** com um quadro 4:3. O que aparece dentro do quadro é exatamente o que vai para o app.
@@ -109,41 +109,41 @@ A foto original fica guardada. Para mudar o recorte depois, toque no item (ou no
 
 **Enviar várias fotos**: escolha vários arquivos de uma vez; cada um vai para o item que tem o nome parecido com o do arquivo (ex.: `caipirinha-de-limao.jpg`, `Heineken.png`). Elas entram centralizadas em 4:3, sem abrir o ajuste de cada uma. Depois, toque no item e em **Ajustar enquadramento** para ajustar. Arquivo que não acha item, ou que combina com mais de um, é listado para você renomear ou subir pelo toque no item.
 
-### Registrar
+### Registrar {modulo=registrar}
 Registro de compras, contagem de estoque e importação do relatório de vendas.
 
-### Fornecedores e Clientes
+### Fornecedores e Clientes {modulo=fornecedores,clientes}
 - **Fornecedores:** cadastro e contatos.
 - **Clientes:** lista de quem tem conta no app, pontos e nível, saldo da carteira e ajuste de saldo. O cliente enxerga só o **nível** (de Caramelo a Nota de 200), nunca os pontos nem quanto gastou.
 
-### Desempenho
+### Desempenho {modulo=desempenho}
 Relatórios e indicadores: vendas, tempos de preparo por etapa, CMV e comparativos.
 
 ### Atividades
 Aba para o superadmin: registro de quem fez o quê no sistema.
 
-## 3. Financeiro
+## 3. Financeiro {modulo=financeiro,caixa}
 
-### Caixa do turno
+### Caixa do turno {modulo=caixa}
 Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimento** (pôr dinheiro) e fecha o caixa contando o dinheiro. O sistema mostra a diferença entre o esperado e o contado. O dia do turno vira às 6h da manhã.
 
-### Contas a pagar
+### Contas a pagar {modulo=financeiro}
 - Cadastre contas (aluguel, luz, fornecedores). Marque **repete todo mês** nas fixas e use **Gerar contas do mês**.
 - **Paguei** dá baixa. A lixeira apaga.
 - **Nota fiscal da conta:** o botão **🧾 Lançar NF** guarda a chave de acesso (44 números, conferida pelo dígito verificador), número, série, emissão e CNPJ do fornecedor. Ao colar a chave, número, série e CNPJ preenchem sozinhos. A mesma nota não entra em duas contas. Dá para anexar a foto ou PDF da nota (até 900 KB) e consultar o CNPJ na Receita Federal.
 
-### Resultado do mês, Fluxo de caixa e Taxas
+### Resultado do mês, Fluxo de caixa e Taxas {modulo=financeiro}
 - **Resultado do mês:** faturamento menos taxas, custo das mercadorias e despesas.
 - **Fluxo de caixa:** o que entra e sai por semana, com contas vencidas e o que a casa tem a receber (pelos prazos de cada forma de pagamento).
 - **Taxas:** o quanto cada forma de pagamento (Pix, débito, crédito, dinheiro) cobra e em quantos dias o dinheiro cai.
 
-## 4. Venda no balcão
+## 4. Venda no balcão {modulo=venda}
 - Produtos por categoria, com botões grandes. Escolha a forma de pagamento (Pix, débito, crédito ou dinheiro) e, quando houver mais de uma maquininha, qual delas.
 - Dinheiro: o sistema calcula o **troco**.
 - O pedido pago desce para a **Produção** e dá baixa no estoque pela ficha técnica.
 - A **trava de estoque** impede vender o que não tem (pode ser desligada).
 
-## 5. Produção
+## 5. Produção {modulo=producao}
 - **Cancelar pedido:** botão "✖ Cancelar pedido" no fim de cada cartão (para quem tem a permissão **Cancelar pedidos**; vem ligada para gerentes). O motivo é obrigatório. Se o pedido já foi pago, escolha como o dinheiro volta: no **saldo do cliente** (só quem tem conta; pago com saldo volta sozinho), **devolvido no balcão** ou **sem devolução**. Marque se os itens voltam para o estoque (vem marcado quando ainda não começou o preparo). Os pontos do cliente daquele pedido saem. O cliente vê "Pedido cancelado pelo bar".
 - **📜 Cancelados:** histórico dos últimos 30 dias — número, itens, cliente, motivo, quem cancelou, quando, quanto tinha entrado e como voltou. Não dá para apagar.
 - Quadro com três colunas: **Recebido**, **Em produção** e **Entregue**.
@@ -169,7 +169,7 @@ O Pix do app é gerado com um código copia e cola e um QR. O sistema funciona d
 2. **Pix direto na chave** com o **Monitor de Pix** (seção 9).
 3. **Pix direto na chave, sem monitor:** a equipe confirma o pagamento à mão.
 
-## 7. Campeonato de sinuca
+## 7. Campeonato de sinuca {modulo=campeonato}
 
 ### Para o jogador (`/campeonato.html`)
 - Vê os campeonatos e as **modalidades** (por exemplo Bola 8, Bola 9).
@@ -226,7 +226,7 @@ O Pix do app é gerado com um código copia e cola e um QR. O sistema funciona d
 - Lança o placar pelo celular com os botões + e −, finaliza a partida (sinuca não empata) e pode **corrigir** uma partida já finalizada.
 - O prêmio é calculado sobre o que foi arrecadado e a diferença fica com a casa.
 
-## 8. Fila da sinuca
+## 8. Fila da sinuca {modulo=campeonato}
 
 ### Para o cliente (`/sinuca.html`)
 1. Entre na conta (a fila é só para quem tem cadastro).
@@ -242,7 +242,7 @@ Todo cliente começa com 100 pontos. Perde: chamado que não aparece (−15), de
 - **Marcar a localização do bar:** fique no meio do salão e toque **Usar minha localização como a do bar**. Sem isso a fila não abre para clientes. Ajuste o raio permitido e o tempo para chegar.
 - Criar, desativar e **liberar** mesas; remover pessoas da fila; **penalizar** ou **perdoar** a conduta de um cliente; ligar e desligar a fila.
 
-## 9. Pagamentos e Monitor de Pix
+## 9. Pagamentos e Monitor de Pix {modulo=financeiro}
 
 ### Gateway (`/pagamentos.html`)
 - Escolha como o Pix é cobrado: **manual** (chave do bar), **Mercado Pago** ou **Woovi**. Só o superadmin troca.
@@ -259,7 +259,7 @@ Para Pix que cai **direto na chave**, sem gateway.
 - Valor diferente nunca é aprovado: devolva ou ajuste o pedido.
 - O segredo do monitor funciona como senha: quem o tem consegue forjar um pagamento.
 
-## 10. Notas fiscais (NFC-e)
+## 10. Notas fiscais (NFC-e) {modulo=financeiro}
 - Em `/fiscal.html`. A emissão vem **desligada**; nada vai à Receita enquanto não for configurada.
 - **Para ligar:** contratar um emissor (Focus NFe) com certificado digital A1 e CSC da SEFAZ-RS; guardar o token na Cloudflare; informar o CNPJ e os padrões de NCM, CFOP e CSOSN (confirme com o contador); preencher os dados fiscais dos produtos; emitir em **homologação**, conferir o DANFE e só então passar para produção.
 - **Emitir:** informe o número do pedido de hoje. Só pedido pago recebe nota, e a soma dos itens precisa bater com o total.
@@ -267,7 +267,7 @@ Para Pix que cai **direto na chave**, sem gateway.
 - **Cancelar** pede justificativa de 15 letras ou mais e depende do prazo da SEFAZ.
 - Ainda não existe: emissão automática ao pagar, modo offline (contingência), impressão do DANFE no balcão, NF-e (modelo 55) e NFS-e.
 
-## 10.1. iFood e 99Food
+## 10.1. iFood e 99Food {modulo=venda}
 - Em `/canais.html` ("iFood/99 →" na gestão). Cada canal vem **desligado**; o superadmin liga depois de guardar as credenciais no Cloudflare.
 - **Como funciona:** o sistema busca os pedidos da plataforma todo minuto (e a cada 30 segundos enquanto a Produção está aberta). O pedido entra na **Produção** como os do app, marcado como "iFood · Nome" ou "99Food · Nome", e **dá baixa no estoque** pela ficha técnica.
 - **Aceite:** por padrão o pedido é aceito na plataforma assim que chega (as plataformas cancelam sozinhas o que ninguém aceita a tempo). O superadmin pode desligar isso.
@@ -278,7 +278,7 @@ Para Pix que cai **direto na chave**, sem gateway.
 - **Se a plataforma ficar fora do ar:** a Produção continua; o erro aparece no pedido e o sistema tenta aceitar de novo.
 - **Ainda não faz:** pedidos agendados com tratamento especial, edição de cardápio e preços nas plataformas, abrir e fechar a loja pelo sistema, comissão no resultado do mês.
 
-## 11. Excel
+## 11. Excel {modulo=excel}
 Aba **Excel**: exporta e importa planilhas (fornecedores, insumos, produtos, fichas, combos, contagem, taxas, despesas, compras e vendas). Importar com o código preenchido atualiza o registro; em branco cria um novo.
 
 ## 12. Problemas comuns
