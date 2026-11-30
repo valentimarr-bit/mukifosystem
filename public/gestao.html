@@ -270,13 +270,10 @@
           <ol><li>Criar os segredos <code>GMAIL_CLIENT_ID</code> e <code>GMAIL_CLIENT_SECRET</code> (passo a passo no Manual, em “Como ligar o Gmail”).</li><li>Depois, volte aqui e toque em “Conectar Gmail do Mukifo”.</li></ol>
         </div>
       </div>
-      <h3>Módulos do sistema</h3>
-      <p class="mut">Desligado = some para todo mundo, inclusive para você. Nada é apagado. Ligue de volta quando quiser.</p>
-      <div id="modulosDono" class="card" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px"></div>
       <h3>Pessoas com acesso</h3>
       <table><thead><tr><th>Nome</th><th>Cargo</th><th>E-mail (para recuperar a senha)</th><th></th></tr></thead><tbody id="tbUsuarios"></tbody></table>
-      <h3>O que cada pessoa enxerga</h3>
-      <p class="mut">Marque os módulos de cada gerente e de cada atendente. O servidor bloqueia o resto, não só esconde o botão. O dono sempre vê tudo.</p>
+      <h3>Quem vê o quê</h3>
+      <p class="mut">Cada linha é um módulo e cada coluna, uma pessoa. Toque na caixinha para ligar ou desligar: salva na hora. A coluna <b>Sistema (todos)</b> desliga o módulo para todo mundo, inclusive para você; nada é apagado. Toque no nome da pessoa para marcar ou desmarcar tudo. O servidor bloqueia o que não está marcado, não só esconde o botão.</p>
       <div id="permissoes"></div>
       <h3>Adicionar pessoa</h3>
       <div class="bar"><input id="uNome" placeholder="Nome"><input id="uSenha" type="password" placeholder="Senha provisória (mín. 6)" autocomplete="new-password"><input id="uEmail" type="email" placeholder="E-mail (opcional)" autocomplete="off"><select id="uCargo" aria-label="Cargo"><option value="gerente">Gerente</option><option value="atendente">Atendente</option></select><button class="btn prim" id="uCriar">Adicionar</button></div>
@@ -919,7 +916,6 @@ async function carregarConta() {
     $('#areaSuper').hidden = usuario.papel !== 'superadmin';
     if (usuario.papel === 'superadmin') {
       const us = await chamarConta('/api/usuarios', null, 'GET');
-      carregarModulosDono();
       carregarEmailSistema().catch((e) => msgConta(e.message, 'neg'));
       Cadastros.carregarPermissoes();
       const semEmail = us.filter((u) => u.ativo && !u.email);
@@ -949,21 +945,8 @@ $('#cardEmailSistema').addEventListener('click', async (ev) => {
     try { const r = await chamarConta('/api/email/teste', {}, 'POST'); msgConta('Teste enviado para ' + r.para + '. Veja a caixa de entrada (e o spam).'); } catch (e) { msgConta(e.message, 'neg'); }
   }
 });
-// Módulos do sistema (só o Dono): um interruptor por módulo, gravado na hora.
-async function carregarModulosDono() {
-  const cfg = await chamarConta('/api/modulos', null, 'GET');
-  const off = new Set(cfg.desligados);
-  $('#modulosDono').innerHTML = cfg.modulos.map((m) => `<label class="chk" style="display:flex;align-items:center;gap:10px;padding:6px 0;${off.has(m.id) ? 'opacity:.6' : ''}"><input type="checkbox" role="switch" data-modulo="${esc(m.id)}" ${off.has(m.id) ? '' : 'checked'} style="width:22px;height:22px;flex:none"><span>${esc(m.nome)}</span><span class="mut">${off.has(m.id) ? 'desligado' : 'ligado'}</span></label>`).join('');
-}
-$('#modulosDono').onchange = async (e) => {
-  const t = e.target.closest('[data-modulo]'); if (!t) return;
-  const desligados = [...document.querySelectorAll('#modulosDono [data-modulo]')].filter((x) => !x.checked).map((x) => x.dataset.modulo);
-  try {
-    await chamarConta('/api/modulos', { desligados }, 'PUT');
-    msgConta(desligados.includes(t.dataset.modulo) ? 'Módulo desligado para todo mundo.' : 'Módulo ligado de novo.');
-    await carregarModulosDono(); await aplicarPermissoes(); Cadastros.carregarPermissoes();
-  } catch (er) { t.checked = !t.checked; msgConta(er.message, 'neg'); }
-};
+// Quem vê o quê (só o Dono): a tabela de permissões avisa quando um módulo muda para todo mundo.
+document.addEventListener("mukifo-modulos", aplicarPermissoes);
 let maqLista = [];
 async function carregarVenda() {
   const pix = await chamarConta('/api/venda/pix', null, 'GET');
