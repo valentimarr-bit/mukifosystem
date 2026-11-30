@@ -17,7 +17,7 @@ const chamar = async (caminho, metodo = 'GET', corpo, cab = {}, token = 'segredo
 const BAR = { lat: -30.0346, lng: -51.2177 };
 const NO_BAR = { ...BAR, precisao: 20 }, LONGE = { lat: -30.05, lng: -51.2, precisao: 20 };
 let n = 0;
-const cliente = async (nome) => { const r = await chamar('/api/conta/cadastro', 'POST', { nome, celular: `(51) 98888-${String(1000 + n++)}`, senha: 'segredo1', aceite: true }, {}, null); return { 'X-Sessao-Cliente': r.corpo.token }; };
+const cliente = async (nome) => { const r = await chamar('/api/conta/cadastro', 'POST', { nome, email: `cli${n}@email.com`, celular: `(51) 98888-${String(1000 + n++)}`, senha: 'segredo1', aceite: true }, {}, null); return { 'X-Sessao-Cliente': r.corpo.token }; };
 const C = (h, caminho, corpo = {}, m = 'POST') => chamar(caminho, m, m === 'GET' ? undefined : corpo, h, null);
 const sql = (q, ...b) => env.DB.prepare(q).bind(...b).run();
 

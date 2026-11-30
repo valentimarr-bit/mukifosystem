@@ -27,13 +27,19 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
   <div id="cVisitante">
     <div id="cAbas" style="display:flex;gap:8px;margin-bottom:12px"><button class="grande sec" id="aEntrar">Entrar</button><button class="grande" id="aCriar">Criar conta</button></div>
     <div id="cNomeBox"><label>Seu nome</label><input id="cNome" autocomplete="name" maxlength="40"></div>
-    <label id="cLoginLbl">Celular com DDD</label><input id="cLogin" inputmode="tel" autocomplete="username">
-    <div id="cEmailBox"><label>E-mail (opcional)</label><input id="cEmail" type="email" autocomplete="email"></div>
+    <label id="cLoginLbl">E-mail</label><input id="cLogin" type="email" inputmode="email" autocomplete="email" autocapitalize="off">
+    <div id="cCelBox"><label>Celular com DDD (opcional)</label><input id="cCel" inputmode="tel" autocomplete="tel"></div>
+    <p id="cLegadoBox" style="margin:-6px 0 12px"><a href="#" id="cLegado" style="font-size:14px">Conta antiga, sem e-mail? Entre com o celular</a></p>
     <label>Senha (mínimo 6)</label><input id="cSenha" type="password" autocomplete="current-password">
     <label id="cAceiteBox" style="display:flex;gap:10px;align-items:flex-start;color:var(--txt)"><input id="cAceite" type="checkbox" style="width:28px;min-height:28px;margin:0"> <span>Li e aceito os termos e a política de privacidade. Usamos seus dados só para o pedido, o nível e avisos do Mukifo.</span></label>
     <label id="cWhatsBox" style="display:flex;gap:10px;align-items:flex-start;color:var(--txt)"><input id="cWhats" type="checkbox" style="width:28px;min-height:28px;margin:0"> <span>(Opcional) Quero receber convites de campeonato e novidades do Mukifo por WhatsApp. Posso desativar quando quiser.</span></label>
     <div id="cRecBox" hidden><button class="grande sec" id="cMandar" type="button">📲 Mandar código</button><label>Código de 6 dígitos</label><input id="cCodigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><p class="mut" id="cRecDica"></p></div>
     <div class="erro" id="cErro"></div><button class="grande" id="cOk">Continuar</button><p style="text-align:center"><a href="#" id="cEsqueci">Esqueci minha senha</a></p><div id="cGoogle" style="margin-top:12px;display:flex;justify-content:center"></div>
+  </div>
+  <div id="cSemEmail" hidden>
+    <div class="card"><h2 style="margin-top:0">Cadastre seu e-mail</h2><p class="mut">Sua conta agora entra pelo e-mail. Cadastre o seu para continuar: é por ele que você troca a senha.</p>
+      <label>E-mail</label><input id="cEmailNovo" type="email" inputmode="email" autocomplete="email" autocapitalize="off"><div class="erro" id="cEmailErro"></div>
+      <button class="grande" id="cEmailSalvar">Salvar e-mail</button><button class="grande sec" id="cEmailSair">Sair da conta</button></div>
   </div>
   <div id="cLogado" hidden>
     <div class="card centro" style="display:none"><div id="lEmoji" style="font-size:64px"></div><h2 id="lNivel" style="margin:4px 0"></h2><p class="mut" id="lFrase"></p>
@@ -97,6 +103,7 @@ const telaAtual = () => TELAS.find((t) => !$('#' + t).hidden);
 const tela = (id) => { if (id !== 'cardapio' && telaAtual() === 'cardapio') descer(); TELAS.forEach((t) => $('#' + t).hidden = t !== id); };
 addEventListener('popstate', () => {
   degraus = Math.max(0, degraus - 1);
+  if (bloqueioEmail) return descer();   // conta sem e-mail: o voltar não tira da tela até salvar o e-mail
   if ($('#alertaTela')) { pararAlerta(); return descer(); }
   const t = telaAtual();
   if (t === 'telaConta' && primeiroLogin) { history.back(); return; }   // login obrigatório da primeira vez: voltar sai do app, não pula o login
@@ -213,12 +220,18 @@ const cabConta = () => (conta?.token ? { 'X-Sessao-Cliente': conta.token } : {})
 const salvarConta = (c) => { conta = c; try { c ? localStorage.setItem(SC, JSON.stringify(c)) : localStorage.removeItem(SC); } catch {} botaoConta(); };
 function botaoConta() { const c = conta?.cliente; $('#bConta').textContent = c ? c.nome.split(' ')[0] : 'Entrar';
   $('#dadosVisitante').hidden = !c; $('#dadosVisitante').hidden = !!c; $('#dadosConta').hidden = !c; if (c) $('#dadosConta').textContent = `Pedido no nome de ${c.nome}.`; }
-async function api(url, corpo, metodo) { const r = await fetch(url, { method: metodo || (corpo ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', ...cabConta() }, body: corpo ? JSON.stringify(corpo) : undefined }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.erro || 'Erro ' + r.status); e.status = r.status; throw e; } return j; }
-function formaConta() { const novo = modo === 'criar', rec = modo === 'recuperar'; $('#cRecBox').hidden = !rec; $('#cEsqueci').hidden = novo || rec; $('#cOk').textContent = rec ? 'Criar nova senha' : 'Continuar'; $('#cSenha').previousElementSibling.textContent = rec ? 'Nova senha (mínimo 6)' : 'Senha (mínimo 6)'; $('#cNomeBox').hidden = !novo; $('#cEmailBox').hidden = !novo; $('#cAceiteBox').hidden = !novo; $('#cWhatsBox').hidden = !novo; $('#cLoginLbl').textContent = novo ? 'Celular com DDD' : 'Celular ou e-mail'; $('#cLogin').inputMode = novo ? 'tel' : 'email'; $('#cLogin').placeholder = novo ? '(51) 99999-9999' : 'celular ou e-mail';
+async function api(url, corpo, metodo) { const r = await fetch(url, { method: metodo || (corpo ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', ...cabConta() }, body: corpo ? JSON.stringify(corpo) : undefined }); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.erro || 'Erro ' + r.status); e.status = r.status; if (j.faltaEmail) mostrarSemEmail(); throw e; } return j; }
+/** Conta antiga sem e-mail: tela obrigatória até salvar o e-mail. REMOVER quando não houver mais cliente sem e-mail. */
+function mostrarSemEmail() { bloqueioEmail = true; $('#cVisitante').hidden = true; $('#cLogado').hidden = true; $('#cSemEmail').hidden = false; $('#cVoltar').hidden = true; $('#cEmailErro').textContent = ''; tela('telaConta'); }
+let legado = false, bloqueioEmail = false;   // legado: conta antiga, sem e-mail, entra pelo celular (só para isso); bloqueioEmail: falta cadastrar o e-mail
+function formaConta() { const novo = modo === 'criar', rec = modo === 'recuperar'; if (novo || rec) legado = false; const cel = legado && !novo && !rec;
+  $('#cRecBox').hidden = !rec; $('#cEsqueci').hidden = novo || rec; $('#cOk').textContent = rec ? 'Criar nova senha' : 'Continuar'; $('#cSenha').previousElementSibling.textContent = rec ? 'Nova senha (mínimo 6)' : 'Senha (mínimo 6)'; $('#cNomeBox').hidden = !novo; $('#cCelBox').hidden = !novo; $('#cAceiteBox').hidden = !novo; $('#cWhatsBox').hidden = !novo; $('#cLegadoBox').hidden = novo || rec;
+  $('#cLegado').textContent = cel ? 'Voltar: entrar com e-mail' : 'Conta antiga, sem e-mail? Entre com o celular';
+  $('#cLoginLbl').textContent = novo || !cel ? 'E-mail' : 'Celular com DDD'; $('#cLogin').type = novo || !cel ? 'email' : 'tel'; $('#cLogin').inputMode = novo || !cel ? 'email' : 'tel'; $('#cLogin').placeholder = novo || !cel ? 'seu@email.com' : '(51) 99999-9999';
   $('#aEntrar').className = 'grande' + (novo || rec ? ' sec' : ''); $('#aCriar').className = 'grande' + (novo ? '' : ' sec'); $('#cErro').textContent = ''; }
 async function abrirConta() {
-  tela('telaConta'); niveis ??= await api('/api/conta/niveis').catch(() => null);
-  if (conta) { try { const j = await api('/api/conta/eu'); salvarConta({ ...conta, cliente: j.cliente }); desenharPerfil(j); } catch (e) { if (e.status === 401) { salvarConta(null); abrirConta(); } } return; }
+  tela('telaConta'); $('#cSemEmail').hidden = true; niveis ??= await api('/api/conta/niveis').catch(() => null);
+  if (conta) { try { const j = await api('/api/conta/eu'); salvarConta({ ...conta, cliente: j.cliente }); if (!j.cliente.email) return mostrarSemEmail(); bloqueioEmail = false; $('#cVoltar').hidden = primeiroLogin; desenharPerfil(j); } catch (e) { if (e.status === 401) { salvarConta(null); abrirConta(); } } return; }
   $('#cVisitante').hidden = false; $('#cLogado').hidden = true; formaConta(); botaoGoogle(); $('#cVoltar').hidden = primeiroLogin;
 }
 function desenharZap(on) { $('#wZapTxt').textContent = on ? 'Você recebe convites de campeonato e novidades do Mukifo por WhatsApp.' : 'Você não recebe convites por WhatsApp. Quer receber convites de campeonato e novidades?'; $('#wZapBtn').textContent = on ? 'Parar de receber' : 'Quero receber'; $('#wZapBtn').dataset.on = on ? '1' : ''; }
@@ -242,17 +255,20 @@ $('#wAdd').onclick = async () => { $('#wErro').textContent = ''; const v = parse
 $('#wCola').onclick = () => navigator.clipboard?.writeText($('#wCola').textContent);
 $('#bConta').onclick = abrirConta; $('#cVoltar').onclick = irCardapio;
 $('#aEntrar').onclick = () => { modo = 'entrar'; formaConta(); }; $('#aCriar').onclick = () => { modo = 'criar'; formaConta(); };
+$('#cLegado').onclick = (e) => { e.preventDefault(); legado = !legado; $('#cLogin').value = ''; $('#cErro').textContent = ''; formaConta(); };
 async function mandarCodigo() { $('#cErro').textContent = '';
-  if (!$('#cLogin').value.trim()) { $('#cErro').textContent = 'Digite seu celular ou e-mail acima.'; $('#cLogin').focus(); return; }
-  try { const j = await api('/api/conta/esqueci', { login: $('#cLogin').value }); $('#cRecDica').textContent = j.mensagem; } catch (er) { $('#cErro').textContent = er.message; } }
+  if (!$('#cLogin').value.trim()) { $('#cErro').textContent = 'Digite seu e-mail acima.'; $('#cLogin').focus(); return; }
+  try { const j = await api('/api/conta/esqueci', { email: $('#cLogin').value }); $('#cRecDica').textContent = j.mensagem; } catch (er) { $('#cErro').textContent = er.message; } }
 $('#cEsqueci').onclick = (e) => { e.preventDefault(); modo = 'recuperar'; formaConta();
-  $('#cRecDica').textContent = 'Digite seu celular ou e-mail acima e toque em “Mandar código”. O código chega no WhatsApp ou no e-mail (ou peça no balcão do bar).';
+  $('#cRecDica').textContent = 'Digite seu e-mail acima e toque em “Mandar código”. O código chega no seu e-mail. Conta sem e-mail? Peça o código no balcão do bar.';
   if ($('#cLogin').value.trim()) mandarCodigo(); };
 $('#cMandar').onclick = mandarCodigo;
 $('#criarAqui').onclick = (e) => { e.preventDefault(); modo = 'criar'; abrirConta(); };
 $('#cOk').onclick = async () => { $('#cErro').textContent = ''; $('#cOk').disabled = true;
-  try { const j = modo === 'recuperar' ? await api('/api/conta/redefinir', { login: $('#cLogin').value, codigo: $('#cCodigo').value, senha: $('#cSenha').value }) : modo === 'criar' ? await api('/api/conta/cadastro', { nome: $('#cNome').value, celular: $('#cLogin').value, email: $('#cEmail').value, senha: $('#cSenha').value, aceite: $('#cAceite').checked, whats: $('#cWhats').checked })
-      : await api('/api/conta/entrar', { login: $('#cLogin').value, senha: $('#cSenha').value }); salvarConta({ token: j.token, cliente: j.cliente }); $('#cSenha').value = ''; $('#cCodigo').value = ''; modo = 'entrar'; if (primeiroLogin) { primeiroLogin = false; irCardapio(); } else abrirConta(); }
+  try { const j = modo === 'recuperar' ? await api('/api/conta/redefinir', { login: $('#cLogin').value, codigo: $('#cCodigo').value, senha: $('#cSenha').value }) : modo === 'criar' ? await api('/api/conta/cadastro', { nome: $('#cNome').value, email: $('#cLogin').value, celular: $('#cCel').value, senha: $('#cSenha').value, aceite: $('#cAceite').checked, whats: $('#cWhats').checked })
+      : await api('/api/conta/entrar', { login: $('#cLogin').value, senha: $('#cSenha').value }); salvarConta({ token: j.token, cliente: j.cliente }); $('#cSenha').value = ''; $('#cCodigo').value = ''; modo = 'entrar';
+    if (!j.cliente.email) { mostrarSemEmail(); return; }   // conta antiga: cadastra o e-mail antes de seguir
+    if (primeiroLogin) { primeiroLogin = false; irCardapio(); } else abrirConta(); }
   catch (e) { $('#cErro').textContent = e.message; } $('#cOk').disabled = false; };
 $('#wZapBtn').onclick = async () => { $('#wZapErro').textContent = ''; const quer = !$('#wZapBtn').dataset.on; try { const r = await api('/api/conta/whats', { aceita: quer }, 'PUT'); desenharZap(r.whats); } catch (e) { $('#wZapErro').textContent = e.message; } };
 $('#lSair').onclick = async () => { try { await api('/api/conta/sair', {}); } catch {} salvarConta(null); irCardapio(); };
@@ -293,5 +309,9 @@ async function assinarPush() { try {
   const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b(chave) });
   await fetch(`/api/cliente/pedidos/${pedido.id}/push`, { method: 'POST', headers: { 'content-type': 'application/json', 'X-Chave-Pedido': pedido.chave }, body: JSON.stringify(sub.toJSON()) }); } catch {} }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-botaoConta(); if (conta) api('/api/conta/eu').then((j) => salvarConta({ ...conta, cliente: j.cliente })).catch((e) => { if (e.status === 401) salvarConta(null); });
+$('#cEmailSalvar').onclick = async () => { $('#cEmailErro').textContent = '';
+  try { await api('/api/conta/eu', { email: $('#cEmailNovo').value }, 'PUT'); const j = await api('/api/conta/eu'); salvarConta({ ...conta, cliente: j.cliente }); bloqueioEmail = false; $('#cSemEmail').hidden = true; abrirConta(); }
+  catch (e) { $('#cEmailErro').textContent = e.message; } };
+$('#cEmailSair').onclick = async () => { try { await api('/api/conta/sair', {}); } catch {} salvarConta(null); bloqueioEmail = false; $('#cSemEmail').hidden = true; irCardapio(); };
+botaoConta(); if (conta) api('/api/conta/eu').then((j) => { salvarConta({ ...conta, cliente: j.cliente }); if (!j.cliente.email) mostrarSemEmail(); }).catch((e) => { if (e.status === 401) salvarConta(null); });
 </script></body></html>

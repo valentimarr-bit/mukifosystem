@@ -36,4 +36,10 @@ Atualizado em 29/11/2026.
 - **Compras:** previsão do tempo ajustando a lista (Open-Meteo); pedido aos fornecedores por WhatsApp; carrinho montado no Zaffari/Bourbon (link VTEX); nota da compra dando entrada no estoque.
 - **Bar:** taxa de serviço e comissão do garçom; couvert/consumação mínima; bloqueio na saída; fiado com limite.
 - **Para vender a outros bares:** várias lojas; modo evento; saldo pré-pago.
+
+### Upgrade futuro: celular verificado por WhatsApp (grátis)
+- Hoje o cliente cadastra só o e-mail (decisão de 2026-11-30). Para confirmar o celular sem custo, o app mostra o botão **"Confirmar pelo WhatsApp"**, que abre `wa.me/<número do bar>?text=MUKIFO <código>`. É o cliente que **envia** a mensagem; o sistema a recebe pela API oficial de WhatsApp Cloud (webhook). Receber é grátis e o bar não envia nada, então não há custo por mensagem.
+- Precisa de um número dedicado do bar (chip pré-pago) e de uma conta gratuita de desenvolvedor na Meta.
+- O mesmo fluxo serve para recuperar a senha.
+- Descartados por custo: Izapia e templates de OTP da Meta (enviar código é pago; desde 01/10/2026 até respostas de atendimento são pagas).
 - **Perguntas abertas:** gerente vê o telefone completo do cliente ou mascarado?

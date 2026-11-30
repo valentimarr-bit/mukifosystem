@@ -43,7 +43,7 @@ test('fluxo completo: inscrição por Pix, balcão, sorteio com folga, placar ao
   const mod = (await chamar(`${G}/campeonatos/${camp}/modalidades`, 'POST', { nome: 'Bola 8', taxa: 40, vagas: 8 })).corpo.id;
 
   // cliente se cadastra e se inscreve; só entra na chave depois de pagar
-  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Rafa Souza', celular: '(51) 99999-0001', senha: 'segredo1', aceite: true }, {}, null);
+  const cad = await chamar('/api/conta/cadastro', 'POST', { nome: 'Rafa Souza', email: 'rafa.souza@email.com', celular: '(51) 99999-0001', senha: 'segredo1', aceite: true }, {}, null);
   const sessao = { 'X-Sessao-Cliente': cad.corpo.token };
   assert.equal((await chamar(`/api/campeonato/modalidades/${mod}/inscrever`, 'POST', {}, {}, null)).status, 401);
   const ins = await chamar(`/api/campeonato/modalidades/${mod}/inscrever`, 'POST', {}, sessao, null);
@@ -57,7 +57,7 @@ test('fluxo completo: inscrição por Pix, balcão, sorteio com folga, placar ao
   assert.equal((await chamar(`${G}/inscricoes/${ins.corpo.id}/confirmar`, 'POST')).corpo.ja, true);            // idempotente
 
   // saldo: paga com a carteira, e cancelar devolve só o que saiu da carteira
-  const c2 = await chamar('/api/conta/cadastro', 'POST', { nome: 'Duda Lima', celular: '(51) 99999-0002', senha: 'segredo1', aceite: true }, {}, null);
+  const c2 = await chamar('/api/conta/cadastro', 'POST', { nome: 'Duda Lima', email: 'duda.lima@email.com', celular: '(51) 99999-0002', senha: 'segredo1', aceite: true }, {}, null);
   const s2 = { 'X-Sessao-Cliente': c2.corpo.token };
   assert.equal((await chamar(`/api/campeonato/modalidades/${mod}/inscrever`, 'POST', { pagar_com_saldo: true }, s2, null)).status, 402);
   await env.DB.prepare('UPDATE cliente SET saldo = 100 WHERE id = ?').bind(c2.corpo.cliente.id).run();

@@ -2,6 +2,14 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-30 — conta do cliente só por e-mail (branch `cliente-email`)
+**Feito**
+- Cadastro: nome, e-mail e senha obrigatórios; celular opcional. Login só por e-mail. Conta antiga só com celular entra para cadastrar o e-mail: enquanto não cadastra, as demais ações respondem 409 `faltaEmail`; `GET/PUT /api/conta/eu` seguem liberados. Trecho marcado `REMOVER quando não houver mais cliente sem e-mail`.
+- "Esqueci a senha" do cliente só por e-mail (código de 10 min, limites por e-mail e IP, 503 sem provedor). Sem migração: usa as colunas `reset_*` da 0015. O código do balcão (`codigo-senha`) segue funcionando.
+- Testes: `test/cliente_email.test.js` (12). Testes antigos de cadastro por celular atualizados; teste de recuperação pelo WhatsApp removido.
+**Próximo**
+- Upgrade "Confirmar pelo WhatsApp" (anotado em `roteiro.md`).
+
 ## 2026-11-29 (3) — no ar + recuperar senha por e-mail
 **Feito**
 - PRs #9, #11 e #12 no ar (segurança, velocidade, pedidos do Julinho, ajuste de fotos 4:3, promoção do Kit dos Guri com o nome de produção).

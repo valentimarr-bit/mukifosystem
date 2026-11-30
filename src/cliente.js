@@ -5,7 +5,7 @@ import { CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 import { conferirEstoque, modoTeste } from './trava.js';
 import { gerarPix } from './pagamentos/pix.js';
 import { cobrarPix, pixDaRef } from './pagamentos/gateways.js';
-import { clienteLogado } from './clientes.js';
+import { clienteLogado, bloqueioEmail } from './clientes.js';
 import { textosPedido } from './textos.js';
 import { debitarSaldo } from './carteira.js';
 import { esperaDoDia } from './venda.js';
@@ -55,6 +55,7 @@ async function criarPedido(db, request, corpo, env) {
   const [, teste, pix, conta, cfgDesl] = await Promise.all([expirarPendentes(db), modoTeste(db), lerPix(db), clienteLogado(request, { DB: db }),   // quem tem conta não precisa digitar de novo e ganha pontos
     db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(CHAVE_DESLIGADOS).first()]);
   if (lerDesligados(cfgDesl?.valor).includes('venda')) return erro(AVISO_DESLIGADO, 409);   // o Dono desligou a venda: não entra pedido novo
+  const semEmail = bloqueioEmail(conta); if (semEmail) return semEmail;   // conta antiga sem e-mail: salva o e-mail antes de pedir
   if (teste && !pix.chave) pix.chave = 'teste@mukifo.app';
   if (!pix.chave) return erro('Os pedidos pelo celular ainda não foram liberados. Peça no balcão.', 503);
   const nome = String(conta?.nome ?? corpo?.nome ?? '').trim().slice(0, 40);
