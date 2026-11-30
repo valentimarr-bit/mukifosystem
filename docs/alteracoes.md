@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-11-30 — Correção: o botão 👁 de ver a senha quebrava a tela de conta do app do cliente e o "entrar com celular"; agora fica por cima do campo sem mexer na página e some junto quando o campo é escondido.
 - 2026-11-30 — **Sistema mais rápido**: menos idas ao banco na venda (+/- item, cobrar, pagamentos, comanda), na produção (a tela de produção não espera os avisos nem relê as receitas a cada 4 s) e no acompanhamento do pedido (o pedido consulta menos o banco). Sem mudança de tela ou regra.
 - 2026-11-30 — **Estoque e relatórios mais rápidos**: saldo de cada insumo guardado e atualizado sozinho (cache de `movimento_estoque`, que continua sendo a verdade); a trava de venda e a tela de estoque leem esse saldo. Desempenho e Auditoria usam índices por data (sem funções no campo); a lista de clientes ficou mais leve; a exportação de vendas tem limite de 1 ano e avisa quando corta em 20.000 linhas. Migração 0045.
 - 2026-11-30 — Telas abrem mais rápido no celular: QR carrega só quando precisa, telas pedem os dados em paralelo, menos consultas repetidas (cardápio do app, acompanhamento de pedidos, gestão e venda).
