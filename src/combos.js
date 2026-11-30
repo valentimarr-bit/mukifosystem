@@ -1,6 +1,7 @@
 // Combos de produtos. O combo é um produto vendável cujo estoque baixa pelos produtos que o compõem.
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
+import { limparCacheCatalogo } from './producao.js';
 import { normalizarNome } from './dominio/estoque.js';
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
@@ -40,6 +41,7 @@ async function validar(db, corpo, idAtual) {
 
 export async function rotearCombos(request, env, url) {
   const db = env.DB, m = request.method;
+  if (m !== 'GET') limparCacheCatalogo();   // combo muda os itens mostrados na produção
   if (!(await usuarioLogado(request, env))) return erro('Entre com seu nome e senha', 401);
   const k = url.pathname.match(/^\/api\/combos\/(\d+)$/), colecao = url.pathname === '/api/combos';
   if (colecao && m === 'GET') return json(await lerCombos(db));

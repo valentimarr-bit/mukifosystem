@@ -1,7 +1,7 @@
 // Worker principal do Mukifo.
 // Arquivos estáticos (public/) são servidos antes de chegar aqui; este código responde às rotas /api/*.
-import { sincronizar } from './canais.js';
-import { processarFila } from './whatsapp.js';
+import { sincronizar, canaisLigados } from './canais.js';
+import { processarFila, configurado as whatsConfigurado } from './whatsapp.js';
 import { expirarPendentes } from './cliente.js';
 import { json, rotearApi } from './api.js';
 import { prepararBanco } from './banco/preparar.js';
@@ -38,7 +38,7 @@ export default {
           try { corpo = await request.clone().json(); } catch { /* sem corpo */ }
           ator = await identificarAtor(request, env, corpo);
         }
-        const resp = (await rotearApi(request, env, url)) ?? json({ erro: 'Rota não encontrada' }, 404);
+        const resp = (await rotearApi(request, env, url, ctx)) ?? json({ erro: 'Rota não encontrada' }, 404);
         if (auditar && resp.ok && /^\/api\/(auth\/(entrar|primeiro-acesso|redefinir|google)|conta\/(cadastro|entrar|google|redefinir))$/.test(url.pathname)) {
           try {   // no login o ator só é conhecido na resposta: quem entrou conta como ele mesmo
             const r = await resp.clone().json();
@@ -67,6 +67,15 @@ export default {
   /** Todo minuto: busca pedidos novos do iFood/99Food e manda alguns convites de WhatsApp da fila. */
   async scheduled(event, env, ctx) {
     if (!env.DB) return;
-    ctx.waitUntil((async () => { try { await prepararBanco(env.DB); try { await expirarPendentes(env.DB); } catch (e) { console.error('expirar pedidos:', e.message); } await sincronizar(env.DB, env); } catch (e) { console.error('sincronizar canais:', e.message); } try { await processarFila(env.DB, env); } catch (e) { console.error('fila whatsapp:', e.message); } })());
+    ctx.waitUntil((async () => {
+      try { await prepararBanco(env.DB); } catch (e) { console.error('preparar banco (cron):', e.message); }
+      // Uma leitura diz se há canal ou fila de WhatsApp ligados. Desligados (o caso normal), o cron só expira os pedidos.
+      const [, lidas] = await Promise.all([
+        expirarPendentes(env.DB).catch((e) => console.error('expirar pedidos:', e.message)),
+        env.DB.prepare("SELECT chave, valor FROM configuracao WHERE chave LIKE 'canal_%' OR chave = 'whats_ativo'").all().catch(() => ({ results: [] }))]);
+      const cfg = Object.fromEntries(lidas.results.map((r) => [r.chave, r.valor]));
+      if (canaisLigados(cfg, env)) { try { await sincronizar(env.DB, env); } catch (e) { console.error('sincronizar canais:', e.message); } }
+      if (cfg.whats_ativo === 'sim' && whatsConfigurado(env)) { try { await processarFila(env.DB, env); } catch (e) { console.error('fila whatsapp:', e.message); } }
+    })());
   },
 };

@@ -1,6 +1,7 @@
 // Auditoria: grava quem fez o quê (toda chamada que muda algo, e todo login) e deixa o superadmin consultar.
 import { json } from './api.js';
 import { usuarioLogado, hashToken } from './auth.js';
+import { clienteLogado } from './clientes.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const RETENCAO_DIAS = 180;
@@ -46,8 +47,8 @@ export async function identificarAtor(request, env, corpoLogin) {
   const eu = await usuarioLogado(request, env).catch(() => null);
   if (eu) return { tipo: 'equipe', nome: eu.nome, papel: eu.papel };
   const t = request.headers.get('X-Sessao-Cliente');
-  if (t && env.DB) {
-    const c = await env.DB.prepare("SELECT c.nome FROM cliente_sessao s JOIN cliente c ON c.id = s.cliente_id WHERE s.token_hash = ? AND s.expira_em > datetime('now')").bind(await hashToken(t)).first().catch(() => null);
+  if (t && env.DB) {   // a mesma consulta da conta do cliente, já guardada na requisição: a rota não repete a leitura
+    const c = await clienteLogado(request, env).catch(() => null);
     if (c) return { tipo: 'cliente', nome: c.nome, papel: null };
   }
   const tentativa = corpoLogin?.nome ?? corpoLogin?.login;   // login com senha errada: registra quem tentou entrar

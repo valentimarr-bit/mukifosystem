@@ -5,7 +5,7 @@ import { usuarioLogado } from './auth.js';
 import { CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 import { ordenarCategorias } from './dominio/categorias.js';
 import { escolherMaquininha } from './pagamentos/roteador.js';
-import { validarRetirada, listarRetiradas, lerPix, salvarPix } from './cliente.js';
+import { validarRetirada, dadosRetiradas, lerPix, salvarPix } from './cliente.js';
 import { conferirEstoque, disponibilidade, travaLigada, modoTeste } from './trava.js';
 import { enviarCobranca, naviConfigurado } from './pagamentos/navi.js';
 import { recargasPendentes, confirmarRecarga } from './carteira.js';
@@ -29,22 +29,31 @@ export function diaDoTurno(agora = new Date()) {
 }
 const id8 = () => [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-async function lerComanda(db, id) {
-  const p = await db.prepare('SELECT id, numero, dia, origem, mesa, nome_cliente, status, pagamento, total, operador, criado_em, pago_em FROM pedido WHERE id = ? AND origem IN (?, ?)').bind(id, 'balcao', 'celular').first();
-  if (!p) return null;
-  const [{ results: itens }, { results: cobrancas }] = await Promise.all([
-    db.prepare('SELECT id, produto_id, nome, quantidade, preco FROM item_pedido WHERE pedido_id = ? ORDER BY id').bind(id).all(),
+/** As três consultas que formam a comanda (pedido, itens, cobranças). Vão num lote só: uma ida ao banco, e não três. */
+function consultasComanda(db, id) {
+  return [
+    db.prepare('SELECT id, numero, dia, origem, mesa, nome_cliente, status, pagamento, total, operador, criado_em, pago_em FROM pedido WHERE id = ? AND origem IN (?, ?)').bind(id, 'balcao', 'celular'),
+    db.prepare('SELECT id, produto_id, nome, quantidade, preco FROM item_pedido WHERE pedido_id = ? ORDER BY id').bind(id),
     db.prepare(`SELECT c.id, c.forma, c.valor, c.status, c.maquininha_id, m.nome AS maquininha, c.via_celular, c.criada_em, c.paga_em
-                FROM cobranca c LEFT JOIN maquininha m ON m.id = c.maquininha_id WHERE c.pedido_id = ? ORDER BY c.criada_em, c.id`).bind(id).all()]);
+                FROM cobranca c LEFT JOIN maquininha m ON m.id = c.maquininha_id WHERE c.pedido_id = ? ORDER BY c.criada_em, c.id`).bind(id)];
+}
+
+function montarComanda(p, itens, cobrancas) {
+  if (!p) return null;
   const pago = r2(cobrancas.filter((c) => c.status === 'paga').reduce((s, c) => s + c.valor, 0));
   const pendente = r2(cobrancas.filter((c) => c.status === 'pendente').reduce((s, c) => s + c.valor, 0));
   return { ...p, itens, cobrancas, pago, pendente, restante: r2(Math.max(0, p.total - pago - pendente)) };
 }
 
-async function recalcular(db, pedidoId) {
-  const t = await db.prepare('SELECT COALESCE(SUM(quantidade * preco), 0) AS total FROM item_pedido WHERE pedido_id = ?').bind(pedidoId).first();
-  await db.prepare('UPDATE pedido SET total = ? WHERE id = ?').bind(r2(t.total), pedidoId).run();
-  return r2(t.total);
+/** Escritas e a leitura da comanda num lote só: o banco executa na ordem, então a leitura já vê as escritas. */
+async function lerComandaComEscrita(db, id, escritas) {
+  const res = await db.batch([...escritas, ...consultasComanda(db, id)]);
+  const [rp, ri, rc] = res.slice(escritas.length);
+  return montarComanda(rp.results[0] ?? null, ri.results, rc.results);
+}
+
+async function lerComanda(db, id) {
+  return lerComandaComEscrita(db, id, []);
 }
 
 /** Baixa do estoque pela ficha técnica dos itens da comanda (sem arredondar para cima: é uma venda só). */
@@ -64,21 +73,27 @@ export async function darBaixa(db, pedidoId) {
     db.prepare(`INSERT INTO movimento_estoque (insumo_id, tipo, quantidade, motivo, referencia) VALUES (?, 'venda', ?, 'venda no balcão', ?)`).bind(r.insumo_id, -r.q, pedidoId)));
 }
 
-/** Se o que foi pago cobre o total, fecha a venda (e dá baixa no estoque). */
-async function conferirQuitacao(db, pedidoId, operador) {
-  const c = await lerComanda(db, pedidoId);
+/**
+ * Se o que foi pago cobre o total, fecha a venda (e dá baixa no estoque).
+ * `lida` é a comanda já lida logo antes (quem acabou de gravar uma cobrança passa a leitura que já fez): sem ela, lê de novo.
+ * A baixa e os pontos não mudam a comanda devolvida, então rodam em paralelo depois da leitura.
+ */
+async function conferirQuitacao(db, pedidoId, operador, lida) {
+  const c = lida !== undefined ? lida : await lerComanda(db, pedidoId);
   if (!c || !ABERTAS.includes(c.status)) return c;
   if (c.total > 0 && c.pago + 0.005 >= c.total) {
     const formas = [...new Set(c.cobrancas.filter((x) => x.status === 'paga').map((x) => x.forma))];
     const ultima = [...c.cobrancas].reverse().find((x) => x.status === 'paga' && x.maquininha);
-    await db.prepare(`UPDATE pedido SET status = ?, pagamento = ?, pago_em = datetime('now'), terminal = ?, operador = COALESCE(operador, ?) WHERE id = ?`)
-      .bind(c.origem === 'celular' ? 'recebido' : 'entregue', formas.length === 1 ? formas[0] : 'misto', ultima?.maquininha ?? null, operador, pedidoId).run();
-    await darBaixa(db, pedidoId);
-    await creditarPontos(db, pedidoId);
-  } else if (c.status === 'aguardando_pagamento' && !c.cobrancas.some((x) => x.status === 'pendente')) {
-    await db.prepare("UPDATE pedido SET status = 'aberta' WHERE id = ?").bind(pedidoId).run();
+    // atualização do pedido e releitura num lote só (antes: update, depois releitura, em duas idas)
+    const nova = await lerComandaComEscrita(db, pedidoId, [db.prepare(`UPDATE pedido SET status = ?, pagamento = ?, pago_em = datetime('now'), terminal = ?, operador = COALESCE(operador, ?) WHERE id = ?`)
+      .bind(c.origem === 'celular' ? 'recebido' : 'entregue', formas.length === 1 ? formas[0] : 'misto', ultima?.maquininha ?? null, operador, pedidoId)]);
+    await Promise.all([darBaixa(db, pedidoId), creditarPontos(db, pedidoId)]);   // independentes entre si; creditarPontos precisa do pedido já fechado (acima)
+    return nova;
   }
-  return lerComanda(db, pedidoId);
+  if (c.status === 'aguardando_pagamento' && !c.cobrancas.some((x) => x.status === 'pendente')) {
+    return lerComandaComEscrita(db, pedidoId, [db.prepare("UPDATE pedido SET status = 'aberta' WHERE id = ?").bind(pedidoId)]);
+  }
+  return c;   // nada mudou: a comanda lida já é a atual, não precisa ler de novo
 }
 
 /** Espera média de HOJE: dos últimos 10 pedidos prontos do dia, quanto levou do pagamento até ficar pronto. Sem amostra, quem decide é o tempo padrão por produto. */
@@ -90,6 +105,17 @@ export async function esperaDoDia(db) {
   const padrao = Number(cfg?.valor) > 0 ? Number(cfg.valor) : 5;
   return { media_min: mins.length ? Math.round((mins.reduce((a, b) => a + b, 0) / mins.length) * 10) / 10 : null, amostra: mins.length, padrao_min: padrao };
 }
+
+// Espera do dia guardada por 20 s por isolate (a tela do cliente consulta a cada 3,5 s). Chave é o próprio banco: outro banco não usa o valor.
+let cacheEspera = null;
+export async function esperaDoDiaCacheada(db) {
+  if (cacheEspera?.db === db && cacheEspera.ate > Date.now()) return cacheEspera.valor;
+  const valor = await esperaDoDia(db);
+  cacheEspera = { db, ate: Date.now() + 20000, valor };
+  return valor;
+}
+/** Quem muda o tempo padrão chama isto para a próxima leitura já vir atualizada. */
+export function limparCacheEspera() { cacheEspera = null; }
 
 // Micro-cache do cardápio por isolate, só no Cloudflare (fora dele, como nos testes, não guarda nada).
 const NO_WORKER = typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
@@ -142,45 +168,58 @@ async function novaComanda(db, corpo, operador) {
   return erro('Não consegui abrir a comanda. Tente de novo.', 409);
 }
 
+/**
+ * +/- de item na comanda. Idas ao banco: (1) comanda e produto juntos; (2) só ao somar: promoções e estoque juntos
+ * (a checagem de estoque é a de trava.js, sem mudança); (3) gravação do item, total e releitura num lote só.
+ * O total novo é calculado aqui, pelos itens já lidos, então não precisa somar no banco antes de gravar.
+ * Se o valor já cobrado ficaria acima do total, responde 409 sem gravar nada (antes gravava e desfazia).
+ */
 async function mudarItem(db, id, corpo) {
-  const c = await lerComanda(db, id);
+  const pid = Number(corpo?.produto_id);
+  const [c, p] = await Promise.all([
+    lerComanda(db, id),
+    db.prepare(`SELECT p.id, p.nome, p.preco_venda, p.agenda, ${COMBO_COM_ITEM_FORA} AS fora FROM produto p WHERE p.id = ? AND p.ativo = 1`).bind(Number.isFinite(pid) ? pid : null).first()]);
   if (!c) return erro('Comanda não encontrada.', 404);
   if (!ABERTAS.includes(c.status)) return erro('Essa comanda já foi fechada.', 409);
   const delta = Number(corpo?.delta);
   if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 99) return erro('Quantidade inválida.');
-  const p = await db.prepare(`SELECT p.id, p.nome, p.preco_venda, p.agenda, ${COMBO_COM_ITEM_FORA} AS fora FROM produto p WHERE p.id = ? AND p.ativo = 1`).bind(Number(corpo?.produto_id)).first();
   if (!p || p.preco_venda == null) return erro('Produto não encontrado ou sem preço.', 404);
   const agora = new Date();
   if (delta > 0 && p.fora) return erro('Este combo tem um item que saiu do cardápio.', 409);   // tirar do pedido continua permitido
   if (delta > 0 && !dentroDaAgenda(p.agenda, agora)) return erro('Fora do horário da promoção.', 409);
-  const preco = precoDaHora(p, (await carregarPromocoes(db, [p.id])).get(p.id) ?? [], agora).preco;   // a venda guarda o preço da hora
   const linha = c.itens.find((i) => i.produto_id === p.id);
-  if (delta > 0) {
+  let preco = null;
+  if (delta > 0) {   // promoção só interessa quando o item entra; a checagem de estoque roda junto com a leitura da promoção
     const demanda = new Map(c.itens.map((i) => [i.produto_id, i.quantidade]));
     demanda.set(p.id, (linha?.quantidade ?? 0) + delta);
-    const falta = await conferirEstoque(db, demanda, { exceto: id, nomes: new Map([[p.id, p.nome]]) });
+    const [promos, falta] = await Promise.all([
+      carregarPromocoes(db, [p.id]),
+      conferirEstoque(db, demanda, { exceto: id, nomes: new Map([[p.id, p.nome]]) })]);
     if (falta) return erro(falta.erro, 409);
+    preco = precoDaHora(p, promos.get(p.id) ?? [], agora).preco;   // a venda guarda o preço da hora
   }
+  // o que muda no item: atualiza a quantidade (ou tira a linha), ou lança um item novo
+  let escrita = null, qFinal = 0, precoFinal = 0;
   if (linha) {
     const q = linha.quantidade + delta;
-    await (q > 0 ? db.prepare('UPDATE item_pedido SET quantidade = ? WHERE id = ?').bind(q, linha.id)
-                 : db.prepare('DELETE FROM item_pedido WHERE id = ?').bind(linha.id)).run();
+    escrita = q > 0 ? db.prepare('UPDATE item_pedido SET quantidade = ? WHERE id = ?').bind(q, linha.id)
+                    : db.prepare('DELETE FROM item_pedido WHERE id = ?').bind(linha.id);
+    qFinal = Math.max(q, 0); precoFinal = linha.preco;   // o item guarda o preço de quando entrou
   } else if (delta > 0) {
-    await db.prepare('INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES (?, ?, ?, ?, ?)').bind(id, p.id, p.nome, delta, preco).run();
+    escrita = db.prepare('INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES (?, ?, ?, ?, ?)').bind(id, p.id, p.nome, delta, preco);
+    qFinal = delta; precoFinal = preco;
   }
-  const total = await recalcular(db, id);
+  const outros = c.itens.reduce((s, i) => (i === linha ? s : s + i.quantidade * i.preco), 0);   // mesma soma do banco (quantidade × preço), sem a linha mexida
+  const total = r2(outros + qFinal * precoFinal);
   if (c.pago > total + 0.005 || (c.pago + c.pendente > total + 0.005 && c.pendente > 0)) {
-    // desfaz: não deixa o total ficar abaixo do que já foi cobrado
-    if (linha) await db.prepare('UPDATE item_pedido SET quantidade = ? WHERE id = ?').bind(linha.quantidade, linha.id).run();
-    else await db.prepare('DELETE FROM item_pedido WHERE pedido_id = ? AND produto_id = ?').bind(id, p.id).run();
-    await recalcular(db, id);
-    return erro('Esse valor já foi cobrado. Cancele a cobrança pendente antes de tirar itens.', 409);
+    return erro('Esse valor já foi cobrado. Cancele a cobrança pendente antes de tirar itens.', 409);   // nada foi gravado
   }
-  return json({ comanda: await lerComanda(db, id) });
+  const escritas = [...(escrita ? [escrita] : []), db.prepare('UPDATE pedido SET total = ? WHERE id = ?').bind(total, id)];
+  return json({ comanda: await lerComandaComEscrita(db, id, escritas) });
 }
 
 async function cobrar(db, env, id, corpo, eu) {
-  const c = await lerComanda(db, id);
+  const [c, teste] = await Promise.all([lerComanda(db, id), modoTeste(db)]);   // leituras independentes: juntas
   if (!c) return erro('Comanda não encontrada.', 404);
   if (!ABERTAS.includes(c.status)) return erro('Essa comanda já foi fechada.', 409);
   const forma = String(corpo?.forma ?? '');
@@ -190,28 +229,30 @@ async function cobrar(db, env, id, corpo, eu) {
   if (!Number.isFinite(valor) || valor <= 0) return erro('Valor inválido.');
   if (valor > c.restante + 0.005) return erro(`O valor passa do que falta cobrar (R$ ${c.restante.toFixed(2).replace('.', ',')}).`);
 
-  const teste = await modoTeste(db);   // no modo teste todo pagamento é dado como recebido, sem maquininha
+  // no modo teste todo pagamento é dado como recebido, sem maquininha
   // Celular (InfiniteTap): cartão cobrado pelo app InfinitePay no celular de quem está logado. Sem maquininha; o link é criado em tap/iniciar.
   const celular = corpo?.celular === true && !teste;
   if (corpo?.celular === true && !['debito', 'credito'].includes(forma)) return erro('No celular só dá para cobrar em débito ou crédito.');
   if (celular && !(await tapLigado(db))) return erro(MSG_DESLIGADA, 409);
   let maquininha = null, motivo = null;
   if (forma !== 'dinheiro' && !teste && !celular) {
-    const { maquininhas, modo } = await maquininhasEModo(db);
-    const { results } = await db.prepare("SELECT maquininha_id, COUNT(*) AS n FROM cobranca WHERE status = 'pendente' AND maquininha_id IS NOT NULL GROUP BY maquininha_id").all();
+    const [{ maquininhas, modo }, { results }] = await Promise.all([   // lista de maquininhas e cobranças pendentes: juntas
+      maquininhasEModo(db),
+      db.prepare("SELECT maquininha_id, COUNT(*) AS n FROM cobranca WHERE status = 'pendente' AND maquininha_id IS NOT NULL GROUP BY maquininha_id").all()]);
     const e = escolherMaquininha({ explicita: corpo?.maquininha_id ?? null, modo, maquininhas, pendentes: new Map(results.map((r) => [r.maquininha_id, r.n])) });
     if (e.erro) return erro(e.erro, 409);
     maquininha = e.maquininha; motivo = e.motivo;
   }
   const cid = `cob-${id8()}${id8()}`;
   const paga = forma === 'dinheiro' || teste;
-  await db.batch([
+  // grava a cobrança e já lê a comanda nova (mesmo lote); enviarCobranca não mexe no banco, então a leitura continua válida
+  const depois = await lerComandaComEscrita(db, id, [
     db.prepare(`INSERT INTO cobranca (id, pedido_id, maquininha_id, forma, valor, status, operador, paga_em, via_celular) VALUES (?, ?, ?, ?, ?, ?, ?, ${paga ? "datetime('now')" : 'NULL'}, ?)`)
       .bind(cid, id, maquininha?.id ?? null, forma, valor, paga ? 'paga' : 'pendente', teste ? 'teste' : eu.nome, celular ? 1 : 0),
     db.prepare("UPDATE pedido SET status = 'aguardando_pagamento' WHERE id = ? AND status = 'aberta'").bind(id),
   ]);
   const envio = maquininha ? await enviarCobranca(env, { id: cid, forma, valor, pedido: id }, maquininha) : { modo: 'manual' };
-  const comanda = await conferirQuitacao(db, id, eu.nome);
+  const comanda = await conferirQuitacao(db, id, eu.nome, depois);
   return json({ ok: true, cobranca_id: cid, celular, maquininha: maquininha?.nome ?? null, motivo, envio, naviConfigurado: naviConfigurado(env), comanda }, 201);
 }
 
@@ -219,9 +260,12 @@ async function mudarCobranca(db, cid, acao, eu) {
   const c = await db.prepare('SELECT id, pedido_id, status FROM cobranca WHERE id = ?').bind(cid).first();
   if (!c) return erro('Cobrança não encontrada.', 404);
   if (c.status !== 'pendente') return erro(c.status === 'paga' ? 'Essa cobrança já foi paga.' : 'Essa cobrança já foi cancelada.', 409);
-  if (acao === 'confirmar') await db.prepare("UPDATE cobranca SET status = 'paga', paga_em = datetime('now'), operador = ? WHERE id = ?").bind(eu.nome, cid).run();
-  else await db.prepare("UPDATE cobranca SET status = 'cancelada' WHERE id = ?").bind(cid).run();
-  return json({ ok: true, comanda: await conferirQuitacao(db, c.pedido_id, eu.nome) });
+  // gravação da cobrança e releitura da comanda num lote só; a leitura passa direto para a quitação (sem ler de novo)
+  const escrita = acao === 'confirmar'
+    ? db.prepare("UPDATE cobranca SET status = 'paga', paga_em = datetime('now'), operador = ? WHERE id = ?").bind(eu.nome, cid)
+    : db.prepare("UPDATE cobranca SET status = 'cancelada' WHERE id = ?").bind(cid);
+  const lida = await lerComandaComEscrita(db, c.pedido_id, [escrita]);
+  return json({ ok: true, comanda: await conferirQuitacao(db, c.pedido_id, eu.nome, lida) });
 }
 
 async function cancelarComanda(db, id) {
@@ -312,6 +356,7 @@ export async function rotearVenda(request, env, url) {
     if (eu.papel !== 'superadmin') return erro('Só o superadmin muda o tempo padrão.', 403);
     const t = Number(corpo?.minutos); if (!Number.isFinite(t) || t <= 0 || t > 120) return erro('Digite um tempo de 1 a 120 minutos.');
     await db.prepare("INSERT INTO configuracao (chave, valor) VALUES ('tempo_padrao_min', ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor").bind(String(t)).run();
+    limparCacheEspera();   // a próxima leitura da espera já pega o tempo novo
     return json({ ok: true, minutos: t });
   }
   if (m === 'GET' && p === '/api/venda/trava') return json({ ativa: await travaLigada(db) });
@@ -321,7 +366,10 @@ export async function rotearVenda(request, env, url) {
     return json({ ok: true, ativa: await travaLigada(db) });
   }
   if (m === 'GET' && p === '/api/venda/historico') return historico(db, url);
-  if (m === 'GET' && p === '/api/venda/retiradas') { const r = await (await listarRetiradas(db)).json(); return json({ ...r, recargas: await recargasPendentes(db) }); }
+  if (m === 'GET' && p === '/api/venda/retiradas') {   // as duas leituras são independentes: juntas, e sem montar e ler uma resposta no meio
+    const [r, recargas] = await Promise.all([dadosRetiradas(db), recargasPendentes(db)]);
+    return json({ ...r, recargas });
+  }
   const rc = p.match(/^\/api\/venda\/recargas\/([\w-]+)\/confirmar$/);
   if (m === 'POST' && rc) { const r = await confirmarRecarga(db, rc[1], eu.nome); return r.erro ? erro(r.erro, r.status) : json(r); }
   if (m === 'POST' && p === '/api/venda/retirada') return validarRetirada(db, corpo, eu);

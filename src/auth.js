@@ -58,17 +58,25 @@ export async function bloqueado(db, chave) {
   return !!(await db.prepare(`SELECT 1 AS x FROM tentativa WHERE chave = ? AND bloqueado_ate > datetime('now')`).bind(chave).first());
 }
 export async function falhou(db, chave, max) {
-  await db.prepare(`INSERT INTO tentativa (chave, falhas) VALUES (?, 1) ON CONFLICT(chave) DO UPDATE SET falhas = falhas + 1`).bind(chave).run();
-  await db.prepare(`UPDATE tentativa SET bloqueado_ate = datetime('now', '+15 minutes'), falhas = 0 WHERE chave = ? AND falhas >= ?`).bind(chave, max).run();
+  // as duas gravações vão num lote (uma ida ao banco, na mesma ordem e na mesma transação)
+  await db.batch([
+    db.prepare(`INSERT INTO tentativa (chave, falhas) VALUES (?, 1) ON CONFLICT(chave) DO UPDATE SET falhas = falhas + 1`).bind(chave),
+    db.prepare(`UPDATE tentativa SET bloqueado_ate = datetime('now', '+15 minutes'), falhas = 0 WHERE chave = ? AND falhas >= ?`).bind(chave, max)]);
 }
 export async function limpar(db, chave) {
   await db.prepare('DELETE FROM tentativa WHERE chave = ?').bind(chave).run();
 }
 
-async function novaSessao(db, usuarioId, dias = DIAS_SESSAO) {
+/** Token novo e o comando que grava a sessão (sem executar: quem chama pode juntar a outros comandos num lote). */
+async function preparoSessao(db, usuarioId, dias = DIAS_SESSAO) {
   const token = aleatorio(32);
-  await db.prepare(`INSERT INTO sessao (token_hash, usuario_id, expira_em) VALUES (?, ?, datetime('now', ?))`)
-    .bind(await hashToken(token), usuarioId, `+${dias} days`).run();
+  const stmt = db.prepare(`INSERT INTO sessao (token_hash, usuario_id, expira_em) VALUES (?, ?, datetime('now', ?))`)
+    .bind(await hashToken(token), usuarioId, `+${dias} days`);
+  return { token, stmt };
+}
+async function novaSessao(db, usuarioId, dias = DIAS_SESSAO) {
+  const { token, stmt } = await preparoSessao(db, usuarioId, dias);
+  await stmt.run();
   return token;
 }
 
@@ -276,17 +284,21 @@ export async function rotearAuth(request, env, url) {
     const nomeLogin = String(corpo.nome ?? '').trim();
     const cNome = 'nome:' + nomeLogin.toLowerCase();
     const cIp = 'ip:' + (request.headers.get('cf-connecting-ip') ?? 'sem-ip');
-    if ((await bloqueado(db, cNome)) || (await bloqueado(db, cIp))) return erro(MSG_BLOQUEADO, 429);
-    const u = await db.prepare('SELECT * FROM usuario WHERE nome = ? AND ativo = 1').bind(nomeLogin).first();
+    // bloqueios e busca do usuário são leituras independentes: uma ida ao banco. O bloqueio ainda vem antes de qualquer resposta.
+    const [bNome, bIp, u] = await Promise.all([bloqueado(db, cNome), bloqueado(db, cIp),
+      db.prepare('SELECT * FROM usuario WHERE nome = ? AND ativo = 1').bind(nomeLogin).first()]);
+    if (bNome || bIp) return erro(MSG_BLOQUEADO, 429);
     const hash = await hashSenha(String(corpo.senha ?? ''), u?.senha_sal ?? 'x'); // gasta o mesmo tempo mesmo se o nome não existir
     if (!u || !igual(hash, u.senha_hash)) {
-      await falhou(db, cNome, 5);
-      await falhou(db, cIp, 20);
+      await Promise.all([falhou(db, cNome, 5), falhou(db, cIp, 20)]);   // chaves diferentes: em paralelo
       return erro('Nome ou senha incorretos.', 401);
     }
-    await limpar(db, cNome);
-    await db.prepare(`DELETE FROM sessao WHERE usuario_id = ? AND expira_em <= datetime('now')`).bind(u.id).run();   // apaga as sessões vencidas
-    const token = await novaSessao(db, u.id);
+    // limpa as tentativas, apaga as sessões vencidas e grava a sessão nova: um lote só
+    const { token, stmt } = await preparoSessao(db, u.id);
+    await db.batch([
+      db.prepare('DELETE FROM tentativa WHERE chave = ?').bind(cNome),   // = limpar(db, cNome)
+      db.prepare(`DELETE FROM sessao WHERE usuario_id = ? AND expira_em <= datetime('now')`).bind(u.id),   // apaga as sessões vencidas
+      stmt]);
     return comCookie(json({ ok: true, token, usuario: { id: u.id, nome: u.nome, papel: papelDe(u) }, trocarSenha: !!u.trocar_senha }), token, DIAS_SESSAO);
   }
 

@@ -14,6 +14,8 @@ async function ajustes(db) {
   return Object.fromEntries(results.map((r) => [r.chave, r.valor]));
 }
 const ativo = (cfg, id) => cfg[`canal_${id}_ativo`] === 'sim';
+/** Há algum canal ligado e configurado? Com a configuração já lida, não precisa de consulta. */
+export const canaisLigados = (cfg, env) => Object.entries(CANAIS).some(([cid, ad]) => ativo(cfg, cid) && ad.configurado(env));
 
 /** Acha o produto do cardápio: pelo código que você cadastrou na plataforma (= nº do produto no Mukifo) ou pelo nome igual. */
 async function produtoDoItem(db, it) {

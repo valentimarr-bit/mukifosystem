@@ -1,6 +1,7 @@
 // Cadastro de produtos: criar, editar (nome, preço, ficha técnica) e desativar. Exige login.
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
+import { limparCacheCatalogo } from './producao.js';
 import { normalizarNome } from './dominio/estoque.js';
 import { lerJanela } from './dominio/promocao.js';
 
@@ -77,6 +78,7 @@ async function excluirOuArquivar(db, id) {
 export async function rotearProdutos(request, env, url) {
   const db = env.DB;
   const m = request.method;
+  if (m !== 'GET') limparCacheCatalogo();   // produto, ficha e combo mudam a receita mostrada na produção
   const k = url.pathname.match(/^\/api\/produtos\/(\d+)$/);
   const restaura = url.pathname.match(/^\/api\/produtos\/(\d+)\/restaurar$/);
   const colecao = url.pathname === '/api/produtos';

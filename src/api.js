@@ -443,7 +443,7 @@ async function visualDaCasa(request, env, db) {
 
 // ---------------- roteador ----------------
 
-export async function rotearApi(request, env, url) {
+export async function rotearApi(request, env, url, ctx) {
   const db = env.DB;
   if (!db) return erro('Banco de dados ainda não configurado (fase 2: ver README)', 503);
   const m = request.method;
@@ -513,7 +513,7 @@ export async function rotearApi(request, env, url) {
   if (p.startsWith('/api/conta/carteira')) return rotearCarteira(request, env, url);
   if (p.startsWith('/api/conta/')) return rotearConta(request, env, url);
   if (p === '/api/clientes' || p.startsWith('/api/clientes/')) return rotearClientes(request, env, url);
-  if (p === '/api/producao' || p.startsWith('/api/producao/')) return rotearProducao(request, env, url);
+  if (p === '/api/producao' || p.startsWith('/api/producao/')) return rotearProducao(request, env, url, ctx);
   if (p === '/api/cancelamentos' || /^\/api\/pedidos\/[\w-]+\/cancelar$/.test(p)) return rotearCancelamento(request, env, url);
   if (p === '/api/fornecedores' || p.startsWith('/api/fornecedores/')) return rotearFornecedores(request, env, url);
   if (p === '/api/planilhas' || p.startsWith('/api/planilhas/')) return rotearPlanilhas(request, env, url);
