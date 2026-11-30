@@ -9,7 +9,7 @@ const RETENCAO_DIAS = 180;
 const ROTULOS = [
   ['POST', /^\/api\/auth\/entrar$/, 'Entrou no sistema'], ['POST', /^\/api\/auth\/google$/, 'Entrou com Google'], ['POST', /^\/api\/auth\/sair$/, 'Saiu do sistema'], ['POST', /^\/api\/auth\/primeiro-acesso$/, 'Primeiro acesso (criou o superadmin)'],
 ['POST', /^\/api\/auth\/trocar-senha$/, 'Trocou a própria senha'], ['POST', /^\/api\/auth\/passar-cargo$/, 'Passou o cargo de superadmin'],
-  ['POST', /^\/api\/auth\/esqueci$/, 'Pediu código para trocar a senha (e-mail)'], ['POST', /^\/api\/auth\/redefinir$/, 'Trocou a senha pelo código do e-mail'], ['PUT', /^\/api\/auth\/meu-email$/, 'Mudou o próprio e-mail'], ['POST', /^\/api\/email\/teste$/, 'Mandou e-mail de teste'], ['POST', /^\/api\/email\/google\/desconectar$/, 'Desligou o Gmail do sistema'],
+  ['POST', /^\/api\/email\/confirmar$/, 'Confirmou o próprio e-mail'], ['POST', /^\/api\/auth\/esqueci$/, 'Pediu código para trocar a senha (e-mail)'], ['POST', /^\/api\/auth\/redefinir$/, 'Trocou a senha pelo código do e-mail'], ['PUT', /^\/api\/auth\/meu-email$/, 'Mudou o próprio e-mail'], ['POST', /^\/api\/email\/teste$/, 'Mandou e-mail de teste'], ['POST', /^\/api\/email\/google\/desconectar$/, 'Desligou o Gmail do sistema'],
   ['POST', /^\/api\/usuarios$/, 'Criou um login'], ['PUT', /^\/api\/usuarios\/\d+\/modulos$/, 'Mudou as permissões de um login'], ['PUT', /^\/api\/usuarios\//, 'Alterou um login'], ['DELETE', /^\/api\/usuarios\//, 'Removeu um login'],
   ['POST', /^\/api\/venda\/comandas$/, 'Abriu uma venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/itens$/, 'Mexeu nos itens da venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cobrar$/, 'Cobrou a venda'],
   ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cliente$/, 'Ligou a venda a um cliente'], ['DELETE', /^\/api\/venda\/comandas\//, 'Descartou a venda'], ['POST', /^\/api\/venda\/comandas\/[\w-]+\/cancelar$/, 'Cancelou a venda'],
@@ -29,7 +29,7 @@ const ROTULOS = [
 ];
 const rotuloDe = (m, p) => ROTULOS.find(([mm, re]) => mm === m && re.test(p))?.[2] ?? `${m} ${p.replace('/api/', '')}`;
 const IGNORAR = [/^\/api\/auditoria/, /^\/api\/whatsapp\/webhook$/, /^\/api\/cliente\/pedidos\/[\w-]+\/push$/, /^\/api\/cliente\/pagamento\/webhook$/];
-const SEGREDO = /senha|token|codigo|chave|credential|secret|authorization|p256dh|auth$|endpoint|imagem|foto|base64|dados|email/i;   // nada sensível (nem fotos em base64) vai para o registro
+const SEGREDO = /senha|token|codigo|chave|credential|secret|authorization|p256dh|auth$|endpoint|imagem|foto|base64|dados|email|^t$/i;   // ^t$: o token do link de confirmação   // nada sensível (nem fotos em base64) vai para o registro
 
 function resumir(v, nivel = 0) {
   if (v == null) return v;

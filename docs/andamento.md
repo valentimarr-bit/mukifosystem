@@ -2,6 +2,16 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-11-30 — confirmação de e-mail (branch `email-confirmacao`)
+**Feito**
+- `migrations/0043_email_confirmacao.sql`: `email_confirmado_em` em `cliente` e `usuario`; tabela `email_confirmacao` (só o hash do token, validade 48 h, uso único).
+- `src/confirmar_email.js`: envio do link (`enviarConfirmacao`, nunca lança erro), confirmação (`POST /api/email/confirmar`), reenvio (até 3 por hora por conta), Google verificado confirma na hora.
+- Gatilhos: cadastro de cliente, troca de e-mail do cliente, primeiro acesso do dono, criação de login, troca de e-mail pelo dono e pela própria pessoa. Reenvio: `POST /api/conta/email/reenviar`, `POST /api/auth/email/reenviar`, `POST /api/usuarios/:id/reenviar-confirmacao` (só dono).
+- Telas: `public/confirmar-email.html` (pública), cartão amarelo em `public/cliente.html`, faixa em `public/menu.js`, coluna E-mail em `public/gestao.html` (Conta).
+- Testes: `test/email_confirmacao.test.js` (16). Dois testes antigos de contagem de e-mail (`cliente_email`, `recuperar_email`) zeram o registro de envios depois do cadastro inicial.
+**Em aberto**
+- Conferir no ar: o link do e-mail usa `URL_PUBLICA` (se definido) ou a origem do pedido.
+
 ## 2026-11-30 — confirmar celular pelo WhatsApp (branch `whats-confirmar`)
 **Feito**
 - `migrations/0042_whats_confirmar.sql`: `cliente.celular_verificado_em` e tabela `whats_codigo`.

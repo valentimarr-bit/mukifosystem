@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>Confirmar e-mail · Mukifo</title>
+  <script src="/tema.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100dvh; display: grid; place-items: center;
+      background: var(--bg, #111111); color: var(--txt, #f2f2f2);
+      font: 18px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding: 24px;
+    }
+    main { max-width: 420px; width: 100%; }
+    .card { background: var(--card, #1b1b1b); border: 1px solid var(--line, #2c2c2c); border-radius: 16px; padding: 24px; text-align: center; }
+    h1 { font-size: 26px; margin: 0 0 10px; }
+    p { margin: 8px 0; }
+    .mut { color: var(--mut, #a8a8a8); font-size: 16px; }
+    .bom { color: var(--ok, #7ddc8a); }
+    .ruim { color: var(--bad, #ff8a80); }
+    .grande {
+      display: block; width: 100%; min-height: 56px; margin-top: 18px; border: 0; border-radius: 14px;
+      background: var(--acc, #ffb347); color: var(--on-acc, #111111); font: inherit; font-weight: 700; font-size: 20px;
+      text-decoration: none; line-height: 56px; cursor: pointer;
+    }
+    .grande.sec { background: var(--card, #1b1b1b); color: var(--txt, #f2f2f2); border: 1px solid var(--line, #2c2c2c); line-height: 52px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <div id="carregando">
+      <p>Confirmando seu e-mail…</p>
+    </div>
+    <div id="certo" hidden>
+      <h1 class="bom">✅ E-mail confirmado!</h1>
+      <p>Pronto. Agora é só abrir o Mukifo.</p>
+      <a class="grande" id="abrir" href="/entrar.html">Abrir o Mukifo</a>
+    </div>
+    <div id="erro" hidden>
+      <h1 class="ruim">Não consegui confirmar</h1>
+      <p id="motivo"></p>
+      <p class="mut" id="dica"></p>
+      <a class="grande sec" href="/entrar.html">Voltar para entrar</a>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const t = new URLSearchParams(location.search).get('t') || '';
+  /* o token sai da barra de endereço depois de lido */
+  history.replaceState(null, '', location.pathname);
+  function falhou(motivo, dica) {
+    $('#carregando').hidden = true;
+    $('#motivo').textContent = motivo;
+    $('#dica').textContent = dica;
+    $('#erro').hidden = false;
+  }
+  async function confirmar() {
+    if (!t) return falhou('Este endereço não tem o link completo.', 'Abra o link que chegou no seu e-mail, ou peça um novo.');
+    try {
+      const r = await fetch('/api/email/confirmar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: t }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return falhou(j.erro || 'Link inválido ou já usado.', 'Entre no Mukifo e toque em “Reenviar” para receber um link novo.');
+      $('#abrir').href = j.tipo === 'cliente' ? '/cliente.html' : '/entrar.html';
+      $('#carregando').hidden = true;
+      $('#certo').hidden = false;
+    } catch (e) {
+      falhou('Sem conexão agora.', 'Tente abrir o link de novo daqui a pouco.');
+    }
+  }
+  confirmar();
+})();
+</script>
+</body>
+</html>

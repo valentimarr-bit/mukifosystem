@@ -917,10 +917,15 @@ async function carregarConta() {
       const us = await chamarConta('/api/usuarios', null, 'GET');
       carregarEmailSistema().catch((e) => msgConta(e.message, 'neg'));
       Cadastros.carregarPermissoes();
-      $('#tbUsuarios').innerHTML = us.map((u) => `<tr><td>${esc(u.nome)}</td><td>${esc(ROTULO_CARGO[u.papel] ?? u.papel)}</td><td>${u.papel === 'superadmin' ? esc(u.email || '— (use “Meu e-mail” acima)') : `<div class="bar"><input type="email" id="em-${u.id}" value="${esc(u.email ?? '')}" placeholder="seu@email.com" style="min-width:200px"><button class="btn" data-email-id="${u.id}">Salvar e-mail</button></div>`}</td><td>${u.papel === 'superadmin' ? '' : `<div class="bar"><button class="btn" data-senha-id="${u.id}" data-nome="${esc(u.nome)}">Redefinir senha</button><button class="btn" data-ativo-id="${u.id}" data-ativo="${u.ativo ? 1 : 0}">${u.ativo ? 'Desativar' : 'Ativar'}</button>${u.papel === 'gerente' ? `<button class="btn" data-passar="${u.id}" data-nome="${esc(u.nome)}">Passar o cargo de dono</button>` : ''}</div>`}</td></tr>`).join('');
+      $('#tbUsuarios').innerHTML = us.map((u) => `<tr><td>${esc(u.nome)}</td><td>${esc(ROTULO_CARGO[u.papel] ?? u.papel)}</td><td>${u.papel === 'superadmin' ? esc(u.email || '— (use “Meu e-mail” acima)') : `<div class="bar"><input type="email" id="em-${u.id}" value="${esc(u.email ?? '')}" placeholder="seu@email.com" style="min-width:200px"><button class="btn" data-email-id="${u.id}">Salvar e-mail</button></div>`}${seloEmail(u)}</td><td>${u.papel === 'superadmin' ? '' : `<div class="bar"><button class="btn" data-senha-id="${u.id}" data-nome="${esc(u.nome)}">Redefinir senha</button><button class="btn" data-ativo-id="${u.id}" data-ativo="${u.ativo ? 1 : 0}">${u.ativo ? 'Desativar' : 'Ativar'}</button>${u.papel === 'gerente' ? `<button class="btn" data-passar="${u.id}" data-nome="${esc(u.nome)}">Passar o cargo de dono</button>` : ''}</div>`}</td></tr>`).join('');
       carregarVenda();
     }
   } catch (e) { msgConta(e.message, 'neg'); }
+}
+/* Confirmação do e-mail de cada pessoa (só o Dono vê esta tabela) */
+function seloEmail(u) {
+  if (!u.email) return '';
+  return u.emailConfirmado ? '<div class="mut">✅ confirmado</div>' : `<div class="mut">⏳ não confirmado <button class="btn" data-reenviar-id="${u.id}">Reenviar</button></div>`;
 }
 // E-mail do sistema (só o Dono): Gmail do bar, com desligar e mandar um teste.
 async function carregarEmailSistema() {
@@ -1018,6 +1023,12 @@ $('#tbUsuarios').addEventListener('click', async (ev) => {
   if (a) {
     const ativo = a.dataset.ativo !== '1';
     try { await chamarConta('/api/usuarios/' + a.dataset.ativoId, { ativo }, 'PUT'); msgConta(ativo ? 'Pessoa ativada.' : 'Pessoa desativada. Ela não entra até ser ativada de novo.'); carregarConta(); }
+    catch (e) { msgConta(e.message, 'neg'); }
+    return;
+  }
+  const rc = ev.target.closest('[data-reenviar-id]');
+  if (rc) {
+    try { await chamarConta('/api/usuarios/' + rc.dataset.reenviarId + '/reenviar-confirmacao', {}, 'POST'); msgConta('Link de confirmação enviado para a pessoa.'); }
     catch (e) { msgConta(e.message, 'neg'); }
     return;
   }

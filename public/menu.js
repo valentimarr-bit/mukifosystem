@@ -121,6 +121,30 @@ window.Menu = (() => {
     location.href = '/entrar.html';
   }
 
+  /** Aviso de e-mail ainda não confirmado. Pode fechar: fica fechado até a aba ser fechada. Não bloqueia nada. */
+  function avisoEmail(u, tk) {
+    let fechado = false;
+    try { fechado = sessionStorage.getItem('mkConfirmaOculto') === '1'; } catch {}
+    if (u.emailConfirmado !== false || fechado || document.getElementById('mkConfirma')) return;
+    const a = document.createElement('div'); a.id = 'mkConfirma'; a.setAttribute('role', 'status');
+    a.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:#fff6c2;color:#3b2f00;font:16px/1.4 system-ui,sans-serif';
+    const txt = document.createElement('span'); txt.style.flex = '1'; txt.textContent = 'Confirme seu e-mail (enviamos um link para você). ';
+    const botao = (rotulo) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = rotulo; x.style.cssText = 'min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #8a7a2a;background:#fff;color:#3b2f00;font:inherit;cursor:pointer'; return x; };
+    const reenviar = botao('Reenviar');
+    reenviar.onclick = async () => {
+      try {
+        const r = await fetch('/api/auth/email/reenviar', { method: 'POST', headers: { authorization: 'Bearer ' + tk } });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.erro || 'Não consegui reenviar.');
+        txt.textContent = 'Link enviado. Confira a caixa de entrada e o spam. ';
+      } catch (e) { txt.textContent = e.message + ' '; }
+    };
+    const fecha = botao('Fechar');
+    fecha.onclick = () => { try { sessionStorage.setItem('mkConfirmaOculto', '1'); } catch {} a.remove(); };
+    a.append(txt, reenviar, fecha);
+    document.getElementById('mkBarra')?.after(a);
+  }
+
   /** Barra fina no topo: Início, quem é, Minha senha e Sair. Não duplica. */
   async function barra() {
     if (barraFeita || document.getElementById('mkBarra')) return;
@@ -140,6 +164,7 @@ window.Menu = (() => {
         const cargo = cargoDe(u);
         quem.append(nome);
         if (cargo) quem.append(' · ' + cargo);
+        avisoEmail(u, window.Mukifo?.token?.() || '');
       }
     } catch {}
   }

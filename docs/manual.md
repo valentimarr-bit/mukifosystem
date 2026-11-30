@@ -26,6 +26,16 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 - **Sistema (todos):** a primeira coluna da tabela desliga um módulo para todo mundo, inclusive para você. **Desligado = some para todo mundo, inclusive para você. Nada é apagado.** A linha fica cinza e as caixinhas de cada pessoa ficam travadas (mostram "desligado para todos"), com o valor que cada um já tinha guardado. Some das abas, do menu e da tela inicial; a página do módulo volta para a tela inicial; e o servidor recusa os pedidos dele com "Este módulo está desligado pelo dono.". Ligue de volta quando quiser e tudo volta como estava. Desligar **Venda** tira o balcão e os canais (iFood e 99) do ar, e **também para os pedidos do app do cliente**: o cardápio continua aberto para a pessoa olhar, mas aparece o aviso "Os pedidos pelo celular estão desligados agora. Peça no balcão." e o botão de pedir fica desligado ("Pedidos desligados"). Não entra pedido novo nem recarga nova. Quem já pagou continua acompanhando o pedido, vê o QR e retira normalmente.
 - A sessão fica salva no aparelho por 14 dias. Para trocar de pessoa, use **Sair** na barra do topo.
 
+### Confirmar o e-mail (clientes e equipe)
+- **Quando chega:** ao criar a conta de cliente, ao criar um login da equipe (o dono cria), ao trocar o e-mail de um cliente ou de um login e no primeiro acesso do dono. Chega o e-mail **"Confirme seu e-mail no Mukifo"** com um botão grande **"Confirmar meu e-mail"**.
+- **Tocar no botão:** abre a tela `/confirmar-email.html`. Se der certo, aparece **"✅ E-mail confirmado!"** e o botão **"Abrir o Mukifo"** (cliente vai para o app do cliente; equipe, para a tela Entrar).
+- **O link vale 48 horas** e vale uma vez. Se pedir outro, o anterior deixa de valer. Se o link venceu, a tela diz **"Esse link venceu. Peça outro."**; se já foi usado, **"Link inválido ou já usado."** Nos dois casos, entre no Mukifo e toque em **Reenviar**.
+- **Não trava nada:** cliente e equipe continuam entrando e pedindo normalmente. Só aparece um aviso. O cliente vê um cartão amarelo **"Confirme seu e-mail"** (com **Reenviar o link**) na conta. A equipe vê uma faixa amarela no topo (com **Reenviar** e **Fechar**; o aviso volta quando a aba for fechada e aberta de novo).
+- **Entrar com Google** com um e-mail que o próprio Google já confirmou: fica confirmado na hora e nenhum e-mail é mandado.
+- **Dono (aba Conta):** na tabela **Pessoas com acesso**, a coluna E-mail mostra **✅ confirmado** ou **⏳ não confirmado** com o botão **Reenviar** (para a pessoa). Cada pessoa recebe no máximo 3 links por hora.
+- **Mudou o e-mail?** A confirmação começa de novo, com um link para o e-mail novo.
+- **Sem e-mail do sistema ligado** (Gmail, Brevo ou Resend, em Conta → E-mail do sistema), nenhum e-mail sai, mas o cadastro funciona normalmente.
+
 ### Visual e modo teste
 - O visual (Escuro, Claro, Vinho, Alto contraste) é escolhido na gestão e fica salvo no aparelho.
 - O **modo teste** (só superadmin) faz os pagamentos serem aprovados sozinhos, para treinar a equipe sem dinheiro de verdade. **Desligue antes de abrir ao público.**
@@ -35,6 +45,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 |---|---|---|
 | Política de privacidade | `/privacidade.html` | público (link pedido pelo Google) |
 | Termos de uso | `/termos.html` | público |
+| Confirmar e-mail (o link que chega no e-mail) | `/confirmar-email.html` | público: quem toca no link |
 | Gestão | `/gestao.html` | gerência e dono |
 | Venda (balcão) | `/venda.html` | balcão |
 | Produção | `/producao.html` | cozinha e bar |
@@ -279,6 +290,7 @@ Aba **Excel**: exporta e importa planilhas (fornecedores, insumos, produtos, fic
 
 ## 13. Para quem mantém o sistema
 - **Regra de ouro:** toda alteração no sistema entra em dois lugares: uma linha em `docs/alteracoes.md` (o que mudou e quando) e o texto correspondente neste manual (`docs/manual.md`).
+- `URL_PUBLICA` (opcional): endereço do site usado nos links de confirmação de e-mail. Sem ele, o link usa o endereço de onde a pessoa fez o pedido.
 - Depois de editar, rode `npm run manual` para gerar a tela `/manual.html`. O teste automático falha se o manual gerado estiver desatualizado ou se uma tela nova não for citada aqui.
 - Segredos da Cloudflare (nunca no código): `CODIGO_PRIMEIRO_ACESSO`, `ADMIN_TOKEN`, `VAPID_PUBLICA`, `VAPID_PRIVADA`, `VAPID_CONTATO`, `GOOGLE_CLIENT_ID` (opcional: sem ele, usa `GMAIL_CLIENT_ID`), `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `BREVO_API_KEY`, `RESEND_API_KEY`, `EMAIL_REMETENTE` (remetente dos e-mails de Brevo e Resend: "Nome <email>" ou só o e-mail), `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `FOCUSNFE_TOKEN`, `PIX_MONITOR_SECRET`, `IZAPIA_API_KEY`, `IZAPIA_SID`, `IFOOD_CLIENT_ID`, `IFOOD_CLIENT_SECRET`, `IFOOD_MERCHANT_ID`, `OD_99FOOD_BASE_URL`, `OD_99FOOD_CLIENT_ID`, `OD_99FOOD_CLIENT_SECRET`, `OD_99FOOD_TOKEN_URL`.
 

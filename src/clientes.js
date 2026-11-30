@@ -8,6 +8,7 @@ import { modoTeste } from './trava.js';
 import { NIVEIS, nivelDe } from './dominio/niveis.js';
 import { ajustarSaldo } from './carteira.js';
 import { enviarEmail, provedorEmail } from './email.js';
+import { enviarConfirmacao, reenviarConfirmacao, confirmarPeloGoogle } from './confirmar_email.js';
 import { verificarGoogle, certificadosGoogle, clienteGoogle } from './google.js';
 import { rotearWhatsConta } from './whats_confirmar.js';
 
@@ -23,7 +24,7 @@ export function bloqueioEmail(cli) {
 
 /** O CLIENTE só vê o nível: nunca pontos, quanto falta, progresso ou valores (decisão do dono: ele não deve saber quanto está gastando). */
 const nivelPublico = (n) => ({ nivel: n.nivel, nome: n.nome, emoji: n.emoji, frase: n.frase, proximo: n.proximo ? { nome: n.proximo.nome, emoji: n.proximo.emoji } : null });
-const paraCliente = (c) => ({ id: c.id, nome: c.nome, celular: c.celular, email: c.email, nivel: nivelPublico(nivelDe(c.pontos_total)), saldo: c.saldo ?? 0, tem_senha: !!c.senha_hash, whats: !!c.whats_aceite_em && !c.whats_recusou, verificado: !!c.celular_verificado_em });
+const paraCliente = (c) => ({ id: c.id, nome: c.nome, celular: c.celular, email: c.email, nivel: nivelPublico(nivelDe(c.pontos_total)), saldo: c.saldo ?? 0, tem_senha: !!c.senha_hash, whats: !!c.whats_aceite_em && !c.whats_recusou, verificado: !!c.celular_verificado_em, emailConfirmado: !!c.email_confirmado_em });
 const publico = (c) => ({ id: c.id, nome: c.nome, celular: c.celular, email: c.email, pontos: c.pontos, pontos_total: c.pontos_total, nivel: nivelDe(c.pontos_total), tem_senha: !!c.senha_hash, celular_verificado: !!c.celular_verificado_em });
 
 async function abrirSessao(db, clienteId) {
@@ -54,7 +55,7 @@ export async function creditarPontos(db, pedidoId) {
   return pts;
 }
 
-async function cadastro(db, c) {
+async function cadastro(db, env, c, origem) {
   const nome = String(c?.nome ?? '').replace(/\s+/g, ' ').trim().slice(0, 40); if (nome.length < 2) return erro('Digite seu nome.');
   const email = emailOk(String(c?.email ?? '').trim().toLowerCase()); if (!email) return erro('Digite um e-mail válido. Ele serve para entrar e trocar a senha.');
   const digitado = String(c?.celular ?? '').trim();   // celular é opcional: só guardado como contato
@@ -65,6 +66,7 @@ async function cadastro(db, c) {
   const id = 'cli-' + aleatorio(8), sal = aleatorio(16);
   await db.prepare("INSERT INTO cliente (id, nome, celular, email, senha_hash, sal, aceite_em) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").bind(id, nome, celular, email, await hashSenha(senha, sal), sal).run();
   if (c?.whats === true && celular) await registrarConsentimento(db, { id, celular }, true, 'cadastro');   // opcional: só marca quem marcou a caixa
+  await enviarConfirmacao(env, db, { tipo: 'cliente', ref_id: id, email, nome, origem });   // não bloqueia: sem e-mail configurado, só não manda
   const cli = await db.prepare('SELECT * FROM cliente WHERE id = ?').bind(id).first();
   return json({ ok: true, token: await abrirSessao(db, id), cliente: paraCliente(cli), faltaEmail: false }, 201);
 }
@@ -141,11 +143,12 @@ async function google(db, env, c) {
   const cid = clienteGoogle(env); if (!cid) return erro('O login com Google ainda não foi ligado.', 503);
   const g = await verificarGoogle(c?.credential, cid, await certificadosGoogle()); if (!g) return erro('Não consegui confirmar sua conta Google.', 401);
   let cli = await db.prepare('SELECT * FROM cliente WHERE google_sub = ? OR (? IS NOT NULL AND email = ?)').bind(g.sub, g.email, g.email).first();
-  if (cli) { if (!cli.ativo) return erro('Conta desativada.', 403); if (!cli.google_sub) await db.prepare('UPDATE cliente SET google_sub = ? WHERE id = ?').bind(g.sub, cli.id).run(); }
+  if (cli) { if (!cli.ativo) return erro('Conta desativada.', 403); if (!cli.google_sub) await db.prepare('UPDATE cliente SET google_sub = ? WHERE id = ?').bind(g.sub, cli.id).run(); await confirmarPeloGoogle(db, 'cliente', cli, g.email); }
   else {
     if (c?.aceite !== true) return erro('Aceite os termos para criar a conta.', 400);
     const id = 'cli-' + aleatorio(8);
-    await db.prepare("INSERT INTO cliente (id, nome, email, google_sub, aceite_em) VALUES (?, ?, ?, ?, datetime('now'))").bind(id, g.nome || 'Cliente', g.email, g.sub).run();
+    // e-mail que o Google confirmou já vem confirmado (não manda link)
+    await db.prepare("INSERT INTO cliente (id, nome, email, google_sub, aceite_em, email_confirmado_em) VALUES (?, ?, ?, ?, datetime('now'), CASE WHEN ? IS NULL THEN NULL ELSE datetime('now') END)").bind(id, g.nome || 'Cliente', g.email, g.sub, g.email).run();
     cli = await db.prepare('SELECT * FROM cliente WHERE id = ?').bind(id).first();
   }
   return json({ ok: true, token: await abrirSessao(db, cli.id), cliente: paraCliente(cli) });
@@ -155,7 +158,7 @@ export async function rotearConta(request, env, url) {
   const db = env.DB, m = request.method, p = url.pathname;
   if (m === 'GET' && p === '/api/conta/niveis') return json({ niveis: NIVEIS.map((n) => ({ nivel: n.nivel, nome: n.nome, emoji: n.emoji, frase: n.frase })), google_client_id: clienteGoogle(env) });
   let c = {}; if (m === 'POST' || m === 'PUT') { try { c = await request.json(); } catch { /* vazio */ } }
-  if (m === 'POST' && p === '/api/conta/cadastro') return cadastro(db, c);
+  if (m === 'POST' && p === '/api/conta/cadastro') return cadastro(db, env, c, url.origin);
   if (m === 'POST' && p === '/api/conta/entrar') return entrar(db, c);
   if (m === 'POST' && p === '/api/conta/google') return google(db, env, c);
   if (m === 'POST' && p === '/api/conta/esqueci') return esqueci(request, db, env, c);
@@ -172,6 +175,7 @@ export async function rotearConta(request, env, url) {
     return json({ cliente: paraCliente(cli), pedidos: results, faltaEmail: !cli.email });
   }
   if (p.startsWith('/api/conta/whats/')) { const r = await rotearWhatsConta(request, env, cli); if (r) return r; }   // confirmar celular pelo WhatsApp
+  if (m === 'POST' && p === '/api/conta/email/reenviar') return reenviarConfirmacao(env, db, { tipo: 'cliente', id: cli.id, nome: cli.nome, email: cli.email, confirmado: !!cli.email_confirmado_em, origem: url.origin });
   if (m === 'POST' && p === '/api/conta/sair') { await db.prepare('DELETE FROM cliente_sessao WHERE token_hash = ?').bind(await hashToken(request.headers.get('X-Sessao-Cliente'))).run(); return json({ ok: true }); }
   if (m === 'PUT' && p === '/api/conta/whats') {   // o cliente liga ou desliga os convites por WhatsApp
     if (typeof c?.aceita !== 'boolean') return erro('Diga se quer receber.');
@@ -188,7 +192,9 @@ export async function rotearConta(request, env, url) {
     if (!email) return bloqueioEmail(cli);
     const nome = c?.nome === undefined ? cli.nome : String(c.nome).replace(/\s+/g, ' ').trim().slice(0, 40);
     if (nome.length < 2) return erro('Digite seu nome.');
-    await db.prepare('UPDATE cliente SET nome = ?, email = ? WHERE id = ?').bind(nome, email, cli.id).run();
+    const mudou = email !== cli.email;   // e-mail novo (ou o primeiro): a confirmação começa de novo
+    await db.prepare('UPDATE cliente SET nome = ?, email = ?, email_confirmado_em = ? WHERE id = ?').bind(nome, email, mudou ? null : (cli.email_confirmado_em ?? null), cli.id).run();
+    if (mudou) await enviarConfirmacao(env, db, { tipo: 'cliente', ref_id: cli.id, email, nome, origem: url.origin });
     return json({ ok: true, faltaEmail: false });
   }
   return null;

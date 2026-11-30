@@ -42,6 +42,9 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
       <button class="grande" id="cEmailSalvar">Salvar e-mail</button><button class="grande sec" id="cEmailSair">Sair da conta</button></div>
   </div>
   <div id="cLogado" hidden>
+    <div class="card" id="cConfirmaBox" hidden style="background:#fff6c2;color:#3b2f00;border-color:#d9b531"><b>📧 Confirme seu e-mail</b>
+      <p style="margin:6px 0">Enviamos um link para <b id="cConfirmaEmail"></b>. Abra o link para confirmar. Não precisa para pedir.</p>
+      <button class="grande sec" id="cConfirmaReenviar" style="background:#fff;color:#3b2f00;border-color:#d9b531">Reenviar o link</button><p style="margin:6px 0 0" id="cConfirmaMsg"></p></div>
     <div class="card centro" style="display:none"><div id="lEmoji" style="font-size:64px"></div><h2 id="lNivel" style="margin:4px 0"></h2><p class="mut" id="lFrase"></p>
       <p id="lPontos"></p></div>
     <div class="card"><b>💳 Sua carteira</b><h2 id="wSaldo" style="margin:6px 0">R$ 0,00</h2>
@@ -250,11 +253,14 @@ async function abrirConta() {
   $('#cVisitante').hidden = false; $('#cLogado').hidden = true; formaConta(); botaoGoogle(); $('#cVoltar').hidden = primeiroLogin;
 }
 function desenharZap(on) { $('#wZapTxt').textContent = on ? 'Você recebe convites de campeonato e novidades do Mukifo por WhatsApp.' : 'Você não recebe convites por WhatsApp. Quer receber convites de campeonato e novidades?'; $('#wZapBtn').textContent = on ? 'Parar de receber' : 'Quero receber'; $('#wZapBtn').dataset.on = on ? '1' : ''; }
-function desenharPerfil(j) { const c = j.cliente, n = c.nivel; desenharZap(c.whats); desenharCelular(c); $('#cVisitante').hidden = true; $('#cLogado').hidden = false;
+function desenharPerfil(j) { const c = j.cliente, n = c.nivel; desenharZap(c.whats); desenharCelular(c); desenharConfirma(c); $('#cVisitante').hidden = true; $('#cLogado').hidden = false;
   carteira(); $('#lEmoji').textContent = n.emoji; $('#lNivel').textContent = n.nome; $('#lFrase').textContent = n.frase;
   $('#lPontos').innerHTML = n.proximo ? `Próximo nível: ${n.proximo.emoji} <b>${esc(n.proximo.nome)}</b>` : 'Você chegou ao topo! 💸';
   $('#lNiveis').innerHTML = (niveis?.niveis ?? []).map((x) => `<div class="cl"><span style="font-size:28px">${x.emoji}</span><span class="cn"><b${x.nivel === n.nivel ? ' class="bom"' : ''}>${esc(x.nome)}</b>${x.nivel === n.nivel ? '<br><span class="mut">você está aqui</span>' : ''}</span></div>`).join('');
   $('#lPedidos').innerHTML = j.pedidos.length ? j.pedidos.map((p) => `<b>${esc(p.numero)}</b> · ${esc(p.dia.split('-').reverse().slice(0, 2).join('/'))}<br>${p.itens.map((i) => `${i.quantidade}× ${esc(i.nome)}`).join(', ')}`).join('<hr style="border:0;border-top:1px solid var(--line);margin:8px 0">') : 'Nenhum ainda.'; }
+/* aviso de e-mail não confirmado: não bloqueia nada */
+function desenharConfirma(c) { $('#cConfirmaBox').hidden = !!c.emailConfirmado; $('#cConfirmaEmail').textContent = c.email || ''; $('#cConfirmaMsg').textContent = ''; }
+$('#cConfirmaReenviar').onclick = async () => { $('#cConfirmaMsg').textContent = ''; try { await api('/api/conta/email/reenviar', {}); $('#cConfirmaMsg').textContent = 'Link enviado. Confira a caixa de entrada e o spam.'; } catch (e) { $('#cConfirmaMsg').textContent = e.message; } };
 const MOT = { recarga: 'Recarga', compra: 'Pedido', ajuste: 'Ajuste do bar', estorno: 'Estorno' };
 let wTimer = null, saldoAtual = 0;
 function desenharCarteira(w) { saldoAtual = w.saldo; $('#wSaldo').textContent = R$(w.saldo);

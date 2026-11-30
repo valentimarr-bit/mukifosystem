@@ -2,6 +2,7 @@
 import { json } from './api.js';
 import { modulosDe, MODULOS, IDS, PADRAO_GERENTE, PADRAO_ATENDENTE, papelDe, NOME_CARGO, CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 import { enviarEmail, provedorEmail } from './email.js';
+import { enviarConfirmacao, reenviarConfirmacao, confirmarPeloGoogle } from './confirmar_email.js';
 import { verificarGoogle, certificadosGoogle, clienteGoogle } from './google.js';
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
@@ -95,7 +96,7 @@ export async function usuarioDoToken(token, env, metodo = 'GET', caminhoAtual = 
   if (!env.DB) return null;
   // Os módulos desligados pelo Dono vêm na mesma consulta do login (uma ida ao banco só).
   const u = await env.DB.prepare(
-    `SELECT u.id, u.nome, u.papel, u.cargo, u.trocar_senha, u.modulos, u.email,
+    `SELECT u.id, u.nome, u.papel, u.cargo, u.trocar_senha, u.modulos, u.email, u.email_confirmado_em,
             (SELECT valor FROM configuracao WHERE chave = '${CHAVE_DESLIGADOS}') AS desligados
      FROM sessao s JOIN usuario u ON u.id = s.usuario_id
      WHERE s.token_hash = ? AND s.expira_em > datetime('now') AND u.ativo = 1`).bind(await hashToken(token)).first();
@@ -112,7 +113,7 @@ export async function usuarioDoToken(token, env, metodo = 'GET', caminhoAtual = 
   }
   const papel = papelDe(u);
   const desligados = lerDesligados(u.desligados);
-  return { id: u.id, nome: u.nome, papel, cargo: NOME_CARGO[papel], modulos: modulosDe(u, desligados), desligados, trocarSenha: !!u.trocar_senha, email: u.email ?? null, faltaEmail: !u.email };
+  return { id: u.id, nome: u.nome, papel, cargo: NOME_CARGO[papel], modulos: modulosDe(u, desligados), desligados, trocarSenha: !!u.trocar_senha, email: u.email ?? null, faltaEmail: !u.email, emailConfirmado: !!u.email_confirmado_em };
 }
 
 /** Lê os módulos desligados pelo Dono (uma consulta). Sem banco ou sem valor: nada desligado. */
@@ -215,6 +216,8 @@ async function entrarComGoogle(request, env, corpo) {
   if (!u.ativo) return erro('Este login está desativado. Peça ao dono para ativar.', 401);
   // O Google já confirmou quem é: a senha provisória deixa de ser exigida (a pessoa troca a senha quando quiser, em Conta).
   await db.prepare('UPDATE usuario SET trocar_senha = 0 WHERE id = ?').bind(u.id).run();
+  // o Google confirmou este e-mail (email_verified): fica confirmado na hora
+  await db.prepare("UPDATE usuario SET email_confirmado_em = COALESCE(email_confirmado_em, datetime('now')) WHERE id = ?").bind(u.id).run();
   await db.prepare(`DELETE FROM sessao WHERE usuario_id = ? AND expira_em <= datetime('now')`).bind(u.id).run();
   const token = await novaSessao(db, u.id);
   return comCookie(json({ ok: true, token, usuario: { id: u.id, nome: u.nome, papel: papelDe(u) }, trocarSenha: false }), token, DIAS_SESSAO);
@@ -264,6 +267,7 @@ export async function rotearAuth(request, env, url) {
        SELECT ?, ?, ?, 'superadmin', ? WHERE NOT EXISTS (SELECT 1 FROM usuario) RETURNING id`)
       .bind(nome, await hashSenha(corpo.senha, sal), sal, em.valor).first();
     if (!r) return erro('O sistema já tem um superadmin. Entre com seu nome e senha.', 409);
+    await enviarConfirmacao(env, db, { tipo: 'usuario', ref_id: r.id, email: em.valor, nome, origem: url.origin });
     const token = await novaSessao(db, r.id);
     return comCookie(json({ ok: true, token, usuario: { id: r.id, nome, papel: 'superadmin' } }), token, DIAS_SESSAO);
   }
@@ -328,8 +332,16 @@ export async function rotearAuth(request, env, url) {
     const r = emailValido(corpo.email); if (r.erro) return erro(r.erro);
     if (!r.valor) return erro('O e-mail é obrigatório.');
     if (await emailEmUso(db, r.valor, eu.id)) return erro(MSG_EMAIL_USO, 409);
-    await db.prepare('UPDATE usuario SET email = ? WHERE id = ?').bind(r.valor, eu.id).run();
+    const mudou = r.valor !== (eu.email ?? '');   // e-mail novo: a confirmação começa de novo
+    await db.prepare(mudou ? 'UPDATE usuario SET email = ?, email_confirmado_em = NULL WHERE id = ?' : 'UPDATE usuario SET email = ? WHERE id = ?').bind(r.valor, eu.id).run();
+    if (mudou) await enviarConfirmacao(env, db, { tipo: 'usuario', ref_id: eu.id, email: r.valor, nome: eu.nome, origem: url.origin });
     return json({ ok: true, email: r.valor });
+  }
+
+  // Reenviar o link de confirmação do próprio e-mail (até 3 por hora).
+  if (m === 'POST' && p === '/api/auth/email/reenviar') {
+    if (!eu.id || eu.demo) return erro('Este login não tem e-mail para confirmar.');
+    return reenviarConfirmacao(env, db, { tipo: 'usuario', id: eu.id, nome: eu.nome, email: eu.email, confirmado: eu.emailConfirmado, origem: url.origin });
   }
 
   // ---- painel de permissões (só o superadmin) ----
@@ -361,20 +373,29 @@ export async function rotearAuth(request, env, url) {
   }
 
   // ---- só o superadmin ----
+  // Reenviar o link de confirmação de uma pessoa (até 3 por hora por conta).
+  if (m === 'POST' && (km = p.match(/^\/api\/usuarios\/(\d+)\/reenviar-confirmacao$/))) {
+    if (eu.papel !== 'superadmin') return erro('Só o superadmin pode fazer isso.', 403);
+    const alvo = await db.prepare('SELECT id, nome, email, email_confirmado_em FROM usuario WHERE id = ? AND nome <> ?').bind(Number(km[1]), NOME_DEMO).first();
+    if (!alvo) return erro('Pessoa não encontrada.', 404);
+    return reenviarConfirmacao(env, db, { tipo: 'usuario', id: alvo.id, nome: alvo.nome, email: alvo.email, confirmado: !!alvo.email_confirmado_em, origem: url.origin });
+  }
   // Editar um login (ativar/desativar, cargo, senha nova). Gerente que tenta: 403.
   if (m === 'PUT' && (km = p.match(/^\/api\/usuarios\/(\d+)$/))) {
     if (eu.papel !== 'superadmin') return erro('Só o superadmin pode fazer isso.', 403);
-    const alvo = await db.prepare('SELECT id, nome, papel FROM usuario WHERE id = ?').bind(Number(km[1])).first();
+    const alvo = await db.prepare('SELECT id, nome, papel, email FROM usuario WHERE id = ?').bind(Number(km[1])).first();
     if (!alvo) return erro('Pessoa não encontrada.', 404);
     if (alvo.papel === 'superadmin' || alvo.nome === NOME_DEMO) return erro('Este login não pode ser alterado aqui.', 409);
     if (corpo.cargo !== undefined && !CARGOS.includes(corpo.cargo)) return erro('Cargo inválido.');
     if (corpo.senha !== undefined) { const e = validarNovaSenha(corpo.senha); if (e) return erro(e); }
     const campos = [], valores = [];
+    let novoEmail = null;
     if (corpo.email !== undefined) {
       const r = emailValido(corpo.email); if (r.erro) return erro(r.erro);
       if (!r.valor) return erro('O e-mail é obrigatório.');
       if (await emailEmUso(db, r.valor, alvo.id)) return erro(MSG_EMAIL_USO, 409);
       campos.push('email = ?'); valores.push(r.valor);
+      if (r.valor !== (alvo.email ?? '')) { campos.push('email_confirmado_em = NULL'); novoEmail = r.valor; }   // e-mail novo: confirmar de novo
     }
     if (typeof corpo.ativo === 'boolean') { campos.push('ativo = ?'); valores.push(corpo.ativo ? 1 : 0); }
     if (corpo.cargo !== undefined) { campos.push('cargo = ?'); valores.push(corpo.cargo === 'atendente' ? 'atendente' : null); }
@@ -385,6 +406,7 @@ export async function rotearAuth(request, env, url) {
     // Desativou ou trocou a senha: derruba as sessões dele na hora.
     if (corpo.ativo === false || sal) stmts.push(db.prepare('DELETE FROM sessao WHERE usuario_id = ?').bind(alvo.id));
     await db.batch(stmts);
+    if (novoEmail) await enviarConfirmacao(env, db, { tipo: 'usuario', ref_id: alvo.id, email: novoEmail, nome: alvo.nome, origem: url.origin });
     return json({ ok: true });
   }
 
@@ -392,9 +414,9 @@ export async function rotearAuth(request, env, url) {
     if (eu.papel !== 'superadmin') return erro('Só o superadmin pode fazer isso.', 403);
 
     if (m === 'GET' && p === '/api/usuarios') {
-      const { results } = await db.prepare('SELECT id, nome, papel, cargo, ativo, criado_em, modulos, email FROM usuario WHERE nome <> ? ORDER BY id').bind(NOME_DEMO).all();
+      const { results } = await db.prepare('SELECT id, nome, papel, cargo, ativo, criado_em, modulos, email, email_confirmado_em FROM usuario WHERE nome <> ? ORDER BY id').bind(NOME_DEMO).all();
       // Sem os desligados de propósito: o painel mostra o que foi salvo para a pessoa, senão salvar a tela apagaria a escolha.
-      return json(results.map((u) => ({ id: u.id, nome: u.nome, papel: papelDe(u), ativo: u.ativo, criado_em: u.criado_em, modulos: modulosDe(u), personalizado: u.modulos != null, email: u.email ?? null })));
+      return json(results.map((u) => ({ id: u.id, nome: u.nome, papel: papelDe(u), ativo: u.ativo, criado_em: u.criado_em, modulos: modulosDe(u), personalizado: u.modulos != null, email: u.email ?? null, emailConfirmado: !!u.email_confirmado_em })));
     }
     if (m === 'POST' && p === '/api/usuarios') {
       const nome = String(corpo.nome ?? '').trim();
@@ -407,10 +429,12 @@ export async function rotearAuth(request, env, url) {
       if (!em.valor) return erro('O e-mail é obrigatório.');
       if (await emailEmUso(db, em.valor, -1)) return erro(MSG_EMAIL_USO, 409);
       const sal = aleatorio(16);
+      let novo;
       try {
-        await db.prepare(`INSERT INTO usuario (nome, senha_hash, senha_sal, papel, cargo, trocar_senha, email) VALUES (?, ?, ?, 'gerente', ?, 1, ?)`)
-          .bind(nome, await hashSenha(corpo.senha, sal), sal, cargo === 'atendente' ? 'atendente' : null, em.valor).run();
+        novo = await db.prepare(`INSERT INTO usuario (nome, senha_hash, senha_sal, papel, cargo, trocar_senha, email) VALUES (?, ?, ?, 'gerente', ?, 1, ?) RETURNING id`)
+          .bind(nome, await hashSenha(corpo.senha, sal), sal, cargo === 'atendente' ? 'atendente' : null, em.valor).first();
       } catch { return erro('Já existe alguém com esse nome.', 409); }
+      await enviarConfirmacao(env, db, { tipo: 'usuario', ref_id: novo.id, email: em.valor, nome, origem: url.origin });   // o e-mail da pessoa recebe o link
       return json({ ok: true });
     }
     // Passa o cargo de superadmin para outro usuário; quem passa vira gerente.

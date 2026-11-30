@@ -100,6 +100,7 @@ test('salvar e-mail: exige um e-mail válido e que não esteja em outra conta', 
 
 test('esqueci a senha: resposta neutra, manda 1 e-mail com código de 6 dígitos (10 min), o código troca a senha e vale uma vez', async () => {
   await cadastrar({ email: 'recupera@email.com' });
+  envios.length = 0;   // o e-mail de boas-vindas (confirmação) não conta aqui
   const r = await chamar('/api/conta/esqueci', { email: 'recupera@email.com' }, {}, env);
   assert.equal(r.status, 200); assert.equal(r.corpo.mensagem, MSG_NEUTRA);
   assert.equal(envios.length, 1);
@@ -144,6 +145,7 @@ test('código errado 5 vezes: o certo deixa de valer', async () => {
 
 test('limite: 3 e-mails por e-mail por hora; o 4º responde igual mas não envia', async () => {
   await cadastrar({ email: 'limite@email.com' });
+  envios.length = 0;   // o e-mail de boas-vindas (confirmação) não conta aqui
   for (let i = 0; i < 3; i++) await chamar('/api/conta/esqueci', { email: 'limite@email.com' }, { 'cf-connecting-ip': `203.0.113.${i + 1}` }, env);
   assert.equal(envios.length, 3);
   const quarto = await chamar('/api/conta/esqueci', { email: 'limite@email.com' }, { 'cf-connecting-ip': '203.0.113.9' }, env);
@@ -158,6 +160,7 @@ test('limite: 10 pedidos por IP por hora', async () => {
 
 test('sem provedor de e-mail: 503 com o aviso do balcão, e nada é enviado', async () => {
   await cadastrar({ email: 'semmail@email.com' });
+  envios.length = 0;   // o e-mail de boas-vindas (confirmação) não conta aqui
   const r = await chamar('/api/conta/esqueci', { email: 'semmail@email.com' }, {}, SEM_EMAIL);
   assert.equal(r.status, 503);
   assert.equal(r.corpo.erro, 'O envio de e-mail ainda não foi configurado. Peça no balcão.');
