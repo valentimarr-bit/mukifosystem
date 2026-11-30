@@ -145,10 +145,15 @@ async function google(db, env, c) {
   let cli = await db.prepare('SELECT * FROM cliente WHERE google_sub = ? OR (? IS NOT NULL AND email = ?)').bind(g.sub, g.email, g.email).first();
   if (cli) { if (!cli.ativo) return erro('Conta desativada.', 403); if (!cli.google_sub) await db.prepare('UPDATE cliente SET google_sub = ? WHERE id = ?').bind(g.sub, cli.id).run(); await confirmarPeloGoogle(db, 'cliente', cli, g.email); }
   else {
-    if (c?.aceite !== true) return erro('Aceite os termos para criar a conta.', 400);
+    // LGPD: conta nova só com a caixa dos termos marcada pela pessoa (a tela nunca manda aceite sozinha)
+    if (c?.aceite !== true) return json({ erro: 'Você ainda não tem conta. Em “Criar conta”, marque a caixa dos termos e toque em Google de novo.', precisaAceite: true }, 400);
+    const digitado = String(c?.celular ?? '').trim();   // opcional, como no cadastro com senha
+    let celular = digitado ? celularValido(digitado) : null; if (digitado && !celular) return erro('Celular inválido. Digite com DDD ou deixe em branco.');
+    if (celular && await db.prepare('SELECT 1 AS x FROM cliente WHERE celular = ?').bind(celular).first()) return erro('Já existe uma conta com esse celular. Toque em “Entrar”.', 409);
     const id = 'cli-' + aleatorio(8);
     // e-mail que o Google confirmou já vem confirmado (não manda link)
-    await db.prepare("INSERT INTO cliente (id, nome, email, google_sub, aceite_em, email_confirmado_em) VALUES (?, ?, ?, ?, datetime('now'), CASE WHEN ? IS NULL THEN NULL ELSE datetime('now') END)").bind(id, g.nome || 'Cliente', g.email, g.sub, g.email).run();
+    await db.prepare("INSERT INTO cliente (id, nome, email, celular, google_sub, aceite_em, email_confirmado_em) VALUES (?, ?, ?, ?, ?, datetime('now'), CASE WHEN ? IS NULL THEN NULL ELSE datetime('now') END)").bind(id, g.nome || 'Cliente', g.email, celular, g.sub, g.email).run();
+    if (c?.whats === true && celular) await registrarConsentimento(db, { id, celular }, true, 'cadastro');   // opcional: só quem marcou a caixa
     cli = await db.prepare('SELECT * FROM cliente WHERE id = ?').bind(id).first();
   }
   return json({ ok: true, token: await abrirSessao(db, cli.id), cliente: paraCliente(cli) });
