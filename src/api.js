@@ -21,6 +21,7 @@ import { rotearCanais } from './canais.js';
 import { rotearPagamentos } from './pagamentos/aviso.js';
 import { rotearAuditoria } from './auditoria.js';
 import { rotearEmail } from './email_rotas.js';
+import { confirmarEmail } from './confirmar_email.js';
 import { rotearProducao } from './producao.js';
 import { rotearCancelamento } from './cancelamento.js';
 import { moduloDaRota } from './dominio/modulos.js';
@@ -455,6 +456,7 @@ export async function rotearApi(request, env, url) {
   }
   if (p.startsWith('/api/auth/') || p === '/api/usuarios' || p === '/api/modulos' || p.startsWith('/api/usuarios/')) return rotearAuth(request, env, url);
   if (p === '/api/auditoria') return rotearAuditoria(request, env, url);
+  if (m === 'POST' && p === '/api/email/confirmar') return confirmarEmail(request, env);   // público: o link do e-mail
   if (p.startsWith('/api/email/')) return rotearEmail(request, env, url);
   if (p === '/api/visual') return visualDaCasa(request, env, db);
   if (p === '/api/teste') {
