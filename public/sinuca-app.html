@@ -11,10 +11,16 @@ input{width:100%;min-height:52px;font-size:18px;padding:8px 12px;border-radius:1
 .pessoa{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}.pessoa:first-child{border-top:0}.pessoa div{flex:1;min-width:0;overflow-wrap:anywhere}.pessoa button{flex:none;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--acc);color:var(--on-acc);font:700 15px system-ui;padding:0 14px;cursor:pointer}
 .coroa{display:inline-block;background:var(--acc);color:var(--on-acc);border-radius:999px;padding:4px 12px;font-weight:700;font-size:15px}
 .erro{color:var(--bad)}#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:30}
+.tour{position:fixed;inset:0;background:#000b;z-index:40;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.tour .caixa{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 18px 16px;width:100%;max-width:520px;margin-bottom:max(12px,env(safe-area-inset-bottom))}
+.tour .ico{font-size:52px;text-align:center;line-height:1.1}.tour h2{text-align:center;margin:8px 0 6px;font-size:22px}.tour p{margin:0 0 6px;font-size:17px;line-height:1.45}
+.tour .pontos{display:flex;justify-content:center;gap:6px;margin:12px 0 4px}.tour .pontos i{width:9px;height:9px;border-radius:50%;background:var(--line)}.tour .pontos i.on{background:var(--acc)}
+.tour .acoes{display:flex;gap:10px}.tour .acoes .btn{flex:1}.ajuda{background:none;border:0;color:var(--mut);font:15px system-ui;text-decoration:underline;cursor:pointer;padding:12px 0;width:100%}
 </style></head><body data-sem-botao-visual>
 <main>
   <h1>🎱 Sinuca do Mukifo</h1>
   <p class="mut">Campeonato, fila e ranking.</p>
+  <button class="ajuda" id="verTour" style="text-align:left;padding:0 0 4px">❓ Como funciona</button>
 
   <section id="fora" hidden>
     <div class="card"><h2>Entre com o Google</h2>
@@ -47,6 +53,7 @@ input{width:100%;min-height:52px;font-size:18px;padding:8px 12px;border-radius:1
   </section>
 </main>
 <div id="msg" hidden></div>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tTit"><div class="caixa"><div class="ico" id="tIco"></div><h2 id="tTit"></h2><div id="tTxt"></div><div class="pontos" id="tPontos"></div><div class="acoes"><button class="btn sec" id="tVoltar">Voltar</button><button class="btn" id="tProx">Próximo</button></div><button class="ajuda" id="tPular">Pular</button></div></div>
 <script>
 const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const aviso = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => (m.hidden = true), 3500); };
@@ -79,6 +86,7 @@ async function carregar() {
   try {
     const eu = await api('/api/sinuca-app/eu');
     marcarDiretor(eu.diretor);
+    if ($('#tour').hidden) tourDoDiretor();   // virou diretor agora (ou já era e não viu o tour)
     $('#ola').textContent = `Olá, ${eu.cliente.nome.split(' ')[0]}!`;
     $('#cargo').innerHTML = eu.diretor ? '<span class="coroa">👑 Você é o Diretor da sinuca</span>' : `<span class="mut">Diretor da sinuca: <b>${esc(eu.diretor_nome ?? '—')}</b></span>`;
     $('#painelDiretor').hidden = !eu.diretor;
@@ -108,6 +116,38 @@ $('#pessoas').addEventListener('click', async (ev) => {
   catch (e) { aviso(e.message); b.disabled = false; }
 });
 $('#sair').onclick = () => { salvar(null); marcarDiretor(false); location.reload(); };
+
+// ---------- mini tour de entrada: aparece na primeira visita; o do Diretor, na primeira vez que ele vira diretor ----------
+const TOUR = [
+  ['🎱', 'Bem-vindo à Sinuca do Mukifo', '<p>Aqui fica tudo da sinuca do bar, no seu celular: <b>campeonato</b>, <b>fila das mesas</b> e <b>ranking</b>.</p><p>Você só precisa entrar com a sua conta Google.</p>'],
+  ['🏆', 'Campeonato', '<p>Escolha a modalidade, toque em <b>Quero jogar</b> e pague a inscrição no <b>Pix</b>. Pagou, entrou na chave.</p><p>Depois do sorteio você acompanha a <b>chave</b> e os <b>placares ao vivo</b>. Toque no seu nome para seguir seus jogos.</p>'],
+  ['⏱', 'Fila da sinuca', '<p>Quer jogar na mesa? Entre na <b>fila</b> pelo celular (precisa estar no bar).</p><p>O app avisa quando for a sua vez. Ao terminar, toque em <b>Terminou</b> e informe quem ganhou: o adversário confirma.</p>'],
+  ['🏅', 'Ranking', '<p>Cada jogo confirmado conta pontos no <b>ranking</b> de toda a sinuca, de campeonato e de mesa.</p><p>Jogue limpo: fila furada ou resultado falso tiram pontos de <b>conduta</b> e podem bloquear a fila.</p>'],
+];
+const TOUR_DIRETOR = [
+  ['👑', 'Você é o Diretor da sinuca', '<p>O Diretor organiza tudo da sinuca. Só existe um por vez.</p>'],
+  ['🛠', 'Mesa do campeonato', '<p>Crie o campeonato e as modalidades, inscreva quem pagou no balcão, confirme Pix, <b>sorteie a chave</b> e lance os placares. Errou? Dá para <b>corrigir</b>.</p>'],
+  ['🎱', 'Mesas e fila', '<p>Cadastre as mesas, chame o próximo, tire da fila quem sumiu e confirme resultados contestados.</p>'],
+  ['🤝', 'Passar o cargo', '<p>Vai sair? No Início, em <b>Passar o cargo de diretor</b>, procure a pessoa e toque em <b>Passar</b>. Você vira jogador na hora.</p>'],
+];
+let tour = [], passo = 0, tourChave = '';
+const visto = (k) => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
+function abrirTour(lista, chave) { tour = lista; passo = 0; tourChave = chave; desenharTour(); $('#tour').hidden = false; $('#tProx').focus(); }
+function fecharTour() { $('#tour').hidden = true; try { if (tourChave) localStorage.setItem(tourChave, '1'); } catch { /* sem armazenamento */ } if (tourDepois) { const f = tourDepois; tourDepois = null; f(); } }
+let tourDepois = null;
+function desenharTour() {
+  const [ico, tit, txt] = tour[passo];
+  $('#tIco').textContent = ico; $('#tTit').textContent = tit; $('#tTxt').innerHTML = txt;
+  $('#tPontos').innerHTML = tour.map((_, i) => `<i class="${i === passo ? 'on' : ''}"></i>`).join('');
+  $('#tVoltar').hidden = passo === 0; $('#tProx').textContent = passo === tour.length - 1 ? 'Entendi!' : 'Próximo';
+  $('#tPular').hidden = passo === tour.length - 1;
+}
+$('#tProx').onclick = () => { if (passo < tour.length - 1) { passo++; desenharTour(); } else fecharTour(); };
+$('#tVoltar').onclick = () => { if (passo > 0) { passo--; desenharTour(); } };
+$('#tPular').onclick = fecharTour;
+$('#verTour').onclick = () => abrirTour(SinucaApp.diretor() ? [...TOUR, ...TOUR_DIRETOR] : TOUR, '');
+function tourDoDiretor() { if (SinucaApp.diretor() && !visto('mukifo_tour_diretor')) abrirTour(TOUR_DIRETOR, 'mukifo_tour_diretor'); }
+if (!visto('mukifo_tour_sinuca')) { tourDepois = tourDoDiretor; abrirTour(TOUR, 'mukifo_tour_sinuca'); }
 carregar();
 </script>
 </body></html>
