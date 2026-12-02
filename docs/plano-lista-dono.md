@@ -14,7 +14,7 @@ Ordem: A → B → C → D. Dentro de cada lote, as partes numeradas podem ir em
 **A1. Confiança e prazo de entrega**
 - `fornecedor`: `confianca TEXT` (`muito` | `razoavel` | `pouco`, padrão NULL = razoável), `entrega_dias INTEGER` (dias entre pedir e chegar).
 - `insumo`: `confianca TEXT` e `entrega_dias INTEGER` (NULL = herda do fornecedor principal).
-- Estoque: folga extra por confiança, somada à folga geral (hoje 20%): muito = +0, razoável = +0, pouco = +15 p.p. (valores em `configuracao`, editáveis pelo Dono). NULL e razoável não mudam nada → o teste da planilha segue igual.
+- Estoque: folga extra por confiança, somada à folga geral (hoje 20%): muito = +0, razoável = +0, pouco = +15 p.p. (decisão 2: pouco confiável fica com 35%) (valores em `configuracao`, editáveis pelo Dono). NULL e razoável não mudam nada → o teste da planilha segue igual.
 - Prazo: se `entrega_dias` passa da cobertura da compra (segunda cobre 2 dias, quinta 4), a lista avisa "pedir com X dias de antecedência" e soma o consumo dos dias extras ao mínimo.
 - Telas: Fornecedores (dois campos novos, selo colorido 🟢🟡🔴), editar insumo (herdar / escolher).
 
@@ -37,7 +37,8 @@ Testes: migração dos fornecedores antigos, folga por confiança (planilha inta
 
 **B1. Cadastro**
 - `atividade`: nome, `tipo` (`tarefa` | `producao`), `minutos` (tarefa fixa) ou `insumo_id` + `minutos_por_unidade` (produção: o tempo depende da quantidade do dia), `horario_limite` (HH:MM), `prioridade` (1 = primeiro), `dias` (ter–dom, como as promoções), `ativo`.
-- `atividade_pessoa (atividade_id, usuario_id)`: quem pode fazer (ex.: Limpar chão → Alemão, Vinícius, Charles). Vazio = qualquer um.
+- `equipe_pessoa (id, nome, ativo)`: lista simples de nomes, cadastrada pelo gerente, sem login (decisão 1).
+- `atividade_pessoa (atividade_id, pessoa_id)`: quem pode fazer (ex.: Limpar chão → Alemão, Vinícius, Charles). Vazio = qualquer um.
 - Módulo novo `atividades` (ligável pelo Dono). Aba "Atividades da casa" na gestão.
 
 **B2. Lista do dia e FEITO**
@@ -49,7 +50,7 @@ Testes: migração dos fornecedores antigos, folga por confiança (planilha inta
 **B3. Horário de chegada**
 - Cálculo (função pura em `src/dominio/atividades.js`): para o dia seguinte, soma o tempo de cada atividade, distribui entre as pessoas que podem fazer (maior prioridade primeiro, quem está mais livre pega) e volta a partir de cada horário limite. Resultado: horário de chegada por pessoa e o horário geral.
 - Aparece no fechamento de caixa: "Amanhã: Vinícius 16:40, Alemão 17:20 (2 h 10 de pré-produção)". Também em Atividades → "Amanhã".
-- Quem é da equipe: logins ativos (Gerente/Atendente). Ver a decisão 1.
+- Quem é da equipe: a lista de nomes (`equipe_pessoa`). Quem marca FEITO é quem está logado; quem fez é escolhido na lista.
 
 Testes: distribuição com 1, 2 e 3 pessoas, atividade que só uma pessoa faz, produção com tempo por unidade, entrada no estoque ao marcar feito, refazer o FEITO não duplica estoque.
 
@@ -95,7 +96,10 @@ Testes: opcional some com produto arquivado/sem estoque, baixa de estoque do fil
 
 **D3. Impressão por setor**
 - `produto.setor` (ex.: `cervejas`, `drinks`, `cozinha`; padrão pela categoria) e `setor` em `configuracao` (nome e qual impressora).
-- `/impressao.html?setor=drinks`: aberta num aparelho ligado a cada impressora (Chrome em modo quiosque com impressão automática). Imprime os itens novos daquele setor em ordem de chegada, cupom 58 mm com número do pedido, itens e opcionais; marca como impresso (não repete se recarregar).
+- As impressoras são Bluetooth / maquininha (decisão 3). O navegador não imprime sozinho em Bluetooth, então:
+  - **Caminho principal (já no lote D):** um celular ou tablet Android em cada setor, pareado com a impressora Bluetooth, com o app gratuito **RawBT** (recebe o cupom em ESC/POS e imprime). A página `/impressao.html?setor=drinks` fica aberta nele, busca os itens novos do setor a cada poucos segundos e manda cada cupom ao RawBT. Cupom 58 mm com número do pedido, itens e opcionais; marca como impresso (não repete se recarregar).
+  - **Impressora da própria DX8000:** só pelo app POS (fase 3), que usa o SDK da Ingenico. Fica fora deste lote.
+  - Antes de codar: confirmar marca/modelo das impressoras e testar uma impressão de R$ 0 pelo RawBT.
 - O caixa também imprime o comprovante com número e tempo estimado (D1).
 - Ver a decisão 3.
 
@@ -106,8 +110,8 @@ Testes: estimativa com 1 e 2 pessoas, fator de correção, telão sem dados priv
 
 ---
 
-## Decisões para o dono
-1. **Equipe das atividades**: usar os logins (cada funcionário com login de Atendente) ou uma lista simples de nomes, sem login?
-2. **Folga por confiança**: pouco confiável = +15 pontos na folga (35% em vez de 20%) está bom?
-3. **Impressoras**: quais são (marca/modelo) e como ligam (USB num computador, rede/Wi-Fi, Bluetooth)? Define se a impressão automática sai pelo navegador ou precisa de um programinha no computador.
-4. **Telão**: qual aparelho fica na TV (Smart TV com navegador, Chromecast, computador)?
+## Decisões do dono (2026-12-02)
+1. **Equipe das atividades**: lista simples de nomes, sem login.
+2. **Folga por confiança**: pouco confiável = +15 pontos (35%); muito confiável e razoável seguem em 20%.
+3. **Impressoras**: Bluetooth / maquininha → RawBT num Android por setor; DX8000 só no app POS.
+4. **Telão**: aparelho ainda não definido. A página funciona em qualquer navegador (Smart TV, TV box ou computador); escolher depois.
