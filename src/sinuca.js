@@ -2,7 +2,7 @@
 // quem não aparece ou avisa "terminou" falso perde pontos de conduta, e conduta ruim bloqueia por um tempo.
 import { json } from './api.js';
 import { erro, id8 } from './venda.js';
-import { usuarioLogado } from './auth.js';
+import { gestorDaSinuca } from './diretor_sinuca.js';
 import { clienteLogado, bloqueioEmail } from './clientes.js';
 import { avisarPedido } from './push.js';
 import { modoTeste } from './trava.js';
@@ -343,9 +343,9 @@ async function gestao(db, env, request, url, eu) {
 export async function rotearSinuca(request, env, url) {
   const p = url.pathname, m = request.method, db = env.DB;
   if (p.startsWith('/api/sinuca/gestao')) {
-    const eu = await usuarioLogado(request, env);
-    if (!eu) return erro('Entre com seu nome e senha.', 401);
-    if (!eu.modulos.includes('campeonato')) return erro('Seu login não tem acesso à sinuca. Peça ao superadmin.', 403);
+    // Equipe com o módulo "campeonato" ou o Diretor da sinuca (cliente, pelo /sinuca-app).
+    const eu = await gestorDaSinuca(request, env, p, 'Seu login não tem acesso à sinuca. Peça ao superadmin.');
+    if (eu instanceof Response) return eu;
     await avancar(db, env);
     return gestao(db, env, request, url, eu);
   }

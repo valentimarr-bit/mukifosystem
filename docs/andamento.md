@@ -2,6 +2,17 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-02 — app da sinuca com Diretor (branch `sinuca-app`)
+**Feito**
+- `/sinuca-app` (`public/sinuca-app.html`): entra com Google; início com Campeonato, Fila e Ranking; painel do Diretor e "Passar o cargo".
+- `public/sinucaapp.js`: modo app (barra própria, links para fora viram Início, troca o login da equipe pela conta do cliente nas telas do Diretor).
+- `src/diretor_sinuca.js`: `GET /api/sinuca-app/eu` (o primeiro vira Diretor, `INSERT OR IGNORE`), `GET /api/sinuca-app/pessoas`, `POST /api/sinuca-app/diretor`; `gestorDaSinuca` libera `/api/campeonato/gestao` e `/api/sinuca/gestao` para o Diretor, menos WhatsApp e local do bar.
+- Portaria: `/torneio` e `/mesas` abrem sem cookie da equipe só com `?app=sinuca` (a API confere).
+- Testes: `test/sinuca_app.test.js` (5). Plano dos lotes A–D segue no PR #33, sem código ainda.
+**Em aberto**
+- Antes de divulgar: o dono abre `/sinuca-app` primeiro (vira Diretor). A localização do bar para a fila é marcada pela equipe em `/mesas.html`.
+- Confirmar no Google Cloud que a origem do site está autorizada no cliente OAuth (o botão Google do app do cliente já usa o mesmo).
+
 ## 2026-11-30 — cobrar no celular (InfiniteTap)
 **Feito**
 - `migrations/0044_infinitetap.sql`: `cobranca.via_celular`; tabelas `tap_token` (só o hash, 15 min, uso único) e `tap_pagamento` (NSU único, aut, valor informado, situação `confirmado`/`revisar`, operador, dados sem o token).

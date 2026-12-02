@@ -43,6 +43,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 ### Telas do sistema
 | Tela | Endereço | Para quem |
 |---|---|---|
+| App da sinuca (link para divulgar) | `/sinuca-app.html` (abre também como `/sinuca-app`) | público: entra com o Google; o primeiro a entrar vira Diretor da sinuca |
 | Política de privacidade | `/privacidade.html` | público (link pedido pelo Google) |
 | Termos de uso | `/termos.html` | público |
 | Confirmar e-mail (o link que chega no e-mail) | `/confirmar-email.html` | público: quem toca no link |
@@ -227,6 +228,19 @@ O Pix do app é gerado com um código copia e cola e um QR. O sistema funciona d
 - **Sorteia a chave**: fecha as inscrições. Com número ímpar, os primeiros sorteados folgam na 1ª rodada. Há disputa de 3º lugar quando há 4 ou mais jogadores.
 - Lança o placar pelo celular com os botões + e −, finaliza a partida (sinuca não empata) e pode **corrigir** uma partida já finalizada.
 - O prêmio é calculado sobre o que foi arrecadado e a diferença fica com a casa.
+
+### App da sinuca (`/sinuca-app.html`): link separado com Diretor
+
+Link para divulgar aos jogadores: **`/sinuca-app`** (ex.: `https://mukifosystem.camarim.workers.dev/sinuca-app`). Quem entra por ele só vê a sinuca.
+
+- **Entrar:** botão **Continuar com Google**. A conta é a mesma do app do cliente (quem já tem conta entra direto).
+- **Só a sinuca:** a barra do topo tem **Início, Campeonato, Fila e Ranking** (e, para o Diretor, **Mesa do campeonato** e **Mesas e fila**). Os links para o cardápio e o resto do sistema somem. O servidor também bloqueia: a conta de cliente não abre estoque, venda, clientes, financeiro nem nenhuma outra parte da gestão.
+- **Diretor da sinuca:** **o primeiro que entra no app vira o Diretor**. Por isso, **o dono (ou quem vai dirigir) deve abrir o link primeiro, antes de divulgar.** O Diretor usa a **Mesa do campeonato** (criar campeonato e modalidades, inscrever no balcão, confirmar Pix, sortear, lançar e corrigir placar, repescagem) e **Mesas e fila** (mesas, chamar, tirar da fila, conduta, confirmar resultados), as mesmas telas da equipe.
+- **O que o Diretor não faz:** convites automáticos por WhatsApp e marcar o local do bar (só a equipe, na gestão).
+- **Passar o cargo:** no Início, cartão **Passar o cargo de diretor**: procure a pessoa pelo nome ou e-mail (ela precisa ter entrado pelo menos uma vez), toque em **Passar** e confirme. Só existe um Diretor por vez: quem passou vira jogador na hora.
+- **Jogadores:** se inscrevem (Pix como sempre), veem a chave e o placar, entram na fila e informam os próprios resultados.
+- **Módulo desligado:** se o Dono desligar **Campeonato** na aba Conta, o app da sinuca e o Diretor param junto.
+- A equipe continua usando `/torneio.html` e `/mesas.html` com o próprio login, como antes.
 
 ## 8. Fila da sinuca {modulo=campeonato}
 

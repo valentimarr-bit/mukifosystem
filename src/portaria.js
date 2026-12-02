@@ -3,6 +3,7 @@
 import { lerCookie, usuarioDoToken } from './auth.js';
 
 const QUALQUER_EQUIPE = '*';
+const APP_SINUCA = new Set(['/torneio.html', '/mesas.html']);
 // Página → quem pode ver: '*' = qualquer pessoa da equipe logada; lista = precisa de um dos módulos.
 const MAPA = {
   '/inicio.html': QUALQUER_EQUIPE,
@@ -58,6 +59,10 @@ export async function portaria(request, env, url) {
   }
 
   if (!Object.hasOwn(MAPA, caminho)) return null;
+
+  // App da sinuca: o Diretor (cliente, sem cookie da equipe) abre a mesa do campeonato e as mesas pelo /sinuca-app.
+  // A página em si não tem dados; a API confere se é o Diretor (src/diretor_sinuca.js).
+  if (APP_SINUCA.has(caminho) && url.searchParams.get('app') === 'sinuca') return null;
 
   const eu = await quemEntrou(request, env, caminho);
   if (!eu) return redirecionar('/entrar.html?volta=' + encodeURIComponent(url.pathname));
