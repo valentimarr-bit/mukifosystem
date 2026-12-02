@@ -233,6 +233,7 @@ O Pix do app é gerado com um código copia e cola e um QR. O sistema funciona d
 
 Link para divulgar aos jogadores: **`/sinuca-app`** (ex.: `https://mukifosystem.camarim.workers.dev/sinuca-app`). Quem entra por ele só vê a sinuca.
 
+- **Mini tour:** na primeira visita aparece uma explicação em 4 telas (o que é, campeonato, fila e ranking), com **Próximo**, **Voltar** e **Pular**. O Diretor vê mais 4 telas sobre o cargo na primeira vez que vira diretor. Para ver de novo: **❓ Como funciona**, embaixo do título.
 - **Entrar:** botão **Continuar com Google**. A conta é a mesma do app do cliente (quem já tem conta entra direto).
 - **Só a sinuca:** a barra do topo tem **Início, Campeonato, Fila e Ranking** (e, para o Diretor, **Mesa do campeonato** e **Mesas e fila**). Os links para o cardápio e o resto do sistema somem. O servidor também bloqueia: a conta de cliente não abre estoque, venda, clientes, financeiro nem nenhuma outra parte da gestão.
 - **Diretor da sinuca:** **o primeiro que entra no app vira o Diretor**. Por isso, **o dono (ou quem vai dirigir) deve abrir o link primeiro, antes de divulgar.** O Diretor usa a **Mesa do campeonato** (criar campeonato e modalidades, inscrever no balcão, confirmar Pix, sortear, lançar e corrigir placar, repescagem) e **Mesas e fila** (mesas, chamar, tirar da fila, conduta, confirmar resultados), as mesmas telas da equipe.
