@@ -11,7 +11,7 @@ import { getDesempenho } from './desempenho.js';
 import { rotearFinanceiro } from './financeiro.js';
 import { rotearPlanilhas } from './planilhas.js';
 import { rotearFornecedores } from './fornecedores.js';
-import { rotearConta, rotearClientes } from './clientes.js';
+import { rotearConta, rotearClientes, clienteLogado } from './clientes.js';
 import { rotearWebhookWhats } from './whats_confirmar.js';
 import { rotearCarteira } from './carteira.js';
 import { rotearCampeonato } from './campeonato.js';
@@ -23,6 +23,7 @@ import { rotearAuditoria } from './auditoria.js';
 import { rotearEmail } from './email_rotas.js';
 import { confirmarEmail } from './confirmar_email.js';
 import { rotearProducao } from './producao.js';
+import { rotearSinucaApp } from './diretor_sinuca.js';
 import { rotearCancelamento } from './cancelamento.js';
 import { moduloDaRota } from './dominio/modulos.js';
 import {
@@ -496,10 +497,12 @@ export async function rotearApi(request, env, url) {
   const modulo = moduloDaRota(p, request.method);
   if (modulo) {   // painel de permissões: o servidor também barra, não só esconde o botão
     const eu = await usuarioLogado(request, env);
-    if (!eu) return erro('Entre com seu nome e senha', 401);
-    const pedidos = [].concat(modulo);
-    if (pedidos.every((x) => (eu.desligados ?? []).includes(x))) return erro('Este módulo está desligado pelo dono.', 403);
-    if (!pedidos.some((x) => eu.modulos.includes(x))) return erro('Seu login não tem acesso a esta parte. Peça ao dono.', 403);
+    if (eu) {
+      const pedidos = [].concat(modulo);
+      if (pedidos.every((x) => (eu.desligados ?? []).includes(x))) return erro('Este módulo está desligado pelo dono.', 403);
+      if (!pedidos.some((x) => eu.modulos.includes(x))) return erro('Seu login não tem acesso a esta parte. Peça ao dono.', 403);
+    // Sem login da equipe, só o Diretor da sinuca (cliente) passa, e só na gestão da sinuca: src/diretor_sinuca.js confere.
+    } else if (!(modulo === 'campeonato' && (await clienteLogado(request, env)))) return erro('Entre com seu nome e senha', 401);
   }
   if (p.startsWith('/api/fotos')) return rotearFotos(request, env, url);
   if (p.startsWith('/api/venda/')) return rotearVenda(request, env, url);
@@ -508,6 +511,7 @@ export async function rotearApi(request, env, url) {
   if (p.startsWith('/api/pagamentos/')) { const r = await rotearPagamentos(request, env, url); if (r) return r; }
   if (p.startsWith('/api/canais')) { const r = await rotearCanais(request, env, url); if (r) return r; }
   if (p.startsWith('/api/fiscal')) { const r = await rotearFiscal(request, env, url); if (r) return r; }
+  if (p.startsWith('/api/sinuca-app/')) return rotearSinucaApp(request, env, url);   // app só da sinuca (Diretor e jogadores)
   if (p.startsWith('/api/sinuca')) { const r = await rotearSinuca(request, env, url); if (r) return r; }
   if (p === '/api/campeonato' || p.startsWith('/api/campeonato/')) { const r = await rotearCampeonato(request, env, url); if (r) return r; }
   if (p.startsWith('/api/conta/carteira')) return rotearCarteira(request, env, url);

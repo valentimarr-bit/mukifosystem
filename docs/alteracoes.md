@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-02 — **App da sinuca com Diretor**: link separado `/sinuca-app` (entra com Google) só com Campeonato, Fila e Ranking; o primeiro a entrar vira **Diretor da sinuca**, que usa a Mesa do campeonato e Mesas e fila (`/torneio.html?app=sinuca`, `/mesas.html?app=sinuca`) e pode passar o cargo para outra pessoa; o servidor bloqueia o resto do sistema (`/sinuca-app.html`, API `/api/sinuca-app/*`).
 - 2026-12-01 — **Correção: botão "Continuar com Google" voltou no app do cliente**: o 👁 de ver a senha fazia a tela de entrar dar erro antes de desenhar o botão do Google (`/cliente`).
 - 2026-11-30 — **Cobrar no celular (InfiniteTap)**: a venda tem o botão 📱 Cobrar no celular (débito ou crédito); o celular vira maquininha pelo app InfinitePay e a venda fecha sozinha quando volta (`/venda.html`, página de retorno `/tap.html`). O Dono liga e configura InfiniteTag e CNPJ, e confere os pagamentos pelo NSU na seção "Conferência InfiniteTap" (`/pagamentos.html`). Migração 0044.
 - 2026-11-30 — **Manual some com módulo desligado**: quando o Dono desliga um módulo (aba Conta), a parte dele no manual (seção e item do índice) fica escondida; o manual lê a lista em `/api/modulos` com o login de quem abre a página (`/manual.html`). Os títulos de `docs/manual.md` ganharam `{modulo=id}`.

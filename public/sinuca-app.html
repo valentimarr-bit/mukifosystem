@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="icon" href="/icone.svg">
+<title>Sinuca do Mukifo</title><script src="/tema.js"></script><script src="/sinucaapp.js"></script>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px 12px 90px}h1{font-size:26px;margin:6px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}.card h2{margin:0 0 8px;font-size:20px}.mut{color:var(--mut);font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:58px;border-radius:14px;border:0;font-size:19px;font-weight:700;background:var(--acc);color:var(--on-acc);cursor:pointer;margin-top:10px;text-decoration:none}
+.btn.sec{background:var(--card);color:var(--txt);border:1px solid var(--line);font-weight:600}.btn:disabled{opacity:.5}
+input{width:100%;min-height:52px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt)}
+.pessoa{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}.pessoa:first-child{border-top:0}.pessoa div{flex:1;min-width:0;overflow-wrap:anywhere}.pessoa button{flex:none;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--acc);color:var(--on-acc);font:700 15px system-ui;padding:0 14px;cursor:pointer}
+.coroa{display:inline-block;background:var(--acc);color:var(--on-acc);border-radius:999px;padding:4px 12px;font-weight:700;font-size:15px}
+.erro{color:var(--bad)}#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:30}
+</style></head><body data-sem-botao-visual>
+<main>
+  <h1>🎱 Sinuca do Mukifo</h1>
+  <p class="mut">Campeonato, fila e ranking.</p>
+
+  <section id="fora" hidden>
+    <div class="card"><h2>Entre com o Google</h2>
+      <p class="mut">É rapidinho: seu nome vem da conta Google. Com ela você se inscreve, entra na fila e informa seus resultados.</p>
+      <div id="gBotao" style="display:flex;justify-content:center;margin-top:12px;min-height:44px"></div>
+      <p class="mut" style="margin-top:12px">Ao continuar, você aceita os <a href="/termos.html">termos</a> e a <a href="/privacidade.html">privacidade</a>.</p>
+      <p class="erro" id="gErro"></p>
+    </div>
+  </section>
+
+  <section id="dentro" hidden>
+    <div class="card"><b id="ola"></b><div id="cargo" style="margin-top:8px"></div></div>
+    <a class="btn" href="/campeonato?app=sinuca">🏆 Campeonato</a>
+    <a class="btn sec" href="/sinuca?app=sinuca">⏱ Fila da sinuca</a>
+    <a class="btn sec" href="/placar?app=sinuca">🏅 Ranking</a>
+
+    <div id="painelDiretor" hidden>
+      <div class="card"><h2>👑 Diretor da sinuca</h2>
+        <p class="mut">Crie campeonatos e modalidades, inscreva no balcão, sorteie a chave, lance e corrija placares e cuide das mesas e da fila.</p>
+        <a class="btn" href="/torneio?app=sinuca">🛠 Mesa do campeonato</a>
+        <a class="btn sec" href="/mesas?app=sinuca">🛠 Mesas e fila</a>
+      </div>
+      <div class="card"><h2>Passar o cargo de diretor</h2>
+        <p class="mut">Procure a pessoa pelo nome ou e-mail (ela precisa ter entrado no sistema pelo menos uma vez). Só existe um diretor por vez: depois de passar, você vira jogador.</p>
+        <input id="busca" placeholder="Nome ou e-mail (mín. 2 letras)" autocomplete="off" maxlength="60">
+        <div id="pessoas" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <button class="btn sec" id="sair">Sair</button>
+  </section>
+</main>
+<div id="msg" hidden></div>
+<script>
+const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const aviso = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => (m.hidden = true), 3500); };
+let conta = SinucaApp.conta();
+async function api(url, corpo) {
+  const r = await fetch(url, { method: corpo ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(conta?.token ? { 'X-Sessao-Cliente': conta.token } : {}) }, body: corpo ? JSON.stringify(corpo) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.erro || 'Erro ' + r.status); e.status = r.status; throw e; } return j;
+}
+function salvar(c) { conta = c; try { if (c) localStorage.setItem('mukifo_conta', JSON.stringify(c)); else localStorage.removeItem('mukifo_conta'); } catch { /* sem armazenamento */ } }
+function marcarDiretor(sim) { try { sessionStorage.setItem('mukifo_app_diretor', sim ? '1' : '0'); } catch { /* idem */ } }
+
+async function botaoGoogle() {
+  if ($('#gBotao').dataset.ok) return; $('#gBotao').dataset.ok = 1;
+  let id = null; try { id = (await api('/api/conta/niveis')).google_client_id; } catch { /* segue sem */ }
+  if (!id) { $('#gErro').textContent = 'O login com Google ainda não está ligado. Avise a equipe do bar.'; return; }
+  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client';
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: id, callback: async (r) => {
+      try { const j = await api('/api/conta/google', { credential: r.credential, aceite: true }); salvar({ token: j.token, cliente: j.cliente }); await carregar(); }
+      catch (e) { $('#gErro').textContent = e.message; }
+    } });
+    google.accounts.id.renderButton($('#gBotao'), { theme: 'filled_black', size: 'large', text: 'continue_with', locale: 'pt-BR' });
+  };
+  s.onerror = () => { $('#gErro').textContent = 'Não consegui carregar o botão do Google. Tente de novo.'; };
+  document.head.appendChild(s);
+}
+
+async function carregar() {
+  if (!conta?.token) { marcarDiretor(false); $('#dentro').hidden = true; $('#fora').hidden = false; return botaoGoogle(); }
+  try {
+    const eu = await api('/api/sinuca-app/eu');
+    marcarDiretor(eu.diretor);
+    $('#ola').textContent = `Olá, ${eu.cliente.nome.split(' ')[0]}!`;
+    $('#cargo').innerHTML = eu.diretor ? '<span class="coroa">👑 Você é o Diretor da sinuca</span>' : `<span class="mut">Diretor da sinuca: <b>${esc(eu.diretor_nome ?? '—')}</b></span>`;
+    $('#painelDiretor').hidden = !eu.diretor;
+    $('#fora').hidden = true; $('#dentro').hidden = false;
+    SinucaApp.refazer();   // a barra se refaz com (ou sem) as telas do diretor
+  } catch (e) {
+    if (e.status === 401) { salvar(null); return carregar(); }
+    $('#fora').hidden = true; $('#dentro').hidden = true; aviso(e.message);
+  }
+}
+
+let tBusca;
+$('#busca').addEventListener('input', () => {
+  clearTimeout(tBusca); tBusca = setTimeout(async () => {
+    const q = $('#busca').value.trim(); if (q.length < 2) { $('#pessoas').innerHTML = ''; return; }
+    try {
+      const { pessoas } = await api('/api/sinuca-app/pessoas?q=' + encodeURIComponent(q));
+      $('#pessoas').innerHTML = pessoas.length ? pessoas.map((p) => `<div class="pessoa"><div><b>${esc(p.nome)}</b><br><span class="mut">${esc(p.email)}</span></div><button data-id="${esc(p.id)}" data-nome="${esc(p.nome)}">Passar</button></div>`).join('') : '<p class="mut">Ninguém com esse nome.</p>';
+    } catch (e) { aviso(e.message); }
+  }, 300);
+});
+$('#pessoas').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-id]'); if (!b) return;
+  if (!confirm(`Passar o cargo de Diretor da sinuca para ${b.dataset.nome}?\n\nVocê deixa de ser diretor na hora.`)) return;
+  b.disabled = true;
+  try { const r = await api('/api/sinuca-app/diretor', { cliente_id: b.dataset.id }); aviso(`Pronto: ${r.diretor_nome} é o novo diretor.`); $('#busca').value = ''; $('#pessoas').innerHTML = ''; await carregar(); }
+  catch (e) { aviso(e.message); b.disabled = false; }
+});
+$('#sair').onclick = () => { salvar(null); marcarDiretor(false); location.reload(); };
+carregar();
+</script>
+</body></html>

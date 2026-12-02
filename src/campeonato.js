@@ -1,7 +1,7 @@
 // Campeonato de sinuca: campeonatos → modalidades → inscrições (Pix/carteira/balcão) → chave de mata-mata → placar ao vivo → ranking.
 import { json } from './api.js';
 import { erro, id8, r2 } from './venda.js';
-import { usuarioLogado } from './auth.js';
+import { gestorDaSinuca } from './diretor_sinuca.js';
 import { clienteLogado, bloqueioEmail } from './clientes.js';
 import { lerPix } from './cliente.js';
 import { modoTeste } from './trava.js';
@@ -250,9 +250,9 @@ export async function rotearCampeonato(request, env, url) {
   }
   if (!p.startsWith('/api/campeonato/gestao')) return null;
 
-  const eu = await usuarioLogado(request, env);
-  if (!eu) return erro('Entre com seu nome e senha.', 401);
-  if (!eu.modulos.includes('campeonato')) return erro('Seu login não tem acesso ao campeonato. Peça ao superadmin.', 403);
+  // Equipe com o módulo "campeonato" ou o Diretor da sinuca (cliente, pelo /sinuca-app).
+  const eu = await gestorDaSinuca(request, env, p, 'Seu login não tem acesso ao campeonato. Peça ao superadmin.');
+  if (eu instanceof Response) return eu;
   const nome = eu.nome;
   if (m === 'GET' && p === '/api/campeonato/gestao') return json({ campeonatos: await listarCampeonatos(db) });
   if (m === 'POST' && p === '/api/campeonato/gestao/campeonatos') {
