@@ -2,6 +2,11 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-05 — embalagem por canal no CMV (branch `embalagem-cmv`, parte da branch `upgrade-mukifo`)
+**Feito:** `migrations/0053` (`ficha_tecnica.canal`: todos | salao | delivery); `darBaixa` filtra pelo canal do pedido (tem linha em `pedido_externo` = delivery); `cmv()` e o CMV do Desempenho aceitam canal; bloco "Embalagem" no cadastro do produto; `cmv_delivery` em `/api/produtos`.
+**Decisão:** previsão de compras e estoque partem do salão (a embalagem do delivery fica de fora até haver volume de delivery). Importação por planilha de fichas continua gravando canal `todos`.
+**Em aberto:** cardápio do app/BALCÃO não distingue "pra viagem": app do cliente conta como salão.
+
 ## 2026-12-05 — upgrade do MUKIFO UPGRADE.docx (branch `upgrade-mukifo`)
 **Feito**
 - Renomes: BALCÃO, KDS, Tarefas e produções, Impressora (menu e títulos); item de menu "Entregar pedido do app" removido (aba Retirada do BALCÃO).

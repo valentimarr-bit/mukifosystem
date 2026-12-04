@@ -56,10 +56,11 @@ async function carregarInsumos(db) {
 async function carregarProdutos(db) {
   const [{ results: prods }, { results: linhas }] = await Promise.all([
     db.prepare('SELECT * FROM produto WHERE ativo = 1 ORDER BY id').all(),
-    db.prepare('SELECT ft.produto_id, ft.quantidade, ft.observacao, i.nome AS insumo FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id').all(),
+    db.prepare('SELECT ft.produto_id, ft.quantidade, ft.observacao, ft.canal, i.nome AS insumo FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id').all(),
   ]);
-  const porProduto = new Map(prods.map((p) => [p.id, { ...p, baixa_estoque: !!p.baixa_estoque, ficha: [] }]));
-  for (const l of linhas) porProduto.get(l.produto_id)?.ficha.push({ insumo: l.insumo, quantidade: l.quantidade, observacao: l.observacao });
+  const porProduto = new Map(prods.map((p) => [p.id, { ...p, baixa_estoque: !!p.baixa_estoque, ficha: [], ficha_delivery: [] }]));
+  // `ficha` = o que vale no salão (previsão de compras e estoque partem do salão); embalagem do delivery fica à parte.
+  for (const l of linhas) porProduto.get(l.produto_id)?.[l.canal === 'delivery' ? 'ficha_delivery' : 'ficha'].push({ insumo: l.insumo, quantidade: l.quantidade, observacao: l.observacao, canal: l.canal });
   return [...porProduto.values()];
 }
 
@@ -170,9 +171,9 @@ async function getProdutos(db) {
     const c = cmv(p, porNome, precos);
     const lucro = p.preco_venda != null ? p.preco_venda - c : null;
     return {
-      id: p.id, produto: p.nome, categoria: p.categoria ?? null, preco_venda: p.preco_venda, cmv: r2(c), lucro: lucro == null ? null : r2(lucro),
+      id: p.id, produto: p.nome, categoria: p.categoria ?? null, preco_venda: p.preco_venda, cmv: r2(c), cmv_delivery: r2(cmv(p, porNome, precos, 'delivery')), lucro: lucro == null ? null : r2(lucro),
       lucro_pct: lucro == null || !p.preco_venda ? null : Math.round((lucro / p.preco_venda) * 1000) / 10,
-      tem_ficha: p.ficha.length > 0 || !p.baixa_estoque, ficha: p.ficha,
+      tem_ficha: p.ficha.length > 0 || p.ficha_delivery.length > 0 || !p.baixa_estoque, ficha: p.ficha,
       promo_agora: precoDaHora(p, promos.get(p.id) ?? [], agora).promo,   // 🏷️ badge: tem promoção valendo agora
     };
   }));

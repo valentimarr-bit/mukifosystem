@@ -10,7 +10,7 @@ async function lerProduto(db, id) {
   const p = await db.prepare('SELECT id, nome, categoria, preco_venda, baixa_estoque, ativo, tempo_preparo_min, pronta_entrega, agenda, interno, setor FROM produto WHERE id = ?').bind(id).first();
   if (!p) return null;
   const { results } = await db.prepare(
-    `SELECT ft.insumo_id, i.nome AS insumo, i.unidade_ficha, ft.quantidade, ft.observacao
+    `SELECT ft.insumo_id, i.nome AS insumo, i.unidade_ficha, ft.quantidade, ft.observacao, ft.canal
      FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = ? ORDER BY ft.id`).bind(id).all();
   return { ...p, baixa_estoque: !!p.baixa_estoque, ativo: !!p.ativo, interno: !!p.interno, agenda: lerJanela(p.agenda), ficha: results };
 }
@@ -39,6 +39,7 @@ async function validar(db, corpo, idAtual) {
     if (!Number.isFinite(q) || q <= 0) return { erro: 'A quantidade de cada ingrediente precisa ser maior que zero.' };
     if (vistos.has(insumo)) return { erro: 'Um ingrediente aparece duas vezes na ficha.' };
     vistos.add(insumo);
+    if (l.canal != null && !['todos', 'salao', 'delivery'].includes(l.canal)) return { erro: 'A embalagem é do salão, do delivery ou de todos.' };
     if (!(await db.prepare('SELECT 1 AS ok FROM insumo WHERE id = ?').bind(insumo).first())) return { erro: 'Ingrediente não encontrado.' };
   }
   const norm = normalizarNome(nome);
@@ -46,7 +47,7 @@ async function validar(db, corpo, idAtual) {
   if (dup) return { erro: 'Já existe um produto com esse nome.' };
   return { dados: { nome, norm, preco, tempo, pronta, interno, setor, categoria: corpo.categoria ? String(corpo.categoria).trim() || null : null,
     baixa: corpo.baixa_estoque === false || corpo.baixa_estoque === 0 ? 0 : 1, ativo: corpo.ativo === false || corpo.ativo === 0 ? 0 : 1,
-    ficha: ficha.map((l) => ({ insumo: Number(l.insumo_id), q: Number(l.quantidade), obs: l.observacao ? String(l.observacao).trim() || null : null })) } };
+    ficha: ficha.map((l) => ({ insumo: Number(l.insumo_id), q: Number(l.quantidade), canal: l.canal ?? 'todos', obs: l.observacao ? String(l.observacao).trim() || null : null })) } };
 }
 
 /**
@@ -117,7 +118,7 @@ export async function rotearProdutos(request, env, url) {
     const d = v.dados;
     const novo = await db.prepare('INSERT INTO produto (nome, nome_normalizado, categoria, preco_venda, baixa_estoque, ativo, tempo_preparo_min, pronta_entrega, interno, setor) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?) RETURNING id')
       .bind(d.nome, d.norm, d.categoria, d.preco, d.baixa, d.tempo, d.pronta, d.interno, d.setor).first();
-    if (d.ficha.length) await db.batch(d.ficha.map((l) => db.prepare('INSERT INTO ficha_tecnica (produto_id, insumo_id, quantidade, observacao) VALUES (?, ?, ?, ?)').bind(novo.id, l.insumo, l.q, l.obs)));
+    if (d.ficha.length) await db.batch(d.ficha.map((l) => db.prepare('INSERT INTO ficha_tecnica (produto_id, insumo_id, quantidade, observacao, canal) VALUES (?, ?, ?, ?, ?)').bind(novo.id, l.insumo, l.q, l.obs, l.canal)));
     return json({ ok: true, produto: await lerProduto(db, novo.id) }, 201);
   }
 
@@ -133,7 +134,7 @@ export async function rotearProdutos(request, env, url) {
       db.prepare('UPDATE item_pedido SET nome = ? WHERE produto_id = ? AND pai_id IS NULL').bind(d.nome, id), // o histórico continua casando com o produto
       db.prepare("UPDATE item_pedido SET nome = '+ ' || ? WHERE produto_id = ? AND pai_id IS NOT NULL").bind(d.nome, id),   // como opcional, mantém o "+ "
       db.prepare('DELETE FROM ficha_tecnica WHERE produto_id = ?').bind(id),
-      ...d.ficha.map((l) => db.prepare('INSERT INTO ficha_tecnica (produto_id, insumo_id, quantidade, observacao) VALUES (?, ?, ?, ?)').bind(id, l.insumo, l.q, l.obs)),
+      ...d.ficha.map((l) => db.prepare('INSERT INTO ficha_tecnica (produto_id, insumo_id, quantidade, observacao, canal) VALUES (?, ?, ?, ?, ?)').bind(id, l.insumo, l.q, l.obs, l.canal)),
     ]);
     return json({ ok: true, produto: await lerProduto(db, id) });
   }

@@ -137,9 +137,11 @@ export function consumoPorVendas(insumos, produtos, vendidos) {
 }
 
 /** CMV (custo dos ingredientes) de um produto. precos: R$ por embalagem, por nome de insumo. */
-export function cmv(produto, insumosPorNome, precos) {
+export function cmv(produto, insumosPorNome, precos, canal = 'salao') {
   let total = 0;
-  for (const l of produto.ficha) {
+  // Linhas 'todos' sempre contam; a embalagem só conta no seu canal (salão ou delivery).
+  for (const l of [...produto.ficha, ...(produto.ficha_delivery ?? [])]) {
+    if (l.canal && l.canal !== 'todos' && l.canal !== canal) continue;
     const i = insumosPorNome.get(l.insumo);
     const preco = precos.get(l.insumo);
     if (!i || preco == null) continue;
