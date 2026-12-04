@@ -117,7 +117,8 @@ function desenharComanda() {
     + (c && c.pago ? `<p class="bom">Já pago: ${R$(c.pago)}</p>` : '');
   $('#bCobrar').disabled = !c || c.restante <= 0; $('#bCancelar').style.display = c && !c.pago ? '' : 'none';
 }
-const comandaDoLink = new URLSearchParams(location.search).get('comanda');   // vindo do Salão: abre direto a conta da mesa
+const parametros = new URLSearchParams(location.search), valorDoLink = parametros.get('valor') ? Number(parametros.get('valor')) : null;   // vindo do Salão: parte de quem vai pagar
+const comandaDoLink = parametros.get('comanda');   // vindo do Salão: abre direto a conta da mesa
 const lerComandas = async () => { comandas = (await api('/api/venda/comandas')).comandas; if (comandaDoLink && !atual && comandas.find((c) => c.id === comandaDoLink)) atual = (await api('/api/venda/comandas/' + comandaDoLink)).comanda; if (atual && !comandas.find((c) => c.id === atual.id)) atual = null; if (!atual && comandas[0]) atual = (await api('/api/venda/comandas/' + comandas[0].id)).comanda; desenharComanda(); };
 const atualizarResumo = async () => { try { const r = await api('/api/venda/resumo'); $('#resumo').textContent = `Hoje: ${r.vendas} vendas · ${R$(r.total)}`; } catch {} };
 async function abrir(id) { atual = (await api('/api/venda/comandas/' + id)).comanda; desenharComanda(); }
@@ -174,7 +175,7 @@ $('#cobsPend').onclick = tentar(async (e) => { const b = e.target.closest('butto
   if (b.dataset.tap) await abrirTap(b.dataset.tap); });
 $('#bCancelar').onclick = tentar(async () => { await esvaziar(); if (confirm('Descartar este pedido?')) { await api(`/api/venda/comandas/${atual.id}/cancelar`, 'POST', {}); atual = null; await lerComandas(); } });
 
-$('#bCobrar').onclick = async () => { await esvaziar(); if (!atual?.id) return; forma = null; $('#dErro').textContent = ''; $('#dValor').textContent = R$(atual.restante); $('#valor').value = String(atual.restante).replace('.', ',');
+$('#bCobrar').onclick = async () => { await esvaziar(); if (!atual?.id) return; forma = null; $('#dErro').textContent = ''; $('#dValor').textContent = R$(atual.restante); $('#valor').value = String(valorDoLink != null && valorDoLink > 0 && valorDoLink < atual.restante ? valorDoLink : atual.restante).replace('.', ',');
   document.querySelectorAll('#formas button').forEach((b) => b.classList.remove('on')); $('#boxMaq').hidden = true; $('#boxDin').hidden = true; $('#celBox').hidden = !celLigado; $('#celEscolha').hidden = true;
   $('#maq').innerHTML = '<option value="">Automática (padrão)</option>' + maqs.filter((m) => m.ativa).map((m) => `<option value="${m.id}">${esc(m.nome)}</option>`).join(''); $('#dCobrar').showModal(); };
 $('#formas').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; forma = b.dataset.f; document.querySelectorAll('#formas button').forEach((x) => x.classList.toggle('on', x === b)); $('#boxMaq').hidden = forma === 'dinheiro'; $('#boxDin').hidden = forma !== 'dinheiro'; if (forma === 'dinheiro') { $('#recebido').value = ''; calcTroco(); } };
