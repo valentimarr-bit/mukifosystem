@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
+<title>Mukifo · Atividades da casa</title><script src="/tema.js"></script>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif;padding-bottom:40px}
+header{background:var(--hdr);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}header h1{font-size:22px;margin:0;flex:1}
+.abas{display:flex;gap:8px;padding:10px 12px;flex-wrap:wrap}.abas button{min-height:52px;padding:0 18px;border-radius:26px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer}.abas button[aria-pressed=true]{background:var(--acc);color:var(--on-acc)}
+main{max-width:720px;margin:0 auto;padding:0 12px}
+.at{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.at.feita{opacity:.75;border-color:var(--ok,#4caf50)}.at.atrasada{border-color:var(--bad,#e53935)}.at h2{margin:0;font-size:22px}.at .limite{font-weight:800}.at.atrasada .limite{color:var(--bad,#e53935)}
+.mut{color:var(--mut);font-size:15px}.btn{min-height:64px;border-radius:14px;border:0;font-size:21px;font-weight:800;cursor:pointer;background:var(--ok,#4caf50);color:#000;width:100%}
+.btn.sec{background:var(--card);color:var(--txt);border:1px solid var(--line);min-height:48px;font-size:16px;font-weight:600}.btn.prim{background:var(--acc);color:var(--on-acc)}
+.pessoas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.pessoas button{min-height:60px;border-radius:14px;border:1px solid var(--line);background:var(--input);color:var(--txt);font:inherit;font-weight:700;cursor:pointer}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(94vw,560px);max-height:92vh;overflow:auto}dialog::backdrop{background:#000a}
+input,select{width:100%;min-height:50px;font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);margin:4px 0 10px}label{color:var(--mut);font-size:15px;display:block}
+.dias{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}.dias label{display:flex;align-items:center;gap:4px;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:6px 10px}.dias input{width:22px;min-height:22px;margin:0}
+.cheg{font-size:30px;font-weight:900}.linha{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0}
+.erro{color:var(--bad,#ff8a80);min-height:22px}#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:20}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+</style></head><body data-sem-botao-visual>
+<header><h1>✅ Atividades da casa</h1></header>
+<div class="abas"><button data-aba="hoje" aria-pressed="true">Hoje</button><button data-aba="amanha">Amanhã: quem chega</button><button data-aba="cadastro" id="abaCad">⚙️ Cadastro</button></div>
+<main>
+  <section id="hoje"><p class="mut" id="hojeTopo"></p><div id="hojeLista"><p class="mut">Carregando…</p></div></section>
+  <section id="amanha" hidden><div id="amanhaCorpo"><p class="mut">Carregando…</p></div></section>
+  <section id="cadastro" hidden>
+    <h2>Equipe</h2><p class="mut">Só os nomes (sem login). Quem marca FEITO é quem está logado; quem fez é escolhido aqui.</p>
+    <div style="display:flex;gap:8px"><input id="eqNome" placeholder="Nome da pessoa" maxlength="40"><button class="btn prim" id="eqAdd" style="width:auto;padding:0 18px;min-height:50px;margin-top:4px">＋</button></div>
+    <div id="eqLista"></div>
+    <h2 style="margin-top:24px">Atividades</h2><button class="btn prim" id="atNova">＋ Nova atividade</button><div id="atLista" style="margin-top:10px"></div>
+  </section>
+</main>
+<dialog id="dFeito"><h2 style="margin-top:0" id="fTitulo"></h2><div id="fQtdBox"><label>Quanto foi produzido? (<span id="fEmb"></span>)</label><input id="fQtd" inputmode="decimal"></div>
+  <p style="margin:6px 0">Quem fez?</p><div class="pessoas" id="fPessoas"></div><div class="erro" id="fErro"></div><button class="btn sec" id="fFechar" style="margin-top:8px">Voltar</button></dialog>
+<dialog id="dAt"><h2 style="margin-top:0" id="aTitulo">Atividade</h2>
+  <label>Nome</label><input id="aNome" maxlength="80" placeholder="Ex.: Limpar o chão, Cortar limão">
+  <label>Tipo</label><select id="aTipo"><option value="tarefa">Tarefa (tempo fixo)</option><option value="producao">Produção (tempo pela quantidade)</option></select>
+  <div id="aTarefa"><label>Tempo (minutos)</label><input id="aMin" inputmode="numeric"></div>
+  <div id="aProd" hidden><label>Item produzido</label><select id="aInsumo"></select><label>Minutos por unidade</label><input id="aPorUn" inputmode="decimal" placeholder="Ex.: 10 (por garrafa de xarope)"></div>
+  <label>Pronto até (horário limite)</label><input id="aLimite" type="time" value="18:00">
+  <label>Prioridade (1 = primeiro)</label><select id="aPrio"></select>
+  <label>Dias</label><div class="dias" id="aDias"></div>
+  <label>Quem pode fazer (nenhum marcado = qualquer um)</label><div class="dias" id="aPessoas"></div>
+  <div class="erro" id="aErro"></div>
+  <button class="btn prim" id="aSalvar">Salvar</button><button class="btn sec" id="aDesativar" style="margin-top:8px">Desativar</button><button class="btn sec" id="aFechar" style="margin-top:8px">Cancelar</button></dialog>
+<div id="msg" hidden></div>
+<script src="/entrar.js"></script>
+<script src="/menu.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const hora = (t) => (t ? new Date(String(t).replace(' ', 'T') + 'Z').toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '');
+const DIAS = [[2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb'], [0, 'Dom'], [1, 'Seg']];
+const dur = (m) => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ' ' + String(r).padStart(2, '0') : ''}` : `${r} min`; };
+let dados = null, cad = null, atual = null;
+async function api(url, corpo, metodo) {
+  const r = await fetch(url, { method: metodo || (corpo ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() }, body: corpo ? JSON.stringify(corpo) : undefined });
+  const j = await r.json().catch(() => ({})); if (r.status === 401) { Mukifo.pedir(iniciar); throw new Error(j.erro || 'Entre de novo'); } if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j;
+}
+const aviso = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => (m.hidden = true), 3000); };
+
+function desenharHoje() {
+  const l = dados.atividades, feitas = l.filter((a) => a.feita).length;
+  $('#hojeTopo').textContent = l.length ? `${feitas} de ${l.length} feitas · ${new Date(dados.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}` : '';
+  const ordem = [...l].sort((a, b) => !!a.feita - !!b.feita || b.atrasada - a.atrasada || a.prioridade - b.prioridade || a.horario_limite.localeCompare(b.horario_limite));
+  $('#hojeLista').innerHTML = ordem.map((a) => `<div class="at ${a.feita ? 'feita' : a.atrasada ? 'atrasada' : ''}">
+    <h2>${esc(a.nome)}</h2>
+    <div><span class="limite">${a.atrasada ? '⚠ Atrasada · ' : ''}até ${esc(a.horario_limite)}</span> <span class="mut">· ${a.minutos_dia ? dur(a.minutos_dia) : '—'}${a.tipo === 'producao' ? (a.quantidade_sugerida > 0 ? ` · fazer ${fmt(a.quantidade_sugerida)} ${esc(a.embalagem || '')}` : ' · estoque cheio, nada a produzir agora') : ''}</span></div>
+    <div class="mut">${a.pessoas.length ? 'Quem faz: ' + a.pessoas.map((p) => esc(p.nome)).join(', ') : 'Qualquer pessoa'}</div>
+    ${a.feita ? `<div>✔ Feito${a.feita.feito_por ? ' por <b>' + esc(a.feita.feito_por) + '</b>' : ''} às ${hora(a.feita.feito_em)}${a.feita.quantidade != null ? ` · ${fmt(a.feita.quantidade)} ${esc(a.embalagem || '')}` : ''} <button class="btn sec" data-desfazer="${a.id}" style="width:auto;min-height:40px;padding:0 12px;margin-left:6px">Desfazer</button></div>`
+      : `<button class="btn" data-feito="${a.id}">✅ FEITO</button>`}</div>`).join('') || '<p class="mut">Nenhuma atividade para hoje. Cadastre na aba ⚙️ Cadastro.</p>';
+}
+async function carregarHoje() { try { dados = await api('/api/atividades'); desenharHoje(); } catch (e) { $('#hojeLista').innerHTML = `<p class="erro">${esc(e.message)}</p>`; } }
+
+$('#hojeLista').onclick = async (e) => {
+  const f = e.target.closest('[data-feito]'), d = e.target.closest('[data-desfazer]');
+  if (d) { if (!confirm('Desfazer o FEITO? Se for produção, o estoque volta.')) return; try { dados = await api(`/api/atividades/${d.dataset.desfazer}/desfazer`, { dia: dados.dia }); desenharHoje(); } catch (er) { aviso(er.message); } return; }
+  if (!f) return; atual = dados.atividades.find((a) => a.id === Number(f.dataset.feito));
+  $('#fTitulo').textContent = atual.nome; $('#fErro').textContent = '';
+  $('#fQtdBox').hidden = atual.tipo !== 'producao'; $('#fQtd').value = atual.quantidade_sugerida ? String(atual.quantidade_sugerida).replace('.', ',') : ''; $('#fEmb').textContent = atual.embalagem || '';
+  const quem = atual.pessoas.length ? atual.pessoas : dados.equipe;
+  $('#fPessoas').innerHTML = quem.map((p) => `<button data-p="${p.id}">${esc(p.nome)}</button>`).join('') + (quem.length ? '' : '<button data-p="">Marcar feito</button>');
+  $('#dFeito').showModal();
+};
+$('#fPessoas').onclick = async (e) => { const b = e.target.closest('[data-p]'); if (!b) return; b.disabled = true;
+  try { dados = await api(`/api/atividades/${atual.id}/feito`, { dia: dados.dia, feito_por: b.dataset.p ? Number(b.dataset.p) : null, quantidade: $('#fQtd').value }); $('#dFeito').close(); desenharHoje(); aviso('Feito ✓'); }
+  catch (er) { $('#fErro').textContent = er.message; b.disabled = false; } };
+$('#fFechar').onclick = () => $('#dFeito').close();
+
+async function carregarAmanha() {
+  try { const c = await api('/api/atividades/chegada'), nomes = new Map((dados?.equipe ?? []).map((p) => [p.id, p.nome]));
+    $('#amanhaCorpo').innerHTML = !c.pessoas.length ? `<p class="mut">${esc(c.texto)}</p>` : `<p class="mut">${new Date(c.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })} · ${dur(c.total_min)} de pré-produção</p>
+      ${c.pessoas.map((p) => `<div class="linha"><b style="font-size:22px">${esc(p.nome)}</b><span class="cheg">${p.chegada}</span></div>`).join('')}
+      <h3>O que cada um faz</h3>${c.plano.map((x) => `<div class="linha"><span>${esc(x.inicio)}–${esc(x.fim)} · ${esc(x.nome)}</span><span class="mut">${esc(nomes.get(x.pessoa) ?? c.pessoas.find((p) => p.id === x.pessoa)?.nome ?? '')}</span></div>`).join('')}
+      ${c.sem_pessoa.length ? `<p class="erro">Sem ninguém que possa fazer: ${c.sem_pessoa.map(esc).join(', ')}</p>` : ''}`; }
+  catch (e) { $('#amanhaCorpo').innerHTML = `<p class="erro">${esc(e.message)}</p>`; }
+}
+
+async function carregarCadastro() {
+  try { cad = await api('/api/atividades/cadastro'); } catch (e) { $('#atLista').innerHTML = `<p class="erro">${esc(e.message)}</p>`; return; }
+  $('#eqLista').innerHTML = cad.equipe.map((p) => `<div class="linha" style="${p.ativo ? '' : 'opacity:.5'}"><span>${esc(p.nome)}</span><span><button class="btn sec" data-eqren="${p.id}" style="width:auto;padding:0 12px">✏️</button> <button class="btn sec" data-eqativo="${p.id}" style="width:auto;padding:0 12px">${p.ativo ? 'Tirar' : 'Voltar'}</button></span></div>`).join('') || '<p class="mut">Ninguém cadastrado.</p>';
+  const nome = new Map(cad.equipe.map((p) => [p.id, p.nome]));
+  $('#atLista').innerHTML = cad.atividades.map((a) => `<div class="linha" data-at="${a.id}" style="cursor:pointer;${a.ativo ? '' : 'opacity:.5'}"><span><b>${esc(a.nome)}</b><div class="mut">${a.tipo === 'producao' ? `produção de ${esc(a.insumo || '?')} · ${fmt(a.minutos_por_unidade)} min/un.` : `${a.minutos} min`} · até ${esc(a.horario_limite)} · prioridade ${a.prioridade}${a.pessoas.length ? ' · ' + a.pessoas.map((id) => esc(nome.get(id) || '')).join(', ') : ''}</div></span><span>✏️</span></div>`).join('') || '<p class="mut">Nenhuma atividade ainda.</p>';
+}
+$('#eqAdd').onclick = async () => { try { await api('/api/equipe', { nome: $('#eqNome').value }); $('#eqNome').value = ''; carregarCadastro(); } catch (e) { aviso(e.message); } };
+$('#eqLista').onclick = async (e) => { const r = e.target.closest('[data-eqren]'), t = e.target.closest('[data-eqativo]'); const id = Number((r || t)?.dataset.eqren || (r || t)?.dataset.eqativo); if (!id) return;
+  const p = cad.equipe.find((x) => x.id === id); try {
+    if (r) { const n = prompt('Nome', p.nome); if (!n) return; await api('/api/equipe/' + id, { nome: n, ativo: !!p.ativo }, 'PUT'); }
+    else await api('/api/equipe/' + id, { nome: p.nome, ativo: !p.ativo }, 'PUT');
+    carregarCadastro(); } catch (er) { aviso(er.message); } };
+
+function abrirAt(a) {
+  const novo = !a; a = a || { tipo: 'tarefa', horario_limite: '18:00', prioridade: 5, pessoas: [], dias: null };
+  $('#aTitulo').textContent = novo ? 'Nova atividade' : 'Editar atividade'; $('#aErro').textContent = '';
+  $('#aNome').value = a.nome || ''; $('#aTipo').value = a.tipo; $('#aMin').value = a.minutos ?? ''; $('#aPorUn').value = a.minutos_por_unidade ?? ''; $('#aLimite').value = a.horario_limite;
+  $('#aPrio').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<option ${n === a.prioridade ? 'selected' : ''}>${n}</option>`).join('');
+  $('#aInsumo').innerHTML = cad.insumos.map((i) => `<option value="${i.id}" ${i.id === a.insumo_id ? 'selected' : ''}>${esc(i.nome)} (${esc(i.embalagem)})</option>`).join('');
+  const dias = a.dias ? String(a.dias).split(',').map(Number) : [2, 3, 4, 5, 6, 0];
+  $('#aDias').innerHTML = DIAS.map(([n, t]) => `<label><input type="checkbox" value="${n}" ${dias.includes(n) ? 'checked' : ''}> ${t}</label>`).join('');
+  $('#aPessoas').innerHTML = cad.equipe.filter((p) => p.ativo).map((p) => `<label><input type="checkbox" value="${p.id}" ${a.pessoas.includes(p.id) ? 'checked' : ''}> ${esc(p.nome)}</label>`).join('') || '<span class="mut">Cadastre a equipe primeiro.</span>';
+  const tipo = () => { $('#aTarefa').hidden = $('#aTipo').value !== 'tarefa'; $('#aProd').hidden = $('#aTipo').value !== 'producao'; }; $('#aTipo').onchange = tipo; tipo();
+  $('#aDesativar').hidden = novo;
+  $('#aSalvar').onclick = async () => { const marc = (s) => [...document.querySelectorAll(s + ' input:checked')].map((i) => Number(i.value));
+    const c = { nome: $('#aNome').value, tipo: $('#aTipo').value, minutos: Number($('#aMin').value), insumo_id: Number($('#aInsumo').value), minutos_por_unidade: $('#aPorUn').value, horario_limite: $('#aLimite').value, prioridade: Number($('#aPrio').value), dias: marc('#aDias'), pessoas: marc('#aPessoas') };
+    try { await api(novo ? '/api/atividades' : '/api/atividades/' + a.id, c, novo ? 'POST' : 'PUT'); $('#dAt').close(); carregarCadastro(); carregarHoje(); } catch (e) { $('#aErro').textContent = e.message; } };
+  $('#aDesativar').onclick = async () => { if (!confirm('Desativar essa atividade?')) return; try { await api('/api/atividades/' + a.id, null, 'DELETE'); $('#dAt').close(); carregarCadastro(); carregarHoje(); } catch (e) { $('#aErro').textContent = e.message; } };
+  $('#dAt').showModal();
+}
+$('#atNova').onclick = () => abrirAt(null);
+$('#atLista').onclick = (e) => { const l = e.target.closest('[data-at]'); if (l) abrirAt(cad.atividades.find((a) => a.id === Number(l.dataset.at))); };
+$('#aFechar').onclick = () => $('#dAt').close();
+
+document.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('[data-aba]').forEach((x) => x.setAttribute('aria-pressed', x === b)); ['hoje', 'amanha', 'cadastro'].forEach((s) => ($('#' + s).hidden = s !== b.dataset.aba));
+  if (b.dataset.aba === 'hoje') carregarHoje(); if (b.dataset.aba === 'amanha') carregarAmanha(); if (b.dataset.aba === 'cadastro') carregarCadastro(); });
+function iniciar() { const u = Mukifo.usuario(); $('#abaCad').hidden = !(u?.papel === 'superadmin' || u?.modulos?.includes('atividades')); carregarHoje(); }
+iniciar(); setInterval(() => { if (!document.hidden && !$('#hoje').hidden && !$('#dFeito').open) carregarHoje(); }, 60000);
+</script></body></html>

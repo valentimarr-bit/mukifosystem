@@ -6,6 +6,7 @@ window.Menu = (() => {
     { rotulo: '🍸 Vender no balcão', emoji: '🍸', href: '/venda.html', modulos: ['venda'] },
     { rotulo: '📲 Entregar pedido do app (QR)', emoji: '📲', href: '/venda.html#retirada', modulos: ['venda'] },
     { rotulo: '👨‍🍳 Pedidos para preparar', emoji: '👨‍🍳', href: '/producao.html', modulos: ['producao'] },
+    { rotulo: '✅ Atividades da casa', emoji: '✅', href: '/atividades.html', modulos: ['atividades', 'producao'] },
     { rotulo: '🛵 iFood e 99', emoji: '🛵', href: '/canais.html', modulos: ['venda'] },
     { rotulo: '🛒 Lista de compras', emoji: '🛒', href: '/compras/', modulos: ['registrar', 'recomendado'] },
     { rotulo: '📦 Estoque e cardápio', emoji: '📦', href: '/gestao.html', modulos: ['estoque', 'recomendado', 'produtos', 'combos', 'fotos', 'niveis', 'registrar', 'fornecedores'] },

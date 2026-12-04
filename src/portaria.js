@@ -13,6 +13,7 @@ const MAPA = {
   '/venda.html': ['venda'],
   '/canais.html': ['venda'],
   '/producao.html': ['producao'],
+  '/atividades.html': ['atividades', 'producao'],
   '/pix.html': ['financeiro'],
   '/pagamentos.html': ['financeiro'],
   '/fiscal.html': ['financeiro'],

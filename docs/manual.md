@@ -159,6 +159,13 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 - O cliente é avisado quando o pedido fica pronto: vibração e som na tela, e notificação no celular quando os avisos push estão configurados.
 - No balcão, a entrega confere o **QR** do cliente. Pedido do app que ainda não foi pago aparece como **não pago**: não entregue.
 
+## 5.1. Atividades da casa {modulo=atividades,producao}
+Tela `/atividades.html` (menu **✅ Atividades da casa**), feita para o celular.
+- **Hoje:** as atividades do dia em ordem de prioridade e horário limite, com o tempo e quem pode fazer. Produção mostra quanto fazer (a mesma quantidade da lista de produção). Toque em **✅ FEITO**, escolha quem fez (e, na produção, quanto saiu): fica gravada a hora e a pessoa. Atividade que passou do horário e não foi feita fica **vermelha**.
+- **Produção feita entra no estoque** (e, se o item tiver ficha de produção, os ingredientes saem). Marcar FEITO de novo não duplica; **Desfazer** devolve o estoque com um lançamento contrário (nada é apagado).
+- **Amanhã: quem chega:** o sistema soma o tempo de cada atividade, divide entre quem pode fazer (maior prioridade primeiro, quem está mais livre pega) e conta para trás a partir do horário limite. Mostra a hora de chegada de cada pessoa e o que cada um faz. O mesmo resumo aparece no **Caixa do dia** (Fechar o caixa): "Amanhã: Vinícius 16:40, Alemão 17:20 (2 h 10 de pré-produção)".
+- **⚙️ Cadastro** (módulo Atividades; o Dono sempre): **Equipe** é só uma lista de nomes, sem login. **Atividades**: nome, tipo (tarefa com tempo fixo, ou produção com minutos por unidade do item), horário limite, prioridade (1 = primeiro), dias da semana e quem pode fazer (nenhum marcado = qualquer um). Desativar tira da lista sem apagar o histórico.
+
 ## 6. App do cliente
 - **A primeira tela é o cardápio.** Não precisa de conta para pedir: o cliente digita só o nome (o celular é opcional). A conta é opcional, no botão **Entrar** do topo; ela fica salva no aparelho. Para criar a conta, o cliente digita **nome, e-mail, senha** e aceita os termos; o celular é opcional. Para entrar, digita o **e-mail** e a senha (e pode usar o Google, quando configurado). Quem já tinha conta só com celular entra tocando em "Conta antiga, sem e-mail? Entre com o celular"; depois disso aparece a tela **"Cadastre seu e-mail"**, que só deixa seguir depois de salvar o e-mail.
 - **Esqueci a senha (cliente):** digite o e-mail e toque em **"Mandar código"**. O código de 6 dígitos chega no e-mail e vale por 10 minutos. Sem e-mail configurado no sistema, a tela avisa: "Peça no balcão". Conta sem e-mail: o código sai no balcão (botão "Gerar código de recuperação" em Clientes).
