@@ -49,8 +49,8 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 | Confirmar e-mail (o link que chega no e-mail) | `/confirmar-email.html` | público: quem toca no link |
 | Volta do app InfinitePay (cobrança no celular) | `/tap.html` | público: abre sozinha depois que o app InfinitePay cobra; não precisa de login |
 | Gestão | `/gestao.html` | gerência e dono |
-| Venda (balcão) | `/venda.html` | balcão |
-| Produção | `/producao.html` | cozinha e bar |
+| Balcão | `/venda.html` | balcão |
+| KANBAN | `/producao.html` | cozinha e bar |
 | Compras (celular) | `/compras/` | quem faz as compras |
 | App do cliente | `/cliente.html` | clientes |
 | Campeonato (jogador) | `/campeonato.html` | clientes |
@@ -153,14 +153,14 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 - **Fluxo de caixa:** o que entra e sai por semana, com contas vencidas e o que a casa tem a receber (pelos prazos de cada forma de pagamento).
 - **Taxas:** o quanto cada forma de pagamento (Pix, débito, crédito, dinheiro) cobra e em quantos dias o dinheiro cai.
 
-## 4. Venda no balcão {modulo=venda}
+## 4. Balcão {modulo=venda}
 - Produtos por categoria, com botões grandes. Escolha a forma de pagamento (Pix, débito, crédito ou dinheiro) e, quando houver mais de uma maquininha, qual delas.
 - Dinheiro: o sistema calcula o **troco**.
-- O pedido pago desce para a **Produção** e dá baixa no estoque pela ficha técnica.
+- O pedido pago desce para o **KANBAN** e dá baixa no estoque pela ficha técnica.
 - A **trava de estoque** impede vender o que não tem (pode ser desligada).
 - **Cobrar no celular** (aproximação do cartão): o celular de quem está logado vira a maquininha, pelo app InfinitePay. Toque em **📱 Cobrar no celular (aproximação)** no cobrar, escolha **Débito** ou **Crédito** e aproxime o cartão do celular. Quando o pagamento volta, a venda fecha sozinha; se o app não abrir, aparece o aviso para instalar. Se a cobrança ficar pendente, use **📱 Abrir no celular de novo**. Só aparece com a maquininha no celular ligada (ver abaixo).
 
-## 5. Produção {modulo=producao}
+## 5. KANBAN {modulo=producao}
 - **Cancelar pedido:** botão "✖ Cancelar pedido" no fim de cada cartão (para quem tem a permissão **Cancelar pedidos**; vem ligada para gerentes). O motivo é obrigatório. Se o pedido já foi pago, escolha como o dinheiro volta: no **saldo do cliente** (só quem tem conta; pago com saldo volta sozinho), **devolvido no balcão** ou **sem devolução**. Marque se os itens voltam para o estoque (vem marcado quando ainda não começou o preparo). Os pontos do cliente daquele pedido saem. O cliente vê "Pedido cancelado pelo bar".
 - **📜 Cancelados:** histórico dos últimos 30 dias — número, itens, cliente, motivo, quem cancelou, quando, quanto tinha entrado e como voltou. Não dá para apagar.
 - Quadro com três colunas: **Recebido**, **Em produção** e **Entregue**.
@@ -168,28 +168,31 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 - O cliente é avisado quando o pedido fica pronto: vibração e som na tela, e notificação no celular quando os avisos push estão configurados.
 - No balcão, a entrega confere o **QR** do cliente. Pedido do app que ainda não foi pago aparece como **não pago**: não entregue.
 
-## 5.1. Atividades da casa {modulo=atividades,producao}
-Tela `/atividades.html` (menu **✅ Atividades da casa**), feita para o celular.
+## 5.1. Tarefas e Produções {modulo=atividades,producao}
+Tela `/atividades.html` (menu **✅ Tarefas e Produções**), feita para o celular.
 - **Hoje:** as atividades do dia em ordem de prioridade e horário limite, com o tempo e quem pode fazer. Produção mostra quanto fazer (a mesma quantidade da lista de produção). Toque em **✅ FEITO**, escolha quem fez (e, na produção, quanto saiu): fica gravada a hora e a pessoa. Atividade que passou do horário e não foi feita fica **vermelha**.
 - **Produção feita entra no estoque** (e, se o item tiver ficha de produção, os ingredientes saem). Marcar FEITO de novo não duplica; **Desfazer** devolve o estoque com um lançamento contrário (nada é apagado).
 - **Amanhã: quem chega:** o sistema soma o tempo de cada atividade, divide entre quem pode fazer (maior prioridade primeiro, quem está mais livre pega) e conta para trás a partir do horário limite. Mostra a hora de chegada de cada pessoa e o que cada um faz. O mesmo resumo aparece no **Caixa do dia** (Fechar o caixa): "Amanhã: Vinícius 16:40, Alemão 17:20 (2 h 10 de pré-produção)".
 - **🍽️ Comida da equipe:** escolha o prato e quantos. O estoque sai pela ficha, sem venda; o custo aparece no Financeiro → Resultado do mês como "Comida da equipe (consumo interno)".
-- **⚙️ Cadastro** (módulo Atividades; o Dono sempre): **Equipe** é só uma lista de nomes, sem login. **Atividades**: nome, tipo (tarefa com tempo fixo, ou produção com minutos por unidade do item), horário limite, prioridade (1 = primeiro), dias da semana e quem pode fazer (nenhum marcado = qualquer um). Desativar tira da lista sem apagar o histórico.
+- **⚙️ Cadastro** (módulo Atividades; o Dono sempre): **Equipe** é só uma lista de nomes, sem login. **Atividades**: nome, tipo (tarefa com tempo fixo, ou produção com minutos por unidade do item), horário limite (opcional: sem ele a atividade nunca fica vermelha e, no cálculo de "quem chega", conta como 18:00), prioridade (1 = primeiro), dias da semana e quem pode fazer (nenhum marcado = qualquer um). Desativar tira da lista sem apagar o histórico.
 
-### Ajustes da Produção
+### Embalagens (delivery e salão)
+Em Produtos, logo abaixo da ficha técnica: **EMBALAGEM DELIVERY** (pedidos do iFood e 99) e **EMBALAGEM SALÃO** (balcão e app). Escolha um item do estoque em cada uma, ou **Sem embalagem**. A cada item vendido, o estoque baixa 1 unidade da embalagem certa, junto com a ficha. Assim o mesmo produto serve para os dois, sem criar duas fichas.
+
+### Ajustes do KANBAN
 No topo de `/producao.html`: **👥 − / +** = quantas pessoas estão preparando agora, e a **margem do tempo** (tempo exato, +5, +10 ou +15 min). Com margem, o tempo aparece como faixa no app e na venda: "5 a 15 min".
 
 ### Tempo estimado de verdade
 - A estimativa olha a **fila do dia**: o tempo dos itens ainda não prontos dos pedidos pagos antes, mais o do pedido, dividido pelas **pessoas preparando** (👥 no topo da Produção) e multiplicado pelo **fator do dia** (tempo real ÷ estimado dos últimos 10 pedidos prontos, entre 0,5 e 2). Assim, atraso ou adiantamento corrige os próximos sem virar bola de neve.
 - No app, antes de pedir: "⏱ Fica pronto em X min". Depois de pagar: "Fica pronto por volta de 21:40" (a estimativa fica gravada no pedido). No balcão, a mensagem de venda fechada mostra o número e o tempo.
 
-### Telão (TV) — `/telao.html`
+### KDS (TV) — `/telao.html`
 Página pública para a TV do bar: colunas **Preparando** e **Pronto — retire!** só com os números dos pedidos (nada de nome ou valor). Um bipe curto quando um número fica pronto (toque uma vez em "Tocar som"); o número some 3 minutos depois de retirado.
 
-### Impressão por setor — `/impressao.html`
+### Impressora — `/impressao.html`
 - Cada setor (Drinks, Bebidas, Cozinha, Balcão) usa um celular ou tablet Android com o app gratuito **RawBT**, pareado com a impressora Bluetooth do setor.
 - Abra `/impressao.html` nesse aparelho, escolha o setor e toque em **Começar**. A cada 5 segundos ela busca os itens pagos do setor e manda o cupom (58 mm, com número, mesa/cliente, itens e opcionais). Cada item sai uma vez só. "Imprimir um teste" confere a impressora.
-- O setor de cada produto vem da categoria; dá para escolher outro em Produtos → "Setor de preparo".
+- **Cada categoria tem o seu setor**: no fim de `/impressao.html`, "Setor de cada categoria" (dono e gerente). O aparelho só escolhe o setor que imprime, nunca categorias. Um produto ainda pode ter setor próprio em Produtos → "Setor de preparo" (vence o da categoria).
 - Marque "Este aparelho também imprime o comprovante do balcão" no aparelho do caixa: depois de cada venda aparece o botão **🖨️ Comprovante** (número do pedido e tempo estimado).
 - A impressora da própria DX8000 só pelo app POS (fase 3).
 

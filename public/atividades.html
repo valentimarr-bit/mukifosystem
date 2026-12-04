@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
-<title>Mukifo · Atividades da casa</title><script src="/tema.js"></script>
+<title>Mukifo · Tarefas e Produções</title><script src="/tema.js"></script>
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif;padding-bottom:40px}
 header{background:var(--hdr);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}header h1{font-size:22px;margin:0;flex:1}
@@ -18,7 +18,7 @@ input,select{width:100%;min-height:50px;font:inherit;padding:8px 12px;border-rad
 .erro{color:var(--bad,#ff8a80);min-height:22px}#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:20}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style></head><body data-sem-botao-visual>
-<header><h1>✅ Atividades da casa</h1></header>
+<header><h1>✅ Tarefas e Produções</h1></header>
 <div class="abas"><button data-aba="hoje" aria-pressed="true">Hoje</button><button data-aba="amanha">Amanhã: quem chega</button><button data-aba="cadastro" id="abaCad">⚙️ Cadastro</button></div>
 <main>
   <section id="hoje"><button class="btn sec" id="bComida" style="margin-bottom:10px">🍽️ Comida da equipe</button><p class="mut" id="hojeTopo"></p><div id="hojeLista"><p class="mut">Carregando…</p></div></section>
@@ -37,7 +37,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   <label>Tipo</label><select id="aTipo"><option value="tarefa">Tarefa (tempo fixo)</option><option value="producao">Produção (tempo pela quantidade)</option></select>
   <div id="aTarefa"><label>Tempo (minutos)</label><input id="aMin" inputmode="numeric"></div>
   <div id="aProd" hidden><label>Item produzido</label><select id="aInsumo"></select><label>Minutos por unidade</label><input id="aPorUn" inputmode="decimal" placeholder="Ex.: 10 (por garrafa de xarope)"></div>
-  <label>Pronto até (horário limite)</label><input id="aLimite" type="time" value="18:00">
+  <label>Pronto até (horário limite) — opcional, deixe em branco se não houver</label><input id="aLimite" type="time" value="18:00">
   <label>Prioridade (1 = primeiro)</label><select id="aPrio"></select>
   <label>Dias</label><div class="dias" id="aDias"></div>
   <label>Quem pode fazer (nenhum marcado = qualquer um)</label><div class="dias" id="aPessoas"></div>
@@ -65,10 +65,10 @@ const aviso = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = false;
 function desenharHoje() {
   const l = dados.atividades, feitas = l.filter((a) => a.feita).length;
   $('#hojeTopo').textContent = l.length ? `${feitas} de ${l.length} feitas · ${new Date(dados.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}` : '';
-  const ordem = [...l].sort((a, b) => !!a.feita - !!b.feita || b.atrasada - a.atrasada || a.prioridade - b.prioridade || a.horario_limite.localeCompare(b.horario_limite));
+  const ordem = [...l].sort((a, b) => !!a.feita - !!b.feita || b.atrasada - a.atrasada || a.prioridade - b.prioridade || (a.horario_limite || '99:99').localeCompare(b.horario_limite || '99:99'));
   $('#hojeLista').innerHTML = ordem.map((a) => `<div class="at ${a.feita ? 'feita' : a.atrasada ? 'atrasada' : ''}">
     <h2>${esc(a.nome)}</h2>
-    <div><span class="limite">${a.atrasada ? '⚠ Atrasada · ' : ''}até ${esc(a.horario_limite)}</span> <span class="mut">· ${a.minutos_dia ? dur(a.minutos_dia) : '—'}${a.tipo === 'producao' ? (a.quantidade_sugerida > 0 ? ` · fazer ${fmt(a.quantidade_sugerida)} ${esc(a.embalagem || '')}` : ' · estoque cheio, nada a produzir agora') : ''}</span></div>
+    <div><span class="limite">${a.atrasada ? '⚠ Atrasada · ' : ''}${a.horario_limite ? 'até ' + esc(a.horario_limite) : 'sem horário limite'}</span> <span class="mut">· ${a.minutos_dia ? dur(a.minutos_dia) : '—'}${a.tipo === 'producao' ? (a.quantidade_sugerida > 0 ? ` · fazer ${fmt(a.quantidade_sugerida)} ${esc(a.embalagem || '')}` : ' · estoque cheio, nada a produzir agora') : ''}</span></div>
     <div class="mut">${a.pessoas.length ? 'Quem faz: ' + a.pessoas.map((p) => esc(p.nome)).join(', ') : 'Qualquer pessoa'}</div>
     ${a.feita ? `<div>✔ Feito${a.feita.feito_por ? ' por <b>' + esc(a.feita.feito_por) + '</b>' : ''} às ${hora(a.feita.feito_em)}${a.feita.quantidade != null ? ` · ${fmt(a.feita.quantidade)} ${esc(a.embalagem || '')}` : ''} <button class="btn sec" data-desfazer="${a.id}" style="width:auto;min-height:40px;padding:0 12px;margin-left:6px">Desfazer</button></div>`
       : `<button class="btn" data-feito="${a.id}">✅ FEITO</button>`}</div>`).join('') || '<p class="mut">Nenhuma atividade para hoje. Cadastre na aba ⚙️ Cadastro.</p>';
@@ -103,7 +103,7 @@ async function carregarCadastro() {
   try { cad = await api('/api/atividades/cadastro'); } catch (e) { $('#atLista').innerHTML = `<p class="erro">${esc(e.message)}</p>`; return; }
   $('#eqLista').innerHTML = cad.equipe.map((p) => `<div class="linha" style="${p.ativo ? '' : 'opacity:.5'}"><span>${esc(p.nome)}</span><span><button class="btn sec" data-eqren="${p.id}" style="width:auto;padding:0 12px">✏️</button> <button class="btn sec" data-eqativo="${p.id}" style="width:auto;padding:0 12px">${p.ativo ? 'Tirar' : 'Voltar'}</button></span></div>`).join('') || '<p class="mut">Ninguém cadastrado.</p>';
   const nome = new Map(cad.equipe.map((p) => [p.id, p.nome]));
-  $('#atLista').innerHTML = cad.atividades.map((a) => `<div class="linha" data-at="${a.id}" style="cursor:pointer;${a.ativo ? '' : 'opacity:.5'}"><span><b>${esc(a.nome)}</b><div class="mut">${a.tipo === 'producao' ? `produção de ${esc(a.insumo || '?')} · ${fmt(a.minutos_por_unidade)} min/un.` : `${a.minutos} min`} · até ${esc(a.horario_limite)} · prioridade ${a.prioridade}${a.pessoas.length ? ' · ' + a.pessoas.map((id) => esc(nome.get(id) || '')).join(', ') : ''}</div></span><span>✏️</span></div>`).join('') || '<p class="mut">Nenhuma atividade ainda.</p>';
+  $('#atLista').innerHTML = cad.atividades.map((a) => `<div class="linha" data-at="${a.id}" style="cursor:pointer;${a.ativo ? '' : 'opacity:.5'}"><span><b>${esc(a.nome)}</b><div class="mut">${a.tipo === 'producao' ? `produção de ${esc(a.insumo || '?')} · ${fmt(a.minutos_por_unidade)} min/un.` : `${a.minutos} min`} · ${a.horario_limite ? 'até ' + esc(a.horario_limite) : 'sem horário limite'} · prioridade ${a.prioridade}${a.pessoas.length ? ' · ' + a.pessoas.map((id) => esc(nome.get(id) || '')).join(', ') : ''}</div></span><span>✏️</span></div>`).join('') || '<p class="mut">Nenhuma atividade ainda.</p>';
 }
 $('#eqAdd').onclick = async () => { try { await api('/api/equipe', { nome: $('#eqNome').value }); $('#eqNome').value = ''; carregarCadastro(); } catch (e) { aviso(e.message); } };
 $('#eqLista').onclick = async (e) => { const r = e.target.closest('[data-eqren]'), t = e.target.closest('[data-eqativo]'); const id = Number((r || t)?.dataset.eqren || (r || t)?.dataset.eqativo); if (!id) return;
@@ -115,7 +115,7 @@ $('#eqLista').onclick = async (e) => { const r = e.target.closest('[data-eqren]'
 function abrirAt(a) {
   const novo = !a; a = a || { tipo: 'tarefa', horario_limite: '18:00', prioridade: 5, pessoas: [], dias: null };
   $('#aTitulo').textContent = novo ? 'Nova atividade' : 'Editar atividade'; $('#aErro').textContent = '';
-  $('#aNome').value = a.nome || ''; $('#aTipo').value = a.tipo; $('#aMin').value = a.minutos ?? ''; $('#aPorUn').value = a.minutos_por_unidade ?? ''; $('#aLimite').value = a.horario_limite;
+  $('#aNome').value = a.nome || ''; $('#aTipo').value = a.tipo; $('#aMin').value = a.minutos ?? ''; $('#aPorUn').value = a.minutos_por_unidade ?? ''; $('#aLimite').value = a.horario_limite || '';
   $('#aPrio').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<option ${n === a.prioridade ? 'selected' : ''}>${n}</option>`).join('');
   $('#aInsumo').innerHTML = cad.insumos.map((i) => `<option value="${i.id}" ${i.id === a.insumo_id ? 'selected' : ''}>${esc(i.nome)} (${esc(i.embalagem)})</option>`).join('');
   const dias = a.dias ? String(a.dias).split(',').map(Number) : [2, 3, 4, 5, 6, 0];

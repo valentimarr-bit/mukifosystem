@@ -8,7 +8,7 @@ export const MODULOS = [
   { id: 'recomendado', nome: 'Recomendado (segunda e quinta)', padrao: true },
   { id: 'produtos', nome: 'Produtos e lucro', padrao: true },
   { id: 'combos', nome: 'Combos', padrao: true },
-  { id: 'atividades', nome: 'Atividades da casa (cadastro, equipe e horário de chegada)', padrao: true },
+  { id: 'atividades', nome: 'Tarefas e Produções (cadastro, equipe e horário de chegada)', padrao: true },
   { id: 'niveis', nome: 'Níveis de aviso do estoque', padrao: true },
   { id: 'fotos', nome: 'Fotos', padrao: true },
   { id: 'registrar', nome: 'Registrar compras, contagem e relatório', padrao: true },

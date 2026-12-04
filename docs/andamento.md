@@ -2,6 +2,18 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-04 — nomes das telas e melhorias do dono (branch `nomes-e-melhorias`)
+**Feito**
+- Telas renomeadas no menu, títulos e manual: Balcão, KANBAN, Impressora, KDS, Tarefas e Produções (as URLs não mudaram).
+- Tarefas e Produções: horário limite opcional (vazio = sem limite; no cálculo de "quem chega" conta como 18:00).
+- Impressora: setor por categoria (`categoria_setor`, `/api/impressao/categorias`); produto com setor próprio ainda vence.
+- Embalagem de delivery e de salão por produto (`produto.embalagem_*_id`); `darBaixa` baixa 1 unidade por item. Delivery = pedido do iFood/99 (`pedido_externo`). Tudo na migração `0050_embalagens.sql`.
+- Teste: `test/embalagem.test.js`.
+**Em aberto (precisa decidir)**
+- Pinpad/maquininha integrada: depende da adquirente (Getnet) e do app POS; não feito.
+- "Delay no número do tempo exato": não ficou claro o que muda (ver pergunta ao dono).
+- Tempo estimado das tarefas já existia (minutos por tarefa); falta definir se o gestor quer ver o total do dia.
+
 ## 2026-12-04 — lote D: pedidos e telas (branch `lote-d-pedidos`, em cima do lote C)
 **Feito**
 - `migrations/0049_pedidos_telas.sql`: `pedido.estimado_min`, `preparo_pessoas`, `produto.setor`, `item_pedido.impresso_em`.

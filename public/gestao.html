@@ -344,6 +344,9 @@
     <h4>Ficha — o que vai em cada um</h4>
     <div id="prodFicha"></div>
     <button class="btn" id="prodAddIng">＋ Ingrediente</button>
+    <h4>📦 Embalagem — baixa no estoque junto com a ficha</h4>
+    <label for="prodEmbDelivery">EMBALAGEM DELIVERY (iFood e 99)</label><select id="prodEmbDelivery"></select>
+    <label for="prodEmbSalao">EMBALAGEM SALÃO (balcão e app)</label><select id="prodEmbSalao"></select>
     <p class="mut" id="prodMsg"></p>
     <div class="acoes" id="prodExcluirBox" hidden><button class="btn" id="prodExcluir">Excluir produto</button></div>
     <p class="mut" id="prodExcluirAviso" hidden>Se já foi vendido, ele vai para Arquivados e pode voltar.</p>
@@ -567,6 +570,8 @@ async function abrirProduto(id) {
     $('#dlInsumos').innerHTML = insumosLista.map((i) => `<option value="${esc(i.nome)}">`).join('');
     pEdit = id ? await chamar('/api/produtos/' + id, 'GET') : { id: null, nome: '', preco_venda: null, baixa_estoque: true, ativo: true, ficha: [] };
   } catch (e) { return alertar(e.message, 'neg'); }
+  const opcoesEmb = (sel) => '<option value="">Sem embalagem</option>' + insumosLista.map((i) => `<option value="${i.id}" ${i.id === sel ? 'selected' : ''}>${esc(i.nome)}</option>`).join('');
+  $('#prodEmbDelivery').innerHTML = opcoesEmb(pEdit.embalagem_delivery_id); $('#prodEmbSalao').innerHTML = opcoesEmb(pEdit.embalagem_salao_id);
   $('#prodTitulo').textContent = id ? 'Editar produto' : 'Novo produto';
   $('#prodNome').value = pEdit.nome;
   $('#prodPronta').checked = !!pEdit.pronta_entrega; $('#prodInterno').checked = !!pEdit.interno; $('#prodSetor').value = pEdit.setor || '';
@@ -667,7 +672,7 @@ $('#prodSalvar').addEventListener('click', async () => {
   const ruim = campos.find((l) => l.querySelector('.fi-insumo').value.trim() && !insumoPorNome(l.querySelector('.fi-insumo').value));
   if (ruim) { $('#prodMsg').textContent = `Não achei o ingrediente “${ruim.querySelector('.fi-insumo').value}”. Escolha um da lista que aparece ao digitar.`; return; }
   const ficha = campos.map((l) => ({ insumo_id: insumoPorNome(l.querySelector('.fi-insumo').value)?.id ?? null, quantidade: lerNumero(l.querySelector('.fi-qtd').value) }));
-  const corpo = { nome: $('#prodNome').value, categoria: $('#prodCategoria').value.trim() || null, preco_venda: lerNumero($('#prodPreco').value), tempo_preparo_min: lerNumero($('#prodTempo').value), pronta_entrega: $('#prodPronta').checked, interno: $('#prodInterno').checked, setor: $('#prodSetor').value || null, baixa_estoque: $('#prodBaixa').checked, ativo: pEdit.id ? $('#prodAtivo').checked : true, ficha };
+  const corpo = { nome: $('#prodNome').value, categoria: $('#prodCategoria').value.trim() || null, preco_venda: lerNumero($('#prodPreco').value), tempo_preparo_min: lerNumero($('#prodTempo').value), pronta_entrega: $('#prodPronta').checked, interno: $('#prodInterno').checked, setor: $('#prodSetor').value || null, embalagem_delivery_id: $('#prodEmbDelivery').value || null, embalagem_salao_id: $('#prodEmbSalao').value || null, baixa_estoque: $('#prodBaixa').checked, ativo: pEdit.id ? $('#prodAtivo').checked : true, ficha };
   $('#prodSalvar').disabled = true;
   try {
     await chamar(pEdit.id ? '/api/produtos/' + pEdit.id : '/api/produtos', pEdit.id ? 'PUT' : 'POST', corpo);

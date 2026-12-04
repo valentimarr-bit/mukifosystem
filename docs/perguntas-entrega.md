@@ -5,7 +5,7 @@ O que só o Valentim (ou o dono do Mukifo) consegue responder ou fazer. Em ordem
 ## 1. Para publicar o que já está pronto
 1. **Aprovar os lotes C e D** (PRs #39 e #40). O lote C mexe na venda e no app do cliente (opcionais); o D traz o tempo pela fila, o telão e a impressão. Os dois já passaram em todos os testes; só falta o seu "pode publicar".
 2. **Logins da equipe**: criar os logins (Conta → "Criar logins iniciais") e trocar o código de recuperação, se ainda não foi feito.
-3. **Cadastrar a equipe e as atividades** em ✅ Atividades da casa (nomes, o que cada um faz, horário limite). Sem isso, o "Amanhã: quem chega" fica vazio.
+3. **Cadastrar a equipe e as atividades** em ✅ Tarefas e Produções (nomes, o que cada um faz, horário limite). Sem isso, o "Amanhã: quem chega" fica vazio.
 
 ## 2. Estoque (sem isso as sugestões de compra não valem)
 4. **Primeira contagem completa do estoque** (hoje o estoque está zerado no sistema). Quem conta e quando?

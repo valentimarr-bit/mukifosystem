@@ -61,7 +61,11 @@ export async function darBaixa(db, pedidoId) {
        UNION ALL
        SELECT ft.insumo_id, ft.quantidade * ip.quantidade * ci.quantidade / i.conteudo
        FROM item_pedido ip JOIN combo_item ci ON ci.combo_id = ip.produto_id JOIN ficha_tecnica ft ON ft.produto_id = ci.produto_id JOIN insumo i ON i.id = ft.insumo_id WHERE ip.pedido_id = ?
-     ) GROUP BY insumo_id`).bind(pedidoId, pedidoId).all();
+       UNION ALL   -- embalagem: 1 por item, a de delivery se o pedido veio do iFood/99, senão a de salão (sem embalagem escolhida, não baixa nada)
+       SELECT CASE WHEN ext.id IS NOT NULL THEN pr.embalagem_delivery_id ELSE pr.embalagem_salao_id END, 1.0 * ip.quantidade / i.conteudo
+       FROM item_pedido ip JOIN pedido pd ON pd.id = ip.pedido_id JOIN produto pr ON pr.id = ip.produto_id LEFT JOIN pedido_externo ext ON ext.id = ip.pedido_id
+       JOIN insumo i ON i.id = CASE WHEN ext.id IS NOT NULL THEN pr.embalagem_delivery_id ELSE pr.embalagem_salao_id END WHERE ip.pedido_id = ? AND ip.pai_id IS NULL
+     ) GROUP BY insumo_id`).bind(pedidoId, pedidoId, pedidoId).all();
   if (!results.length) return;
   await db.batch(results.filter((r) => r.q > 0).map((r) =>
     db.prepare(`INSERT INTO movimento_estoque (insumo_id, tipo, quantidade, motivo, referencia) VALUES (?, 'venda', ?, 'venda no balcão', ?)`).bind(r.insumo_id, -r.q, pedidoId)));

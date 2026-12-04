@@ -7,7 +7,7 @@ import { lerJanela } from './dominio/promocao.js';
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 
 async function lerProduto(db, id) {
-  const p = await db.prepare('SELECT id, nome, categoria, preco_venda, baixa_estoque, ativo, tempo_preparo_min, pronta_entrega, agenda, interno, setor FROM produto WHERE id = ?').bind(id).first();
+  const p = await db.prepare('SELECT id, nome, categoria, preco_venda, baixa_estoque, ativo, tempo_preparo_min, pronta_entrega, agenda, interno, setor, embalagem_delivery_id, embalagem_salao_id FROM produto WHERE id = ?').bind(id).first();
   if (!p) return null;
   const { results } = await db.prepare(
     `SELECT ft.insumo_id, i.nome AS insumo, i.unidade_ficha, ft.quantidade, ft.observacao
@@ -31,6 +31,14 @@ async function validar(db, corpo, idAtual) {
   }
   const pronta = corpo.pronta_entrega ? 1 : 0, interno = corpo.interno ? 1 : 0;
   const setor = ['drinks', 'bebidas', 'cozinha', 'balcao'].includes(corpo.setor) ? corpo.setor : null;   // impressão por setor; vazio = pela categoria   // interno = comida da equipe (fora do cardápio)
+  const embalagens = {};   // embalagem de delivery e de salão: insumo opcional; vazio = sem embalagem
+  for (const [campo, rotulo] of [['embalagem_delivery_id', 'de delivery'], ['embalagem_salao_id', 'de salão']]) {
+    const v = corpo[campo]; embalagens[campo] = null;
+    if (v === null || v === undefined || v === '') continue;
+    const n = Number(v);
+    if (!Number.isInteger(n) || !(await db.prepare('SELECT 1 AS ok FROM insumo WHERE id = ?').bind(n).first())) return { erro: `Embalagem ${rotulo} não encontrada.` };
+    embalagens[campo] = n;
+  }
   const ficha = Array.isArray(corpo.ficha) ? corpo.ficha : [];
   const vistos = new Set();
   for (const l of ficha) {
@@ -44,7 +52,7 @@ async function validar(db, corpo, idAtual) {
   const norm = normalizarNome(nome);
   const dup = await db.prepare('SELECT id FROM produto WHERE nome_normalizado = ? AND id <> ?').bind(norm, idAtual ?? -1).first();
   if (dup) return { erro: 'Já existe um produto com esse nome.' };
-  return { dados: { nome, norm, preco, tempo, pronta, interno, setor, categoria: corpo.categoria ? String(corpo.categoria).trim() || null : null,
+  return { dados: { nome, norm, preco, tempo, pronta, interno, setor, emb_delivery: embalagens.embalagem_delivery_id, emb_salao: embalagens.embalagem_salao_id, categoria: corpo.categoria ? String(corpo.categoria).trim() || null : null,
     baixa: corpo.baixa_estoque === false || corpo.baixa_estoque === 0 ? 0 : 1, ativo: corpo.ativo === false || corpo.ativo === 0 ? 0 : 1,
     ficha: ficha.map((l) => ({ insumo: Number(l.insumo_id), q: Number(l.quantidade), obs: l.observacao ? String(l.observacao).trim() || null : null })) } };
 }
@@ -115,8 +123,8 @@ export async function rotearProdutos(request, env, url) {
     const v = await validar(db, corpo, null);
     if (v.erro) return erro(v.erro);
     const d = v.dados;
-    const novo = await db.prepare('INSERT INTO produto (nome, nome_normalizado, categoria, preco_venda, baixa_estoque, ativo, tempo_preparo_min, pronta_entrega, interno, setor) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?) RETURNING id')
-      .bind(d.nome, d.norm, d.categoria, d.preco, d.baixa, d.tempo, d.pronta, d.interno, d.setor).first();
+    const novo = await db.prepare('INSERT INTO produto (nome, nome_normalizado, categoria, preco_venda, baixa_estoque, ativo, tempo_preparo_min, pronta_entrega, interno, setor, embalagem_delivery_id, embalagem_salao_id) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?) RETURNING id')
+      .bind(d.nome, d.norm, d.categoria, d.preco, d.baixa, d.tempo, d.pronta, d.interno, d.setor, d.emb_delivery, d.emb_salao).first();
     if (d.ficha.length) await db.batch(d.ficha.map((l) => db.prepare('INSERT INTO ficha_tecnica (produto_id, insumo_id, quantidade, observacao) VALUES (?, ?, ?, ?)').bind(novo.id, l.insumo, l.q, l.obs)));
     return json({ ok: true, produto: await lerProduto(db, novo.id) }, 201);
   }
@@ -128,8 +136,8 @@ export async function rotearProdutos(request, env, url) {
     if (v.erro) return erro(v.erro);
     const d = v.dados;
     await db.batch([
-      db.prepare('UPDATE produto SET nome = ?, nome_normalizado = ?, categoria = ?, preco_venda = ?, baixa_estoque = ?, ativo = ?, tempo_preparo_min = ?, pronta_entrega = ?, interno = ?, setor = ? WHERE id = ?')
-        .bind(d.nome, d.norm, d.categoria, d.preco, d.baixa, d.ativo, d.tempo, d.pronta, d.interno, d.setor, id),
+      db.prepare('UPDATE produto SET nome = ?, nome_normalizado = ?, categoria = ?, preco_venda = ?, baixa_estoque = ?, ativo = ?, tempo_preparo_min = ?, pronta_entrega = ?, interno = ?, setor = ?, embalagem_delivery_id = ?, embalagem_salao_id = ? WHERE id = ?')
+        .bind(d.nome, d.norm, d.categoria, d.preco, d.baixa, d.ativo, d.tempo, d.pronta, d.interno, d.setor, d.emb_delivery, d.emb_salao, id),
       db.prepare('UPDATE item_pedido SET nome = ? WHERE produto_id = ? AND pai_id IS NULL').bind(d.nome, id), // o histórico continua casando com o produto
       db.prepare("UPDATE item_pedido SET nome = '+ ' || ? WHERE produto_id = ? AND pai_id IS NOT NULL").bind(d.nome, id),   // como opcional, mantém o "+ "
       db.prepare('DELETE FROM ficha_tecnica WHERE produto_id = ?').bind(id),

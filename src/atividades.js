@@ -1,4 +1,4 @@
-// Atividades da casa (lote B): cadastro, lista do dia com ✅ FEITO e horário de chegada da equipe.
+// Tarefas e Produções (lote B): cadastro, lista do dia com ✅ FEITO e horário de chegada da equipe.
 import { json, calcularLista } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { diaDoTurno } from './venda.js';
@@ -16,7 +16,7 @@ function ler(c) {
   const nome = txt(c.nome); if (!nome) return { erro: 'Falta o nome da atividade.' };
   const tipo = c.tipo === 'producao' ? 'producao' : 'tarefa';
   const limite = String(c.horario_limite ?? '').trim();
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(limite)) return { erro: 'Horário limite no formato HH:MM (ex.: 18:00).' };
+  if (limite && !/^([01]\d|2[0-3]):[0-5]\d$/.test(limite)) return { erro: 'Horário limite no formato HH:MM (ex.: 18:00), ou deixe em branco.' };   // opcional: '' = sem horário limite
   const prio = Number(c.prioridade ?? 5); if (!Number.isInteger(prio) || prio < 1 || prio > 9) return { erro: 'Prioridade de 1 (primeiro) a 9.' };
   let min = null, insumo = null, porUn = null;
   if (tipo === 'tarefa') { min = Number(c.minutos); if (!Number.isInteger(min) || min < 1 || min > 600) return { erro: 'Tempo da tarefa: minutos de 1 a 600.' }; }
