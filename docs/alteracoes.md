@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-05 — **Início**: a tabela das últimas semanas mostra 6 por padrão e tem botões 3 / 6 / 8 / 12 para ver mais sextas (o aparelho lembra a escolha).
 - 2026-12-05 — **Impressora**: a escolha “qual impressora imprime cada categoria” agora também aparece direto na tela 🖨️ Impressora (`/impressao.html`), além da Gestão.
 - 2026-12-05 — **Início**: mensagem de boas-vindas motivacional que muda por dia e comenta a última sexta e o tempo; tabela das últimas semanas redesenhada (faturamento, pedidos, ticket médio, variação contra a média).
 - 2026-12-05 — **Campeonato**: ao finalizar uma partida aparece a vitória, a chave atualizada e os próximos jogos com botão 📣 Chamar; jogadores com conta são avisados no celular (botão “Avisar quando for minha vez” em `/campeonato.html`). Migração 0056.

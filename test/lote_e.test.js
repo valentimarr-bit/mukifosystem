@@ -89,11 +89,14 @@ test('criar login Operacional pela API', async () => {
   assert.equal(lista.find((u) => u.nome === 'Zé').papel, 'operacional');
 });
 
-test('início: clima e últimas 3 semanas', async () => {
+test('início: clima e últimas semanas', async () => {
   assert.equal(descreverTempo(0).icone, '☀️'); assert.equal(descreverTempo(63).texto, 'Chuva'); assert.equal(descreverTempo(95).texto, 'Temporal');
   const env = novoEnv();
   const r = await chamar(env, '/api/inicio/resumo');
-  assert.equal(r.status, 200); assert.equal(r.corpo.semanas.length, 3);
+  assert.equal(r.status, 200); assert.equal(r.corpo.semanas.length, 6);   // padrão: 6 semanas
+  assert.equal((await chamar(env, '/api/inicio/resumo?semanas=12')).corpo.semanas.length, 12);
+  assert.equal((await chamar(env, '/api/inicio/resumo?semanas=99')).corpo.semanas.length, 12);   // limite
+  assert.equal((await chamar(env, '/api/inicio/resumo?semanas=3')).corpo.semanas.length, 3);
 });
 
 test('embalagem por canal: um produto só, CMV e baixa do estoque diferentes no salão e no delivery', async () => {
