@@ -6,7 +6,9 @@ import { feriadoDe, proximosFeriados } from './dominio/feriados.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
-const URL_CLIMA = 'https://api.open-meteo.com/v1/forecast?latitude=-30.03&longitude=-51.22&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=America%2FSao_Paulo&past_days=84&forecast_days=3';
+// Rua Mariante 627, Rio Branco, Porto Alegre (coordenadas aproximadas). Dá para ajustar com os segredos CLIMA_LAT e CLIMA_LON.
+const LAT = -30.0290, LON = -51.2085;
+const urlClima = (env) => `https://api.open-meteo.com/v1/forecast?latitude=${Number(env?.CLIMA_LAT) || LAT}&longitude=${Number(env?.CLIMA_LON) || LON}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=America%2FSao_Paulo&past_days=84&forecast_days=3`;
 
 /** Texto e ícone do código de tempo da Open-Meteo (WMO). */
 export function descreverTempo(codigo) {
@@ -23,9 +25,9 @@ export function descreverTempo(codigo) {
 }
 
 /** Previsão dos próximos 3 dias (a partir de `hoje`) e o clima de cada dia passado (`historico[data]`). */
-async function clima(hoje) {
+async function clima(hoje, env) {
   try {
-    const r = await fetch(URL_CLIMA, { cf: { cacheTtl: 1800, cacheEverything: true } });
+    const r = await fetch(urlClima(env), { cf: { cacheTtl: 1800, cacheEverything: true } });
     if (!r.ok) return null;
     const d = (await r.json()).daily;
     const todos = d.time.map((dia, i) => ({ dia, ...descreverTempo(d.weather_code[i]), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), chuva: d.precipitation_probability_max?.[i] ?? null, mm: d.precipitation_sum?.[i] ?? null }));
@@ -95,13 +97,27 @@ export function montarInsight({ hoje, semanas, clima: tempo, nome: quem = '' }) 
   return { titulo, texto: [elogio, ...partes.slice(0, 2), fecho].join(' ') };
 }
 
+/** Meta do dia = média das mesmas semanas anteriores; medalha pelo quanto já foi alcançado; sequência de semanas crescendo. */
+export function metaDoDia(semanas, vendidoHoje) {
+  const reais = (semanas ?? []).filter((x) => x.faturamento > 0);
+  if (reais.length < 2) return null;
+  const meta = Math.round(reais.reduce((a, x) => a + x.faturamento, 0) / reais.length * 100) / 100;
+  const pct = Math.round((vendidoHoje / meta) * 100);
+  const medalha = pct >= 120 ? { icone: '🥇', texto: 'Dia de ouro! Passou 20% da meta' } : pct >= 100 ? { icone: '🥈', texto: 'Meta batida!' } : pct >= 50 ? { icone: '🥉', texto: 'Mais da metade da meta' } : null;
+  let sequencia = 0;   // semanas seguidas, da mais recente para trás, em que cada uma vendeu mais que a anterior
+  for (let i = 0; i < semanas.length - 1 && semanas[i].faturamento > semanas[i + 1].faturamento && semanas[i + 1].faturamento > 0; i++) sequencia++;
+  return { meta, vendido: Math.round(vendidoHoje * 100) / 100, pct, medalha, sequencia };
+}
+
 export async function rotearInicio(request, env, url) {
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha', 401);
   if (request.method !== 'GET' || url.pathname !== '/api/inicio/resumo') return null;
   const ver = eu.papel === 'superadmin' || ['desempenho', 'financeiro', 'caixa'].some((m) => eu.modulos?.includes(m));   // faturamento só para quem já vê números
   const hoje = diaDoTurno(), n = Math.min(12, Math.max(3, Number(url.searchParams.get('semanas')) || 6));
-  const [tempo, semanas] = await Promise.all([clima(hoje), ver ? ultimasSemanas(env.DB, hoje, n) : null]);
+  const [tempo, semanas] = await Promise.all([clima(hoje, env), ver ? ultimasSemanas(env.DB, hoje, n) : null]);
+  let metaHoje = null;
+  if (ver && semanas) { const v = await env.DB.prepare(`SELECT COALESCE(SUM(p.total), 0) AS fat FROM pedido p WHERE ${VENDA} AND p.dia = ?`).bind(hoje).first(); metaHoje = metaDoDia(semanas, v?.fat ?? 0); }
   const semanasComTempo = semanas?.map((x) => ({ ...x, tempo: tempo?.historico?.[x.dia] ?? null, feriado: feriadoDe(x.dia)?.nome ?? null })) ?? null;
-  return json({ dia: hoje, clima: tempo?.previsao ?? null, semanas: semanasComTempo, insight: montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null, nome: eu.nome }) });
+  return json({ dia: hoje, clima: tempo?.previsao ?? null, semanas: semanasComTempo, meta: metaHoje, insight: montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null, nome: eu.nome }) });
 }

@@ -39,7 +39,7 @@ window.Financeiro = (() => {
       if (!ch?.pessoas?.length) return; const p = document.createElement('p'); p.innerHTML = `⏰ <b>Amanhã:</b> ${esc(ch.texto)} · <a href="/atividades.html">ver atividades</a>`;
       $('#fnCorpo').insertBefore(p, $('#fnCorpo').children[1] ?? null); }).catch(() => {});
     $('#cxMov').onclick = async () => { try { await api('/api/financeiro/caixa/mov', { tipo: $('#cxTipo').value, valor: num($('#cxValor').value), motivo: $('#cxMotivo').value }); caixa(); } catch (e) { msg(e.message, true); } };
-    $('#cxFechar').onclick = async () => { try { await api('/api/financeiro/caixa/fechar', { fundo_inicial: num($('#cxFundo').value || 0), contado_dinheiro: num($('#cxContado').value) }); caixa(); } catch (e) { msg(e.message, true); } };
+    $('#cxFechar').onclick = async () => { try { await api('/api/financeiro/caixa/fechar', { fundo_inicial: num($('#cxFundo').value || 0), contado_dinheiro: num($('#cxContado').value) }); caixa(); if (confirm('Caixa fechado ✅\n\nQuer imprimir agora as tarefas de amanhã (quem chega e o que cada um faz)?')) window.open('/atividades.html?imprimir=amanha', '_blank'); } catch (e) { msg(e.message, true); } };
   }
 
   async function resumo() {

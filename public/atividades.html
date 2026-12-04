@@ -155,5 +155,10 @@ $('#bComida').onclick = async () => { $('#cErro').textContent = '';
 $('#cOk').onclick = async () => { try { const r = await api('/api/atividades/comida', { produto_id: Number($('#cPrato').value), quantidade: Number($('#cQtd').value) }); $('#dComida').close(); aviso(`Registrado ✓ (custo R$ ${r.custo.toFixed(2).replace('.', ',')})`); } catch (e) { $('#cErro').textContent = e.message; } };
 $('#cFechar').onclick = () => $('#dComida').close();
 function iniciar() { const u = Mukifo.usuario(); $('#abaCad').hidden = !(u?.papel === 'superadmin' || u?.modulos?.includes('atividades')); carregarHoje(); }
-iniciar(); setInterval(() => { if (!document.hidden && !$('#hoje').hidden && !$('#dFeito').open) carregarHoje(); }, 60000);
+iniciar();
+if (new URLSearchParams(location.search).get('imprimir') === 'amanha') {   // veio do fechamento do caixa: abre a aba Amanhã e já chama a impressão
+  document.querySelector('[data-aba=amanha]')?.click();
+  carregarAmanha().then(() => setTimeout(() => window.print(), 400));
+}
+setInterval(() => { if (!document.hidden && !$('#hoje').hidden && !$('#dFeito').open) carregarHoje(); }, 60000);
 </script></body></html>
