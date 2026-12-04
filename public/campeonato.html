@@ -69,6 +69,13 @@ async function telaMod() {
     if (eu?.pode_recomprar) acao = `<div class="card pixbox"><b>↩ Repescagem: volte para o jogo!</b><p class="mut">Você perdeu na 1ª rodada, mas pode recomprar por ${R$(v)}. Quem recompra joga a repescagem e ${d.repescagem.vagas > 1 ? 'os vencedores voltam' : 'o vencedor volta'} na 2ª rodada.</p>${v <= 0 || (conta?.cliente?.saldo ?? 0) >= v ? `<button class="btn" id="bRecompra" data-i="${minha.id}">Recomprar${v > 0 ? ` com meu saldo (${R$(conta.cliente.saldo)})` : ''}</button>` : `<p class="mut">Seu saldo não cobre: recompre no balcão ou recarregue a carteira.</p>`}</div>`;
     else if (eu?.recomprou) acao = '<div class="card"><b>✅ Você está na repescagem.</b><p class="mut">Os jogos aparecem aqui quando a 1ª rodada terminar.</p></div>';
   }
+  const meuJogo = minha && d.status === 'andamento' ? d.partidas.find((p) => p.a && p.b && p.status !== 'finalizada' && (p.a.id === minha.id || p.b.id === minha.id)) : null;
+  if (meuJogo) {
+    const adv = meuJogo.a.id === minha.id ? meuJogo.b : meuJogo.a, vez = meuJogo.status === 'em_jogo' || meuJogo.chamada_em;
+    if (vez && ultimaVez !== meuJogo.id) { ultimaVez = meuJogo.id; try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {} }
+    acao = `<div class="card pixbox"><b>${vez ? '🎱 É a sua vez! Vá até a mesa' + (meuJogo.mesa ? ' ' + esc(meuJogo.mesa) : '') + '.' : '⏳ Você é o próximo!'}</b><p class="mut">Você joga contra ${esc(adv.nome)}.</p></div>` + acao;
+  }
+  if (minha && d.status === 'andamento' && 'PushManager' in window && Notification.permission !== 'granted') acao += '<div class="card"><b>🔔 Quer ser chamado no celular?</b><p class="mut">Ative o aviso e a gente toca quando for a sua vez, mesmo com a tela apagada.</p><button class="btn" id="bAvisos">Avisar quando for minha vez</button></div>';
   const insc = d.inscritos.length ? `<div class="card"><h3>Inscritos (${d.inscritos.length})</h3>${[...d.inscritos].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).map((i) => `<span class="chip"${i.cor ? ` style="border-color:${i.cor}"` : ''} title="${esc(i.nivel ?? '')}">${i.cor ? `<i class="nv" style="background:${i.cor}"></i> ` : ''}${esc(i.nome)}${i.recomprou ? ' ↩' : ''}</span>`).join('')}${legendaNiveis(d.inscritos)}</div>` : '';
   const rep = d.partidas.some((p) => p.chave === 'R') ? `<div class="card"><h3>↩ Repescagem</h3><p class="mut">Quem vencer volta para a chave principal.</p>${MukifoChave.htmlRepescagem({ ...d, id: modId }, { foco: foco || conta?.cliente?.nome })}</div>` : '';
   const camp = d.campeao ? `<div class="card" style="text-align:center"><div style="font-size:40px">🏆</div><h2>${esc(d.campeao)}</h2><div class="mut">Campeão · ${esc(d.nome)}</div></div>` : '';
@@ -96,6 +103,16 @@ async function desenhar() {
   clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !pagando) desenhar(); }, 6000);
   if (ativo === 'rMod') $('#rMod')?.focus();
 }
+let ultimaVez = null;
+async function ativarAvisos() { try {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return aviso('Esse aparelho não aceita aviso.');
+  if (Notification.permission === 'default') await Notification.requestPermission();
+  if (Notification.permission !== 'granted') return aviso('Permita as notificações no navegador.');
+  const { chave } = await (await fetch('/api/cliente/push-chave')).json(); if (!chave) return aviso('Aviso ainda não está ligado no bar.');
+  const reg = await navigator.serviceWorker.ready, b = (x) => Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b(chave) });
+  await api('/api/campeonato/push', sub.toJSON()); aviso('Avisos ativados 🔔'); desenhar();
+} catch (er) { aviso(er.message || 'Não deu para ativar.'); } }
 document.addEventListener('click', async (e) => {
   const nm = e.target.closest('[data-bk-nome]'); if (nm) { const n = nm.dataset.bkNome; foco = foco === n ? '' : n; return desenhar(); }
   if (e.target.closest('[data-bk-ir],[data-bk-z]')) return;
@@ -110,6 +127,7 @@ document.addEventListener('click', async (e) => {
     catch (er) { aviso(er.message); t.disabled = false; }
     return desenhar();
   }
+  if (t.id === 'bAvisos') return ativarAvisos();
   if (t.id === 'bIns' || t.id === 'bInsSaldo') {
     t.disabled = true;
     try { const i = await api(`/api/campeonato/modalidades/${modId}/inscrever`, { pagar_com_saldo: t.id === 'bInsSaldo' }); aviso(i.status === 'paga' ? 'Inscrição confirmada! 🎱' : 'Quase lá: falta pagar o Pix.'); if (i.status === 'paga' && t.id === 'bInsSaldo' && conta?.cliente) { conta.cliente.saldo = Math.max(0, (conta.cliente.saldo ?? 0) - i.valor); try { localStorage.setItem('mukifo_conta', JSON.stringify(conta)); } catch {} } }

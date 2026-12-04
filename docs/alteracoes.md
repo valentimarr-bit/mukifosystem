@@ -3,6 +3,8 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-05 — **Início**: mensagem de boas-vindas motivacional que muda por dia e comenta a última sexta e o tempo; tabela das últimas semanas redesenhada (faturamento, pedidos, ticket médio, variação contra a média).
+- 2026-12-05 — **Campeonato**: ao finalizar uma partida aparece a vitória, a chave atualizada e os próximos jogos com botão 📣 Chamar; jogadores com conta são avisados no celular (botão “Avisar quando for minha vez” em `/campeonato.html`). Migração 0056.
 - 2026-12-05 — **Salão completo**: trocar de mesa, juntar contas, dividir a conta entre pessoas (cobra cada parte no BALCÃO), imprimir a conta da mesa (58 mm) e garçom por mesa. Migração 0055.
 - 2026-12-05 — **Módulo Salão**: mapa de mesas (`/salao.html`), abrir e fechar conta por mesa pelo BALCÃO (`/venda.html?comanda=`), criar e tirar mesas; módulo ligável pelo superadmin (padrão: Gestor e Caixa). Migração 0054.
 - 2026-12-05 — **Embalagem por canal**: no produto, bloco opcional de embalagem do salão e do delivery (sem duplicar item no cardápio); baixa de estoque e CMV (Produtos e Desempenho) seguem o canal do pedido. Migração 0053.

@@ -23,11 +23,11 @@ label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}input,sele
 #folha .pega{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}#folha .jg{margin:0;border:0;padding:4px 0;background:none}#folha .jg .j .pl{font-size:44px}#folha .passo{width:64px;height:64px}
 @keyframes sobe{from{transform:translateY(40px);opacity:0}}
 .nivel{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;border:1.5px solid var(--c);color:var(--c);vertical-align:2px}
-</style></head><body data-sem-botao-visual>
+#vit{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px}#vit[hidden]{display:none}#vit .cx{background:var(--card,#1c1c1c);border:2px solid var(--ok,#3c3);border-radius:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:18px;text-align:center}#vit .gr{font-size:56px}#vit .px{text-align:left;border:2px solid var(--line);border-radius:14px;padding:10px;margin-top:8px}</head><body data-sem-botao-visual>
 <header><h1>🎱 Mesa do campeonato</h1><a href="/campeonato.html" target="_blank">Ver como jogador</a></header>
 <main id="m"><div class="card mut">Carregando…</div></main>
 <div id="folha" hidden><div class="fundo" data-fechar></div><div class="painel" role="dialog" aria-modal="true" aria-label="Placar do jogo"><div class="pega"></div><div id="folhaC"></div><button class="btn sec" data-fechar>Fechar</button></div></div>
-<div id="msg" hidden></div>
+<div id="msg" hidden></div><div id="vit" hidden></div>
 <script src="/chave.js"></script>
 <script src="/entrar.js"></script><script src="/menu.js"></script><script src="/sinucaapp.js"></script>
 <script>
@@ -71,7 +71,7 @@ function cartaoJogo(p, R) {
   return `<div class="jg ${p.status}"><div class="t"><b>${fase(p.fase, R, p.chave)}</b><span>${{ aguardando: 'aguardando', pronta: 'pode começar', em_jogo: '🔴 em jogo', finalizada: 'terminada' }[p.status]}</span></div>
     ${jog(p.a, p.placar_a, 'a', fim && p.vencedor_id === p.a?.id)}${jog(p.b, p.placar_b, 'b', fim && p.vencedor_id === p.b?.id)}
     ${pode && !fim ? `<div class="row" style="margin-top:6px"><span class="mut fixo">Mesa</span><input data-mesa="${p.id}" placeholder="nº" value="${esc(p.mesa ?? '')}" maxlength="12" style="min-height:44px"><button class="btn ok mini fixo" data-acao="fim" data-p="${p.id}">Finalizar</button></div>` : ''}
-    ${fim && p.a && p.b ? `<button class="btn sec mini" style="margin-top:6px" data-acao="corrigir" data-p="${p.id}">Corrigir resultado</button>` : ''}</div>`;
+    ${pode && !fim ? `<button class="btn sec mini" style="margin-top:6px" data-acao="chamar" data-p="${p.id}">📣 Chamar jogadores${p.chamada_em ? ' (de novo)' : ''}</button>` : ''}${fim && p.a && p.b ? `<button class="btn sec mini" style="margin-top:6px" data-acao="corrigir" data-p="${p.id}">Corrigir resultado</button>` : ''}</div>`;
 }
 let ultimoD = null, aberta = null;   // dados mais recentes e o jogo aberto no painel
 const ROTJ = { aguardando: 'aguardando', pronta: 'pode começar', em_jogo: 'em jogo', finalizada: 'terminada' };
@@ -88,6 +88,12 @@ function cartaoRepescagem(d) {
     ${perd.length ? `<label>Perderam e podem recomprar</label>${perd.map((i) => `<div class="ins"><span class="n">${nivelTag(i)} ${esc(i.nome)}</span><button class="btn mini" data-acao="recomprar" data-i="${i.id}" data-nome="${esc(i.nome)}">Recebi ${R$(d.repescagem.valor)}</button></div>`).join('')}` : '<p class="mut">Ninguém para recomprar agora.</p>'}
     ${rec.length ? `<div class="mut" style="margin-top:8px">Já recompraram: ${rec.map((i) => esc(i.nome)).join(', ')}</div>` : ''}
     <button class="btn" data-acao="fecharRep"${falta ? ' disabled' : ''}>${falta ? `Falta${falta > 1 ? 'm' : ''} ${falta} jogo${falta > 1 ? 's' : ''} da 1ª rodada` : 'Fechar repescagem e montar os jogos'}</button></div>`;
+}
+function mostrarVitoria(r) {   // pum: vitória, nova chave e os próximos jogadores
+  try { navigator.vibrate?.([200, 100, 200]); } catch {}
+  const prox = (r.proximos ?? []).map((x) => `<div class="px"><b>${esc(x.a_nome)} × ${esc(x.b_nome)}</b><div class="mut">${esc(fase(x.fase, ultimoD?.rodadas ?? 0, x.chave))}${x.mesa ? ' · mesa ' + esc(x.mesa) : ''}</div><button class="btn ok mini" data-acao="chamar-v" data-p="${esc(x.partida_id)}" style="margin-top:6px">📣 Chamar</button></div>`).join('');
+  $('#vit').innerHTML = `<div class="cx"><div class="gr">🏆</div><h2>${esc(r.vencedor_nome)} venceu!</h2><div class="mut">${r.placar?.[0]} × ${r.placar?.[1]} · ${esc(r.perdedor_nome)}</div>${r.encerrada ? '<p><b>Campeonato encerrado!</b> Veja o campeão na chave.</p>' : prox ? `<h3 style="margin-top:12px">Próximos jogos</h3>${prox}<p class="mut">Os jogadores com conta já foram chamados no celular.</p>` : '<p class="mut">A chave foi atualizada. Aguardando os outros jogos da rodada.</p>'}<button class="btn" data-acao="vit-ok" style="margin-top:12px">Ver a chave</button></div>`;
+  $('#vit').hidden = false; trava = 0; desenhar();
 }
 function abrirJogo(id) { aberta = id; desenharFolha(); }
 function fecharJogo() { aberta = null; $('#folha').hidden = true; document.body.style.overflow = ''; }
@@ -170,7 +176,10 @@ document.addEventListener('click', async (e) => {
       const card = t.closest('.jg'), pl = [...card.querySelectorAll('.pl')].map((x) => Number(x.textContent));
       if (pl[0] === pl[1]) { aviso('Sinuca não empata: ajuste o placar.'); t.disabled = false; return; }
       if (!confirm(`Finalizar ${pl[0]} × ${pl[1]}?`)) { t.disabled = false; return; }
-      await api(`${G}/partidas/${encodeURIComponent(t.dataset.p)}/placar`, { placar_a: pl[0], placar_b: pl[1], mesa: card.querySelector('[data-mesa]')?.value ?? undefined, finalizar: true }); aviso('Resultado salvo. O vencedor já avançou.'); fecharJogo();
+      const r = await api(`${G}/partidas/${encodeURIComponent(t.dataset.p)}/placar`, { placar_a: pl[0], placar_b: pl[1], mesa: card.querySelector('[data-mesa]')?.value ?? undefined, finalizar: true }); fecharJogo(); mostrarVitoria(r);
+    } else if (a === 'chamar') { const r = await api(`${G}/partidas/${encodeURIComponent(t.dataset.p)}/chamar`, {}); aviso(r.avisados ? `Chamados no celular (${r.avisados}).` : 'Chamada registrada. Avise no balcão: ninguém ativou o aviso no celular.');
+    } else if (a === 'chamar-v') { const r = await api(`${G}/partidas/${encodeURIComponent(t.dataset.p)}/chamar`, {}); t.textContent = '✅ Chamado'; aviso(r.avisados ? `Chamados no celular (${r.avisados}).` : 'Chamada registrada. Avise no balcão.'); t.disabled = false; return;
+    } else if (a === 'vit-ok') { $('#vit').hidden = true;
     } else if (a === 'corrigir') { await api(`${G}/partidas/${encodeURIComponent(t.dataset.p)}/placar`, { reabrir: true }); aviso('Reaberta: ajuste o placar e finalize.'); }
   } catch (er) { aviso(er.message); }
   t.disabled = false; trava = 0; desenhar();

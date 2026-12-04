@@ -311,6 +311,8 @@ Link para divulgar aos jogadores: **`/sinuca-app`** (ex.: `https://mukifosystem.
 - **Módulo desligado:** se o Dono desligar **Campeonato** na aba Conta, o app da sinuca e o Diretor param junto.
 - A equipe continua usando `/torneio.html` e `/mesas.html` com o próprio login, como antes.
 
+**Terminou a partida?** Toque em *Finalizar*: aparece a vitória, a chave já atualizada e os **próximos jogos**. Toque em **📣 Chamar** para avisar os jogadores (quem tem conta e ativou o aviso recebe no celular, com vibração). Dá para chamar de novo pelo cartão do jogo. O jogador vê “É a sua vez!” em `/campeonato.html` e pode tocar em *Avisar quando for minha vez*.
+
 ## 8. Fila da sinuca {modulo=campeonato}
 
 ### Para o cliente (`/sinuca.html`)

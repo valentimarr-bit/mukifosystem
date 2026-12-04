@@ -38,6 +38,37 @@ export async function ultimasSemanas(db, hoje) {
   return datas.map((dia) => ({ dia, pedidos: por.get(dia)?.pedidos ?? 0, faturamento: Math.round((por.get(dia)?.fat ?? 0) * 100) / 100 }));
 }
 
+const brl = (n) => 'R$ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const NOME_DIA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+/** Mensagem de boas-vindas que muda a cada dia e comenta o que está acontecendo (puro: testável sem banco). */
+export function montarInsight({ hoje, semanas, clima: tempo }) {
+  const [y, m, d] = hoje.split('-').map(Number), dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(), nome = NOME_DIA[dow];
+  const n = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  const pick = (lista) => lista[n % lista.length];
+  const partes = [];
+  const reais = (semanas ?? []).filter((x) => x.faturamento > 0);
+  if (reais.length >= 2) {
+    const media = reais.reduce((s, x) => s + x.faturamento, 0) / reais.length, ultima = semanas[0].faturamento;
+    if (ultima > 0) {
+      const pct = Math.round((ultima / media - 1) * 100);
+      if (pct >= 5) partes.push(pick([`Na última ${nome} o bar fez ${brl(ultima)}, ${pct}% acima da média. Bora repetir!`, `${brl(ultima)} na última ${nome}: ${pct}% acima do normal. A equipe está voando!`]));
+      else if (pct <= -5) partes.push(pick([`A última ${nome} foi ${brl(ultima)}, ${Math.abs(pct)}% abaixo da média. Hoje é dia de virar o jogo!`, `Última ${nome}: ${brl(ultima)}. Dá para passar disso: capricha no atendimento e puxa o combo!`]));
+      else partes.push(`A última ${nome} fechou em ${brl(ultima)}, bem na média de ${brl(media)}. Hoje dá para passar!`);
+    }
+  }
+  const hojeTempo = tempo?.[0];
+  if (hojeTempo) {
+    if ((hojeTempo.chuva ?? 0) >= 60) partes.push(pick(['Chuva a caminho: capricha no delivery e no cantinho coberto.', 'Vem chuva por aí. Dia bom para caldo, petisco quente e delivery.']));
+    else if (hojeTempo.max >= 30) partes.push(pick(['Calorão previsto: gelo de sobra e chope no ponto!', 'Dia quente: chope gelado e drink refrescante vão sair muito.']));
+    else if (hojeTempo.max <= 14) partes.push(pick(['Frio na rua: sugira o prato quente e a dose para esquentar.', 'Dia frio: a cozinha vai ser a estrela hoje.']));
+    else partes.push(pick(['Tempo bom: o povo sai de casa. Bora receber bem!', 'Clima agradável: boa noite para encher a casa.']));
+  }
+  const motiva = [['Fala, equipe! Vambora, força!', 'Cada pedido certo é um cliente que volta.'], ['Foco e sorriso: o resto a gente resolve.', 'Quem prepara antes serve melhor depois.'], ['Bora que hoje o bar é nosso!', 'Time unido atende rápido e sorrindo.'], ['Força, galera! Detalhe cuidado vira fama.', 'Organização hoje, tranquilidade na hora do aperto.']][n % 4];
+  if (dow === 0 || dow === 1) partes.push(dow === 1 ? 'Segunda: dia de organizar a casa e fazer as compras para a semana.' : 'Domingo: fechar a semana com chave de ouro!');
+  return { titulo: motiva[0], texto: [...partes.slice(0, 2), motiva[1]].join(' ') };
+}
+
 export async function rotearInicio(request, env, url) {
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha', 401);
@@ -45,5 +76,5 @@ export async function rotearInicio(request, env, url) {
   const ver = eu.papel === 'superadmin' || ['desempenho', 'financeiro', 'caixa'].some((m) => eu.modulos?.includes(m));   // faturamento só para quem já vê números
   const hoje = diaDoTurno();
   const [tempo, semanas] = await Promise.all([clima(), ver ? ultimasSemanas(env.DB, hoje) : null]);
-  return json({ dia: hoje, clima: tempo, semanas });
+  return json({ dia: hoje, clima: tempo, semanas, insight: montarInsight({ hoje, semanas, clima: tempo }) });
 }

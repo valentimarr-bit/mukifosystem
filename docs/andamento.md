@@ -1,5 +1,9 @@
 # Andamento
 
+## 2026-12-05 — campeonato avança e chama + início
+- Feito: vitória + chave + próximos jogos + 📣 Chamar (push) no campeonato (migração 0056); boas-vindas motivacional e tabela das últimas semanas no início.
+- Próximo: testar em aparelho real (push exige VAPID); itens abertos em `docs/perguntas-upgrade.md`.
+
 Atualize no fim de cada sessão. Mais recente em cima.
 
 ## 2026-12-05 — Salão completo (branch `salao-completo`)
