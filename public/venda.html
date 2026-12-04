@@ -78,7 +78,7 @@ button,.setor,.prod{touch-action:manipulation;-webkit-tap-highlight-color:transp
   <button class="grande sec" onclick="this.parentNode.hidden=true">Fechar</button></div>
 <dialog id="dOpc" style="background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(94vw,520px);max-height:90vh;overflow:auto"><h2 style="margin-top:0" id="oTitulo"></h2><div id="oGrupos"></div><div style="color:var(--bad,#ff8a80);min-height:22px" id="oErro"></div>
   <button class="grande" id="oOk">Adicionar</button><button class="grande sec" onclick="this.closest('dialog').close()">Voltar</button></dialog>
-<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/espera.js"></script>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/espera.js"></script><script src="/rawbt.js"></script>
 <script>
 Tema.ligarSeletor(document.getElementById('tema'));
 const $ = (s) => document.querySelector(s), R$ = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
@@ -120,7 +120,7 @@ function desenharComanda() {
 const lerComandas = async () => { comandas = (await api('/api/venda/comandas')).comandas; if (atual && !comandas.find((c) => c.id === atual.id)) atual = null; if (!atual && comandas[0]) atual = (await api('/api/venda/comandas/' + comandas[0].id)).comanda; desenharComanda(); };
 const atualizarResumo = async () => { try { const r = await api('/api/venda/resumo'); $('#resumo').textContent = `Hoje: ${r.vendas} vendas · ${R$(r.total)}`; } catch {} };
 async function abrir(id) { atual = (await api('/api/venda/comandas/' + id)).comanda; desenharComanda(); }
-function depois(r) { recarregarCardapio(); if (r.comanda) { atual = r.comanda; if (['entregue', 'recebido', 'cancelado'].includes(atual.status)) { msg('Venda fechada ✓ ' + R$(atual.total)); atual = null; } } lerComandas(); atualizarResumo(); }
+function depois(r) { recarregarCardapio(); if (r.comanda) { atual = r.comanda; if (['entregue', 'recebido', 'cancelado'].includes(atual.status)) { msg(`Venda fechada ✓ ${R$(atual.total)} · Pedido ${atual.numero}${atual.estimado_min ? ` · fica pronto em ~${atual.estimado_min} min` : ''}`); if (window.Rawbt && atual.status !== 'cancelado') Rawbt.oferecer(atual); atual = null; } } lerComandas(); atualizarResumo(); }
 
 $('#cabset').onclick = (e) => { if (e.target.closest('#bSetores')) { cat = -1; desenharCardapio(); } };
 $('#busca').oninput = (e) => { busca = e.target.value; desenharCardapio(); };

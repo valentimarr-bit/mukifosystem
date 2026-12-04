@@ -385,7 +385,9 @@ function chamarAtencao(st) {
 function bipar() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .25; o.start(); o.stop(c.currentTime + .3); } catch {} }
 function filaTela(s) {
   const f = s.fila, box = $('#qFila'); if (!f || s.status === 'pronto') { box.hidden = true; return; }
-  const est = Espera.estimar(s.espera, [{ q: 1 }]), tempo = est ? `<div class="mut" style="margin-top:6px">${Espera.texto(est)}</div>` : '';
+  const est = Espera.estimar(s.espera, [{ q: 1 }]), mg = Number(s.espera?.margem_min) || 0, hhmm = (d) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+  const prev = s.pronto_previsto ? new Date(s.pronto_previsto) : null;   /* estimativa gravada no pagamento: fila à frente ÷ pessoas × fator do dia */
+  const tempo = prev ? `<div class="mut" style="margin-top:6px">⏱ Fica pronto por volta de <b>${hhmm(prev)}${mg ? '–' + hhmm(new Date(prev.getTime() + mg * 60000)) : ''}</b></div>` : est ? `<div class="mut" style="margin-top:6px">${Espera.texto(est)}</div>` : '';
   const dica = f.a_frente === 0 ? '<b class="bom" style="font-size:20px">🔥 É o seu! Estamos preparando agora</b>' : `<div style="font-size:30px;font-weight:800">${f.posicao}º da fila</div><div>${f.a_frente === 1 ? '1 pedido' : f.a_frente + ' pedidos'} na sua frente</div>`;
   box.innerHTML = `📋 <b>Fila de pedidos</b><div style="margin:8px 0">${dica}</div><div class="mut">${f.na_fila} ${f.na_fila === 1 ? 'pedido' : 'pedidos'} em produção agora</div>${tempo}`; box.hidden = false;
 }

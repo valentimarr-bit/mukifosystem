@@ -179,6 +179,20 @@ Tela `/atividades.html` (menu **✅ Atividades da casa**), feita para o celular.
 ### Ajustes da Produção
 No topo de `/producao.html`: **👥 − / +** = quantas pessoas estão preparando agora, e a **margem do tempo** (tempo exato, +5, +10 ou +15 min). Com margem, o tempo aparece como faixa no app e na venda: "5 a 15 min".
 
+### Tempo estimado de verdade
+- A estimativa olha a **fila do dia**: o tempo dos itens ainda não prontos dos pedidos pagos antes, mais o do pedido, dividido pelas **pessoas preparando** (👥 no topo da Produção) e multiplicado pelo **fator do dia** (tempo real ÷ estimado dos últimos 10 pedidos prontos, entre 0,5 e 2). Assim, atraso ou adiantamento corrige os próximos sem virar bola de neve.
+- No app, antes de pedir: "⏱ Fica pronto em X min". Depois de pagar: "Fica pronto por volta de 21:40" (a estimativa fica gravada no pedido). No balcão, a mensagem de venda fechada mostra o número e o tempo.
+
+### Telão (TV) — `/telao.html`
+Página pública para a TV do bar: colunas **Preparando** e **Pronto — retire!** só com os números dos pedidos (nada de nome ou valor). Um bipe curto quando um número fica pronto (toque uma vez em "Tocar som"); o número some 3 minutos depois de retirado.
+
+### Impressão por setor — `/impressao.html`
+- Cada setor (Drinks, Bebidas, Cozinha, Balcão) usa um celular ou tablet Android com o app gratuito **RawBT**, pareado com a impressora Bluetooth do setor.
+- Abra `/impressao.html` nesse aparelho, escolha o setor e toque em **Começar**. A cada 5 segundos ela busca os itens pagos do setor e manda o cupom (58 mm, com número, mesa/cliente, itens e opcionais). Cada item sai uma vez só. "Imprimir um teste" confere a impressora.
+- O setor de cada produto vem da categoria; dá para escolher outro em Produtos → "Setor de preparo".
+- Marque "Este aparelho também imprime o comprovante do balcão" no aparelho do caixa: depois de cada venda aparece o botão **🖨️ Comprovante** (número do pedido e tempo estimado).
+- A impressora da própria DX8000 só pelo app POS (fase 3).
+
 ## 6. App do cliente
 - **A primeira tela é o cardápio.** Não precisa de conta para pedir: o cliente digita só o nome (o celular é opcional). A conta é opcional, no botão **Entrar** do topo; ela fica salva no aparelho. Para criar a conta, o cliente digita **nome, e-mail, senha** e aceita os termos; o celular é opcional. Para entrar, digita o **e-mail** e a senha (e pode usar o Google, quando configurado). Quem já tinha conta só com celular entra tocando em "Conta antiga, sem e-mail? Entre com o celular"; depois disso aparece a tela **"Cadastre seu e-mail"**, que só deixa seguir depois de salvar o e-mail.
 - **Esqueci a senha (cliente):** digite o e-mail e toque em **"Mandar código"**. O código de 6 dígitos chega no e-mail e vale por 10 minutos. Sem e-mail configurado no sistema, a tela avisa: "Peça no balcão". Conta sem e-mail: o código sai no balcão (botão "Gerar código de recuperação" em Clientes).
