@@ -4,6 +4,7 @@ Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** 
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
 - 2026-12-05 — **Início**: cada dia da tabela das últimas semanas mostra o ícone do clima daquele dia (tempo e temperatura máxima).
+- 2026-12-05 — **Início**: a tabela das semanas ganhou a coluna **Clima** (ícone, temperatura e chuva do dia) e o histórico do clima passou a ser buscado de verdade (antes a consulta não pedia os dias passados).
 - 2026-12-05 — **Boas-vindas**: mensagem pessoal com o nome da pessoa e um elogio (“como o teu trabalho tem sido bom”), título diferente por dia da semana e mais comentários (feriado chegando, chuva, calor, última sexta). A frase muda todo dia.
 - 2026-12-05 — **Feriados**: calendário pronto (nacionais, móveis pela Páscoa, Porto Alegre e RS). A tabela das semanas no Início marca “🎉 Feriado”; a boas-vindas avisa feriado chegando; em Estoque recomendado → Feriados há a lista de próximos com botão +25%.
 - 2026-12-05 — **KDS**: o − / + de pessoas preparando muda o número na hora (antes esperava o servidor e parecia travado) e o bonequinho virou o texto “Pessoas preparando:”.
