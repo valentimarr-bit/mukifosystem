@@ -7,6 +7,11 @@ import { normalizarNome } from './dominio/estoque.js';
 const r2 = (x) => Math.round((x ?? 0) * 100) / 100;
 const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
 const somarDias = (iso, n) => new Date(new Date(iso + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
+/** Custo (R$) de 1 unidade do produto no canal 'salao' ou 'delivery': ficha de 'todos' + a embalagem daquele canal; combo soma os componentes. */
+function custoSql(canal) {
+  const ficha = (pid) => `(SELECT COALESCE(SUM(ft.quantidade / i.conteudo * COALESCE(i.preco_unidade, i.preco_referencia, 0)), 0) FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = ${pid} AND ft.canal IN ('todos', ${canal}))`;
+  return `(${ficha('p.id')} + (SELECT COALESCE(SUM(ci.quantidade * ${ficha('ci.produto_id')}), 0) FROM combo_item ci WHERE ci.combo_id = p.id))`;
+}
 const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const pct = (a, b) => (b ? Math.round(((a - b) / b) * 1000) / 10 : null);
 
@@ -95,27 +100,25 @@ export async function periodo(db, de, ate) {
     q(`SELECT COALESCE(m.nome, 'Sem maquininha (dinheiro/Pix)') AS maquininha, COUNT(*) AS cobrancas, SUM(c.valor) AS total FROM cobranca c
        JOIN pedido p ON p.id = c.pedido_id LEFT JOIN maquininha m ON m.id = c.maquininha_id WHERE c.status = 'paga' AND p.dia BETWEEN ? AND ? GROUP BY m.id ORDER BY total DESC`, de, ate),
     q(`SELECT origem, COUNT(*) AS vendas, SUM(total) AS fat FROM pedido p WHERE ${VENDA} AND dia BETWEEN ? AND ? GROUP BY origem ORDER BY fat DESC`, de, ate),
-    q(`SELECT ip.produto_id, ip.nome, SUM(ip.quantidade) AS qtd, SUM(ip.quantidade * ip.preco) AS fat FROM item_pedido ip JOIN pedido p ON p.id = ip.pedido_id
-       WHERE ${VENDA} AND p.dia BETWEEN ? AND ? GROUP BY ip.produto_id, ip.nome`, de, ate),
+    q(`SELECT ip.produto_id, ip.nome, (CASE WHEN EXISTS (SELECT 1 FROM pedido_externo e WHERE e.id = p.id) THEN 1 ELSE 0 END) AS delivery, SUM(ip.quantidade) AS qtd, SUM(ip.quantidade * ip.preco) AS fat FROM item_pedido ip JOIN pedido p ON p.id = ip.pedido_id
+       WHERE ${VENDA} AND p.dia BETWEEN ? AND ? GROUP BY ip.produto_id, ip.nome, delivery`, de, ate),
     um("SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS valor FROM pedido p WHERE p.status = 'cancelado' AND p.total > 0 AND dia BETWEEN ? AND ?", de, ate),
     um(`SELECT COALESCE(SUM(CASE WHEN tipo = 'perda' THEN -custo END), 0) AS perdas,
                COALESCE(SUM(CASE WHEN tipo = 'diferenca_contagem' AND custo < 0 THEN -custo END), 0) AS sumiu,
                COALESCE(SUM(CASE WHEN tipo = 'diferenca_contagem' AND custo > 0 THEN custo END), 0) AS sobrou
         FROM movimento_estoque WHERE date(datetime(criado_em, '-3 hours')) BETWEEN ? AND ?`, de, ate),
     um('SELECT COALESCE(SUM(total), 0) AS total, COUNT(*) AS n FROM compra WHERE data BETWEEN ? AND ?', de, ate),
-    q(`SELECT p.id, p.nome_normalizado AS norm,
-        (SELECT COALESCE(SUM(ft.quantidade / i.conteudo * COALESCE(i.preco_unidade, i.preco_referencia, 0)), 0) FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = p.id)
-        + (SELECT COALESCE(SUM(ci.quantidade * (SELECT COALESCE(SUM(ft.quantidade / i.conteudo * COALESCE(i.preco_unidade, i.preco_referencia, 0)), 0) FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = ci.produto_id)), 0) FROM combo_item ci WHERE ci.combo_id = p.id) AS cmv
-        FROM produto p`),
+    q(`SELECT p.id, p.nome_normalizado AS norm, ${custoSql("'salao'")} AS cmv, ${custoSql("'delivery'")} AS cmv_delivery FROM produto p`),
     q('SELECT id, nome, categoria FROM produto'),
   ]);
 
-  const porId = new Map(custos.map((c) => [c.id, c.cmv])), porNome = new Map(custos.map((c) => [c.norm, c]));
+  const porId = new Map(custos.map((c) => [c.id, c])), porNome = new Map(custos.map((c) => [c.norm, c]));
   const cat = new Map(produtos.map((p) => [p.id, p.categoria ?? 'Outros']));
   const agg = new Map(); let cmvTotal = 0, fatComCusto = 0;
   for (const it of itens) {
-    const c = it.produto_id != null ? { id: it.produto_id, cmv: porId.get(it.produto_id) } : porNome.get(normalizarNome(it.nome));
-    const custo = c?.cmv != null && c.cmv > 0 ? c.cmv * it.qtd : null;
+    const c = it.produto_id != null ? porId.get(it.produto_id) : porNome.get(normalizarNome(it.nome));
+    const unit = it.delivery ? c?.cmv_delivery : c?.cmv;   // embalagem do delivery só pesa nos pedidos de delivery
+    const custo = unit != null && unit > 0 ? unit * it.qtd : null;
     if (custo != null) { cmvTotal += custo; fatComCusto += it.fat; }
     const k = normalizarNome(it.nome), a = agg.get(k) ?? { nome: it.nome, categoria: cat.get(c?.id) ?? 'Outros', qtd: 0, fat: 0, cmv: 0, semFicha: custo == null };
     a.qtd += it.qtd; a.fat += it.fat; a.cmv += custo ?? 0; agg.set(k, a);

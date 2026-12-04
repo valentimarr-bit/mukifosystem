@@ -99,6 +99,12 @@ Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, monta
 
 **Só aparece em (produto que é promoção):** para um produto que já é uma promoção em si, com receita própria (ex.: "PROMO HEINEKEN LATÃO"), a seção **Só aparece em** define a janela em que ele existe: dias, horário e datas. Fora dela, o produto some do cardápio e não pode ser vendido ("Fora do horário da promoção."). Sem marcar nada, ele fica sempre disponível. Depois de salvar, o botão **Sempre** tira a janela.
 
+### Embalagem por canal (salão e delivery) {modulo=produtos}
+No cadastro do produto, logo abaixo da **Ficha**, há o bloco **Embalagem (opcional)**: **🍽️ Embalagem do salão** e **🛵 Embalagem do delivery**. Só entra se você adicionar (refrigerante, por exemplo, pode ficar sem). O produto continua **um só** no cardápio, sem duplicar.
+- Venda do **balcão ou do app** gasta e custa a ficha + a embalagem do **salão**. Venda do **iFood/99Food** gasta e custa a ficha + a embalagem do **delivery**.
+- Na lista de Produtos, quando o delivery custa mais, aparece "delivery R$ …" embaixo do CMV. No **Desempenho**, o CMV de cada venda já considera o canal dela.
+- Trocou o preço da embalagem? Muda em um lugar só (o insumo) e vale para todos os produtos.
+
 ### Combos {modulo=combos}
 Pacotes de produtos com preço próprio. A baixa de estoque desce nos itens de dentro do combo.
 

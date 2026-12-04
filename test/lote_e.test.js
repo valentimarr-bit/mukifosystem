@@ -95,3 +95,34 @@ test('início: clima e últimas 3 semanas', async () => {
   const r = await chamar(env, '/api/inicio/resumo');
   assert.equal(r.status, 200); assert.equal(r.corpo.semanas.length, 3);
 });
+
+test('embalagem por canal: um produto só, CMV e baixa do estoque diferentes no salão e no delivery', async () => {
+  const env = novoEnv();
+  const { results } = await env.DB.prepare('SELECT id FROM insumo ORDER BY id LIMIT 4').all();
+  const [carne, emb_salao, emb_deliv, outro] = results.map((r) => r.id);
+  // preço fixo e conteúdo 1: custo = quantidade × preço
+  await env.DB.prepare('UPDATE insumo SET conteudo = 1, preco_unidade = ? WHERE id = ?').bind(10, carne).run();
+  await env.DB.prepare('UPDATE insumo SET conteudo = 1, preco_unidade = ? WHERE id = ?').bind(0.2, emb_salao).run();
+  await env.DB.prepare('UPDATE insumo SET conteudo = 1, preco_unidade = ? WHERE id = ?').bind(0.5, emb_deliv).run();
+  assert.equal((await chamar(env, '/api/produtos', { nome: 'X-Teste', preco_venda: 30, ficha: [{ insumo_id: carne, quantidade: 1, canal: 'mesa' }] })).status, 400, 'canal inválido');
+  const ok = await chamar(env, '/api/produtos', { nome: 'X-Teste', preco_venda: 30, ficha: [
+    { insumo_id: carne, quantidade: 1 }, { insumo_id: emb_salao, quantidade: 1, canal: 'salao' }, { insumo_id: emb_deliv, quantidade: 1, canal: 'delivery' }] });
+  assert.equal(ok.status, 201, JSON.stringify(ok.corpo));
+  const ler = (await chamar(env, `/api/produtos/${ok.corpo.produto.id}`)).corpo;
+  assert.deepEqual(ler.ficha.map((l) => l.canal).sort(), ['delivery', 'salao', 'todos']);
+  const prod = (await chamar(env, '/api/produtos')).corpo.find((x) => x.id === ok.corpo.produto.id);
+  assert.equal(prod.cmv, 10.2); assert.equal(prod.cmv_delivery, 10.5);
+  void outro;
+  // baixa: pedido de salão não gasta a embalagem do delivery e vice-versa
+  const { darBaixa } = await import('../src/venda.js');
+  const pedido = async (id, externo) => {
+    await env.DB.prepare("INSERT INTO pedido (id, numero, dia, origem, status, total) VALUES (?, ?, '2026-12-05', 'balcao', 'recebido', 30)").bind(id, id).run();
+    await env.DB.prepare('INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES (?, ?, ?, 1, 30)').bind(id, ok.corpo.produto.id, 'X-Teste').run();
+    if (externo) await env.DB.prepare("INSERT INTO pedido_externo (id, canal, ref_externa, tipo, cliente, total_canal, taxa_entrega, itens_sem_vinculo) VALUES (?, 'ifood', ?, 'delivery', 'c', 30, 0, 0)").bind(id, id).run();
+    await darBaixa(env.DB, id);
+    const { results: mov } = await env.DB.prepare("SELECT insumo_id FROM movimento_estoque WHERE tipo = 'venda' AND referencia = ?").bind(id).all();
+    return mov.map((m) => m.insumo_id).sort((x, y) => x - y);
+  };
+  assert.deepEqual(await pedido('P-SALAO'), [carne, emb_salao].sort((x, y) => x - y));
+  assert.deepEqual(await pedido('P-DELIV', true), [carne, emb_deliv].sort((x, y) => x - y));
+});

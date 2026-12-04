@@ -350,6 +350,10 @@
     <h4>Ficha — o que vai em cada um</h4>
     <div id="prodFicha"></div>
     <button class="btn" id="prodAddIng">＋ Ingrediente</button>
+    <h4>Embalagem (opcional)</h4>
+    <p class="mut">Só entra se você adicionar. A do salão conta nas vendas do balcão e do app; a do delivery conta nas vendas do iFood e do 99Food. O produto é um só no cardápio.</p>
+    <b>🍽️ Embalagem do salão</b><div id="prodEmbSalao"></div><button class="btn" id="prodAddEmbSalao">＋ Embalagem do salão</button>
+    <br><b>🛵 Embalagem do delivery</b><div id="prodEmbDelivery"></div><button class="btn" id="prodAddEmbDelivery">＋ Embalagem do delivery</button>
     <p class="mut" id="prodMsg"></p>
     <div class="acoes" id="prodExcluirBox" hidden><button class="btn" id="prodExcluir">Excluir produto</button></div>
     <p class="mut" id="prodExcluirAviso" hidden>Se já foi vendido, ele vai para Arquivados e pode voltar.</p>
@@ -564,7 +568,7 @@ async function carregarProdutos() {
 function desenharProdutos() {
   const q = $('#pBusca').value.toLowerCase();
   $('#tbProdutos').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q)).map((x) => `<tr><td><div class="linha-foto">${Fotos.miniatura('produtos', x.id, 40)}<div>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}${x.promo_agora ? ' <span class="tag-promo">🏷️ Promoção agora</span>' : ''}</div></div></td>
-    <td>${brl(x.preco_venda)}</td><td>${x.tem_ficha ? brl(x.cmv) : '—'}</td><td class="larga">${x.tem_ficha ? brl(x.lucro) : '—'}</td>
+    <td>${brl(x.preco_venda)}</td><td>${x.tem_ficha ? brl(x.cmv) + (x.cmv_delivery > x.cmv ? `<div class="mut">delivery ${brl(x.cmv_delivery)}</div>` : '') : '—'}</td><td class="larga">${x.tem_ficha ? brl(x.lucro) : '—'}</td>
     <td class="${x.lucro_pct != null && x.lucro_pct < 60 ? 'neg' : ''}">${x.tem_ficha && x.lucro_pct != null ? fmt(x.lucro_pct) + '%' : '—'}</td>
     <td><button class="btn" data-editar-produto="${x.id}">Editar</button></td></tr>`).join('');
 }
@@ -604,7 +608,10 @@ async function abrirProduto(id) {
   $('#dlCategorias').innerHTML = [...new Set(produtosLista.map((x) => x.categoria).filter(Boolean))].sort().map((c) => `<option value="${esc(c)}">`).join('');
   $('#prodBaixa').checked = pEdit.baixa_estoque;
   $('#prodAtivo').checked = pEdit.ativo; $('#prodAtivoBox').hidden = !id;
-  $('#prodFicha').innerHTML = pEdit.ficha.map(linhaFicha).join('');
+  const doCanal = (c) => pEdit.ficha.filter((l) => (l.canal ?? 'todos') === c);
+  $('#prodFicha').innerHTML = pEdit.ficha.filter((l) => (l.canal ?? 'todos') === 'todos').map(linhaFicha).join('');
+  $('#prodEmbSalao').innerHTML = doCanal('salao').map(linhaFicha).join('');
+  $('#prodEmbDelivery').innerHTML = doCanal('delivery').map(linhaFicha).join('');
   $('#prodMsg').textContent = id ? 'Se mudar o nome, ele precisa continuar igual ao do sistema de vendas, senão os relatórios novos não encontram o produto.' : '';
   $('#prodExcluirBox').hidden = !id; $('#prodExcluirAviso').hidden = !id;
   prodFotoMostrar();
@@ -682,19 +689,23 @@ $('#listaArquivados').addEventListener('click', async (ev) => {
 const semAcento = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const insumoPorNome = (n) => insumosLista.find((i) => semAcento(i.nome) === semAcento(n));
 $('#prodAddIng').addEventListener('click', () => $('#prodFicha').insertAdjacentHTML('beforeend', linhaFicha()));
-$('#prodFicha').addEventListener('click', (ev) => { if (ev.target.closest('[data-tirar]')) ev.target.closest('.lfi').remove(); });
-$('#prodFicha').addEventListener('change', (ev) => {
-  if (!ev.target.classList.contains('fi-insumo')) return;
-  const i = insumoPorNome(ev.target.value);
-  ev.target.closest('.lfi').querySelector('.fi-un').textContent = i?.unidade_ficha ?? '';
-  ev.target.style.borderColor = ev.target.value && !i ? 'var(--bad)' : '';
-});
+$('#prodAddEmbSalao').addEventListener('click', () => $('#prodEmbSalao').insertAdjacentHTML('beforeend', linhaFicha()));
+$('#prodAddEmbDelivery').addEventListener('click', () => $('#prodEmbDelivery').insertAdjacentHTML('beforeend', linhaFicha()));
+for (const lista of ['#prodFicha', '#prodEmbSalao', '#prodEmbDelivery']) {
+  $(lista).addEventListener('click', (ev) => { if (ev.target.closest('[data-tirar]')) ev.target.closest('.lfi').remove(); });
+  $(lista).addEventListener('change', (ev) => {
+    if (!ev.target.classList.contains('fi-insumo')) return;
+    const i = insumoPorNome(ev.target.value);
+    ev.target.closest('.lfi').querySelector('.fi-un').textContent = i?.unidade_ficha ?? '';
+    ev.target.style.borderColor = ev.target.value && !i ? 'var(--bad)' : '';
+  });
+}
 const lerNumero = (t) => { const x = String(t ?? '').trim().replace(/\./g, '').replace(',', '.'); return x === '' ? null : Number(x); };
 $('#prodSalvar').addEventListener('click', async () => {
-  const campos = [...document.querySelectorAll('#prodFicha .lfi')];
+  const campos = [...document.querySelectorAll('#prodFicha .lfi, #prodEmbSalao .lfi, #prodEmbDelivery .lfi')];
   const ruim = campos.find((l) => l.querySelector('.fi-insumo').value.trim() && !insumoPorNome(l.querySelector('.fi-insumo').value));
   if (ruim) { $('#prodMsg').textContent = `Não achei o ingrediente “${ruim.querySelector('.fi-insumo').value}”. Escolha um da lista que aparece ao digitar.`; return; }
-  const ficha = campos.map((l) => ({ insumo_id: insumoPorNome(l.querySelector('.fi-insumo').value)?.id ?? null, quantidade: lerNumero(l.querySelector('.fi-qtd').value) }));
+  const ficha = campos.map((l) => ({ insumo_id: insumoPorNome(l.querySelector('.fi-insumo').value)?.id ?? null, quantidade: lerNumero(l.querySelector('.fi-qtd').value), canal: l.closest('#prodEmbSalao') ? 'salao' : l.closest('#prodEmbDelivery') ? 'delivery' : 'todos' }));
   const corpo = { nome: $('#prodNome').value, categoria: $('#prodCategoria').value.trim() || null, preco_venda: lerNumero($('#prodPreco').value), tempo_preparo_min: lerNumero($('#prodTempo').value), pronta_entrega: $('#prodPronta').checked, interno: $('#prodInterno').checked, setor: $('#prodSetor').value || null, baixa_estoque: $('#prodBaixa').checked, ativo: pEdit.id ? $('#prodAtivo').checked : true, ficha };
   $('#prodSalvar').disabled = true;
   try {
