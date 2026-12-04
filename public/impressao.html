@@ -11,6 +11,7 @@ select,button{min-height:56px;font:inherit;border-radius:12px;border:1px solid v
 </style></head><body data-sem-botao-visual>
 <header><h1>🖨️ Impressora</h1></header>
 <main>
+<div class="card" id="catCard" hidden><b>🗂️ Qual impressora imprime cada categoria</b><p class="mut">Ex.: Drinks no Bar, Porções na Cozinha. “Automático” usa o nome da categoria. Vale para todos os aparelhos.</p><div id="catLista"></div><p class="mut" id="catMsg"></p></div>
   <div class="card"><label class="mut">Este aparelho imprime o setor</label><div style="display:flex;gap:8px;margin-top:6px"><select id="setor" style="flex:1"></select><button class="prim" id="ligar">Começar</button></div>
     <p class="mut">Precisa do app gratuito <b>RawBT</b> instalado neste Android e pareado com a impressora Bluetooth do setor. Deixe esta página aberta: a cada poucos segundos ela busca os itens novos e manda para a impressora. Cada item sai uma vez só.</p>
     <label class="mut" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="comp" style="width:24px;height:24px"> Este aparelho também imprime o comprovante do balcão (aparece um botão depois de cada venda)</label></div>
@@ -22,8 +23,8 @@ select,button{min-height:56px;font:inherit;border-radius:12px;border:1px solid v
 const $ = (s) => document.querySelector(s);
 let setores = [], timer = null, ocupado = false, total = 0;
 const guardado = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
-async function api(url, corpo) {
-  const r = await fetch(url, { method: corpo ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() }, body: corpo ? JSON.stringify(corpo) : undefined });
+async function api(url, corpo, metodo) {
+  const r = await fetch(url, { method: metodo ?? (corpo ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() }, body: corpo ? JSON.stringify(corpo) : undefined });
   const j = await r.json().catch(() => ({})); if (r.status === 401) { Mukifo.pedir(() => {}); throw new Error('Entre de novo'); } if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j;
 }
 const nomeSetor = () => setores.find((s) => s.id === $('#setor').value)?.nome ?? '';
@@ -46,8 +47,18 @@ async function rodada() {
 $('#ligar').onclick = () => { guardado('mukifo_setor', $('#setor').value); clearInterval(timer); rodada(); timer = setInterval(rodada, 5000); $('#ligar').textContent = 'Ligado'; };
 $('#teste').onclick = () => Rawbt.imprimir(Rawbt.cupomSetor({ numero: 'TESTE', pago_em: new Date().toISOString(), itens: [{ nome: 'Teste de impressao', quantidade: 1, opcionais: [{ nome: '+ acentuação ok' }] }] }, nomeSetor()));
 $('#comp').checked = guardado('mukifo_rawbt') === 'sim'; $('#comp').onchange = () => guardado('mukifo_rawbt', $('#comp').checked ? 'sim' : 'nao');
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function categorias() { try {
+  const r = await fetch('/api/impressao/categorias', { headers: { authorization: 'Bearer ' + Mukifo.token() } });
+  if (!r.ok) return;   // quem não é gestor não vê esta parte
+  const d = await r.json();
+  $('#catLista').innerHTML = d.categorias.map((c) => `<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="flex:1">${esc(c.categoria)}</span><select data-cat="${esc(c.categoria)}" aria-label="Impressora de ${esc(c.categoria)}"><option value="">Automático</option>${d.setores.map((x) => `<option value="${x.id}" ${c.setor === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></div>`).join('') || '<p class="mut">Nenhuma categoria cadastrada ainda.</p>';
+  $('#catCard').hidden = false;
+} catch {} }
+$('#catLista').addEventListener('change', async (e) => { const el = e.target.closest('[data-cat]'); if (!el) return;
+  try { await api('/api/impressao/categorias', { categoria: el.dataset.cat, setor: el.value }, 'PUT'); $('#catMsg').textContent = '✅ Salvo.'; } catch (er) { $('#catMsg').textContent = er.message; categorias(); } });
 (async () => { try { setores = (await api('/api/impressao/setores')).setores; } catch { setores = []; }
   const q = new URLSearchParams(location.search).get('setor') || guardado('mukifo_setor');
   $('#setor').innerHTML = setores.map((s) => `<option value="${s.id}" ${s.id === q ? 'selected' : ''}>${s.nome}</option>`).join('');
-  if (new URLSearchParams(location.search).get('setor')) $('#ligar').click(); })();
+  if (new URLSearchParams(location.search).get('setor')) $('#ligar').click(); categorias(); })();
 </script></body></html>

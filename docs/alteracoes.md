@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-05 — **Impressora**: a escolha “qual impressora imprime cada categoria” agora também aparece direto na tela 🖨️ Impressora (`/impressao.html`), além da Gestão.
 - 2026-12-05 — **Início**: mensagem de boas-vindas motivacional que muda por dia e comenta a última sexta e o tempo; tabela das últimas semanas redesenhada (faturamento, pedidos, ticket médio, variação contra a média).
 - 2026-12-05 — **Campeonato**: ao finalizar uma partida aparece a vitória, a chave atualizada e os próximos jogos com botão 📣 Chamar; jogadores com conta são avisados no celular (botão “Avisar quando for minha vez” em `/campeonato.html`). Migração 0056.
 - 2026-12-05 — **Salão completo**: trocar de mesa, juntar contas, dividir a conta entre pessoas (cobra cada parte no BALCÃO), imprimir a conta da mesa (58 mm) e garçom por mesa. Migração 0055.
