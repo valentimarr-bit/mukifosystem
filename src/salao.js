@@ -2,7 +2,8 @@
 // o lançamento de itens e a cobrança continuam na tela BALCÃO (/venda.html?comanda=ID). Exige login.
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
-import { novaComanda } from './venda.js';
+import { novaComanda, lerComanda, recalcular } from './venda.js';
+import { dividirConta } from './dominio/salao.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const nomeLimpo = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -11,13 +12,13 @@ const nomeLimpo = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 40
 export async function mapaDeMesas(db) {
   const [{ results: mesas }, { results: contas }] = await Promise.all([
     db.prepare('SELECT id, nome, ordem FROM mesa_salao WHERE ativa = 1 ORDER BY ordem, id').all(),
-    db.prepare(`SELECT p.id, p.numero, p.mesa, p.total, p.criado_em, (SELECT COALESCE(SUM(quantidade), 0) FROM item_pedido WHERE pedido_id = p.id) AS itens
+    db.prepare(`SELECT p.id, p.numero, p.mesa, p.total, p.criado_em, p.garcom, p.operador, (SELECT COALESCE(SUM(quantidade), 0) FROM item_pedido WHERE pedido_id = p.id) AS itens
                 FROM pedido p WHERE p.origem = 'balcao' AND p.status = 'aberta' AND p.mesa IS NOT NULL ORDER BY p.criado_em`).all(),
   ]);
   const porMesa = new Map(contas.map((c) => [c.mesa, c]));
   return mesas.map((m) => {
     const c = porMesa.get(m.nome);
-    return { id: m.id, nome: m.nome, ocupada: !!c, comanda: c ? { id: c.id, numero: c.numero, total: c.total, itens: c.itens, desde: c.criado_em } : null };
+    return { id: m.id, nome: m.nome, ocupada: !!c, comanda: c ? { id: c.id, numero: c.numero, total: c.total, itens: c.itens, desde: c.criado_em, garcom: c.garcom ?? c.operador ?? null } : null };
   });
 }
 
@@ -65,7 +66,68 @@ export async function rotearSalao(request, env, url) {
     const r = await novaComanda(db, { mesa: mesa.nome }, eu.nome);
     const j = await r.json();
     if (!j.comanda) return erro('Não consegui abrir a conta. Tente de novo.', 500);
+    await db.prepare('UPDATE pedido SET garcom = ? WHERE id = ?').bind(eu.nome, j.comanda.id).run();
     return json({ comanda_id: j.comanda.id, ja_aberta: false }, 201);
+  }
+
+  // ── ações da mesa ocupada ──
+  const contaAberta = async (id) => {
+    const mesa = await db.prepare('SELECT id, nome FROM mesa_salao WHERE id = ? AND ativa = 1').bind(Number(id)).first();
+    if (!mesa) return { erro: erro('Mesa não encontrada.', 404) };
+    const c = await db.prepare("SELECT id FROM pedido WHERE origem = 'balcao' AND status = 'aberta' AND mesa = ? ORDER BY criado_em LIMIT 1").bind(mesa.nome).first();
+    return { mesa, comandaId: c?.id ?? null };
+  };
+
+  if (m === 'GET' && p === '/api/salao/garcons') {   // quem pode ser o garçom da mesa
+    const { results } = await db.prepare('SELECT nome FROM usuario WHERE ativo = 1 ORDER BY nome COLLATE NOCASE').all();
+    return json({ garcons: results.map((x) => x.nome) });
+  }
+
+  if (m === 'POST' && (k = p.match(/^\/api\/salao\/mesas\/(\d+)\/garcom$/))) {
+    const a = await contaAberta(k[1]); if (a.erro) return a.erro;
+    if (!a.comandaId) return erro('Essa mesa está livre.', 409);
+    const nome = nomeLimpo(corpo.nome); if (!nome) return erro('Escolha o garçom.');
+    if (!(await db.prepare('SELECT 1 AS ok FROM usuario WHERE ativo = 1 AND nome = ?').bind(nome).first())) return erro('Esse garçom não está cadastrado.', 404);
+    await db.prepare('UPDATE pedido SET garcom = ? WHERE id = ?').bind(nome, a.comandaId).run();
+    return json({ ok: true });
+  }
+
+  if (m === 'POST' && (k = p.match(/^\/api\/salao\/mesas\/(\d+)\/transferir$/))) {   // muda a conta para uma mesa livre
+    const a = await contaAberta(k[1]); if (a.erro) return a.erro;
+    if (!a.comandaId) return erro('Essa mesa está livre.', 409);
+    const b = await contaAberta(corpo.para_id); if (b.erro) return b.erro;
+    if (b.mesa.id === a.mesa.id) return erro('Escolha outra mesa.');
+    if (b.comandaId) return erro(`${b.mesa.nome} já tem conta aberta. Use “Juntar contas”.`, 409);
+    await db.prepare('UPDATE pedido SET mesa = ? WHERE id = ?').bind(b.mesa.nome, a.comandaId).run();
+    return json({ ok: true, comanda_id: a.comandaId });
+  }
+
+  if (m === 'POST' && (k = p.match(/^\/api\/salao\/mesas\/(\d+)\/juntar$/))) {   // passa os itens desta mesa para a conta de outra mesa ocupada
+    const a = await contaAberta(k[1]); if (a.erro) return a.erro;
+    if (!a.comandaId) return erro('Essa mesa está livre.', 409);
+    const b = await contaAberta(corpo.com_id); if (b.erro) return b.erro;
+    if (b.mesa.id === a.mesa.id) return erro('Escolha outra mesa.');
+    if (!b.comandaId) return erro(`${b.mesa.nome} está livre. Use “Trocar de mesa”.`, 409);
+    const cob = await db.prepare("SELECT 1 AS ok FROM cobranca WHERE pedido_id = ? AND status <> 'cancelada'").bind(a.comandaId).first();
+    if (cob) return erro('Essa conta já tem cobrança. Termine de receber nela antes de juntar.', 409);
+    await db.batch([
+      db.prepare('UPDATE item_pedido SET pedido_id = ? WHERE pedido_id = ?').bind(b.comandaId, a.comandaId),
+      db.prepare("DELETE FROM pedido WHERE id = ? AND status = 'aberta'").bind(a.comandaId),
+    ]);
+    await recalcular(db, b.comandaId);
+    return json({ ok: true, comanda_id: b.comandaId });
+  }
+
+  if (m === 'GET' && (k = p.match(/^\/api\/salao\/mesas\/(\d+)\/conta$/))) {   // conta para imprimir e dividir (?pessoas=N)
+    const a = await contaAberta(k[1]); if (a.erro) return a.erro;
+    if (!a.comandaId) return erro('Essa mesa está livre.', 409);
+    const c = await lerComanda(db, a.comandaId);
+    const pessoas = Math.max(1, Number(url.searchParams.get('pessoas')) || 1);
+    let partes;
+    try { partes = dividirConta(c.restante, pessoas); } catch (e) { return erro(e.message); }
+    return json({ mesa: a.mesa.nome, comanda_id: c.id, numero: c.numero, garcom: (await db.prepare('SELECT garcom FROM pedido WHERE id = ?').bind(c.id).first())?.garcom ?? c.operador,
+      itens: c.itens.map((i) => ({ nome: i.nome, quantidade: i.quantidade, preco: i.preco })),
+      total: c.total, pago: c.pago, restante: c.restante, pessoas, partes });
   }
   return null;
 }

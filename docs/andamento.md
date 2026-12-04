@@ -2,9 +2,12 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-05 — Salão completo (branch `salao-completo`)
+**Feito:** `migrations/0055` (`pedido.garcom`); `src/dominio/salao.js` (`dividirConta` em centavos); rotas `transferir`, `juntar` (apaga a comanda de origem depois de mover os itens; recusa se já tem cobrança), `garcom`, `garcons` e `conta` (para imprimir/dividir); quadro de ações na `salao.html`; `venda.html?comanda=ID&valor=X` preenche a parte de quem vai pagar.
+
 ## 2026-12-05 — módulo Salão (branch `salao-mesas`, empilhada em `embalagem-cmv`)
 **Feito:** `migrations/0054` `mesa_salao`; `src/salao.js` (`/api/salao/mesas`, `/abrir`, DELETE só de mesa livre); módulo `salao` em `modulos.js` (padrão Gestor e Caixa); `public/salao.html`; `venda.html?comanda=ID` abre a conta da mesa. A conta da mesa é comanda do BALCÃO com `mesa` = nome (nada de venda duplicado).
-**Em aberto:** transferir/juntar mesas, dividir a conta, garçom por mesa, imprimir a conta da mesa.
+**Em aberto:** dividir por item (hoje é divisão igual), taxa de serviço, reservas.
 
 ## 2026-12-05 — embalagem por canal no CMV (branch `embalagem-cmv`, parte da branch `upgrade-mukifo`)
 **Feito:** `migrations/0053` (`ficha_tecnica.canal`: todos | salao | delivery); `darBaixa` filtra pelo canal do pedido (tem linha em `pedido_externo` = delivery); `cmv()` e o CMV do Desempenho aceitam canal; bloco "Embalagem" no cadastro do produto; `cmv_delivery` em `/api/produtos`.

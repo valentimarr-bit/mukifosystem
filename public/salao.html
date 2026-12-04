@@ -13,6 +13,10 @@ main{max-width:900px;margin:0 auto;padding:12px 12px 90px}.mut{color:var(--mut);
 .btn{min-height:50px;border-radius:12px;border:0;font-size:17px;font-weight:700;background:var(--acc);color:var(--on-acc);padding:0 16px;cursor:pointer}.btn.sec{background:var(--card);color:var(--txt);border:1px solid var(--line)}
 input{min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);width:100%;max-width:220px}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}#msg{position:fixed;left:12px;right:12px;bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:9}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(94vw,440px)}dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 4px}.acoes{display:grid;gap:8px;margin-top:10px}.acoes .btn{width:100%}select{min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);width:100%}
+.parte{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}.parte .btn{min-height:44px}
+#ticket{display:none}@media print{body>*:not(#ticket){display:none!important}#ticket{display:block!important;width:58mm;color:#000;background:#fff;font:12px/1.3 monospace}#ticket h3{margin:0;text-align:center}#ticket .l{display:flex;justify-content:space-between;gap:6px}#ticket hr{border:0;border-top:1px dashed #000}}
 </style></head><body>
 <header><h1>🪑 Salão</h1></header>
 <main>
@@ -24,7 +28,11 @@ input{min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:
     <div class="bar"><input id="nome" maxlength="40" placeholder="Nome da mesa"><button class="btn" id="criar1" type="button">Criar</button></div>
     <div id="tirar" class="bar"></div>
   </details>
-</main><div id="msg" hidden></div>
+</main>
+<dialog id="dMesa"><h2 id="dTit"></h2><p class="mut" id="dInfo"></p>
+  <div class="acoes" id="dAcoes"></div><div id="dCorpo"></div>
+  <div class="bar"><button class="btn sec" id="dFechar" type="button">Fechar</button></div></dialog>
+<div id="ticket"></div><div id="msg" hidden></div>
 <script src="/entrar.js"></script><script src="/menu.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -43,7 +51,7 @@ function desenhar() {
   const ocup = mesas.filter((m) => m.ocupada);
   $('#resumo').textContent = mesas.length ? `${ocup.length} de ${mesas.length} mesas ocupadas · a abrir: toque na mesa livre; a conta abre no BALCÃO.` : 'Nenhuma mesa ainda. Abra “Cuidar das mesas” e crie as mesas do salão.';
   $('#grade').innerHTML = mesas.map((m) => `<button class="mesa ${m.ocupada ? 'ocupada' : 'livre'}" data-id="${m.id}" data-comanda="${m.comanda?.id ?? ''}"><b>${esc(m.nome)}</b>
-    ${m.ocupada ? `<span>${brl(m.comanda.total)} · ${m.comanda.itens} itens</span><span class="tag">Ocupada há ${esc(tempo(m.comanda.desde))}</span>` : '<span class="tag">Livre</span>'}</button>`).join('');
+    ${m.ocupada ? `<span>${brl(m.comanda.total)} · ${m.comanda.itens} itens${m.comanda.garcom ? " · " + esc(m.comanda.garcom) : ""}</span><span class="tag">Ocupada há ${esc(tempo(m.comanda.desde))}</span>` : '<span class="tag">Livre</span>'}</button>`).join('');
   $('#tirar').innerHTML = mesas.filter((m) => !m.ocupada).map((m) => `<button class="btn sec" data-tirar="${m.id}" type="button">Tirar ${esc(m.nome)}</button>`).join('');
 }
 async function carregar() {
@@ -51,11 +59,57 @@ async function carregar() {
   window.Menu && Menu.barra();
   try { mesas = (await api('/api/salao/mesas')).mesas; desenhar(); } catch (e) { if (!mesas.length) $('#resumo').textContent = e.message; }
 }
+const irParaConta = (id, valor) => { location.href = '/venda.html?comanda=' + encodeURIComponent(id) + (valor ? '&valor=' + valor : ''); };
+let mesaAberta = null;   // a mesa ocupada que está no quadro de ações
+const ACOES = [['conta', '🍸 Lançar itens e cobrar (BALCÃO)'], ['dividir', '➗ Dividir a conta'], ['imprimir', '🖨️ Imprimir a conta'], ['trocar', '🔀 Trocar de mesa'], ['juntar', '🧩 Juntar contas'], ['garcom', '🧑‍🍳 Garçom da mesa']];
+function quadro(corpo = '') {
+  const m = mesaAberta;
+  $('#dTit').textContent = m.nome;
+  $('#dInfo').textContent = `${brl(m.comanda.total)} · ${m.comanda.itens} itens · garçom: ${m.comanda.garcom ?? '—'}`;
+  $('#dAcoes').innerHTML = corpo ? '' : ACOES.map(([k, t]) => `<button class="btn ${k === 'conta' ? '' : 'sec'}" data-acao="${k}" type="button">${t}</button>`).join('');
+  $('#dCorpo').innerHTML = corpo;
+}
 $('#grade').addEventListener('click', async (e) => {
   const b = e.target.closest('.mesa'); if (!b) return;
-  try { const id = b.dataset.comanda || (await api(`/api/salao/mesas/${b.dataset.id}/abrir`, 'POST', {})).comanda_id; location.href = '/venda.html?comanda=' + encodeURIComponent(id); }
-  catch (er) { aviso(er.message); }
+  try {
+    if (!b.dataset.comanda) { const r = await api(`/api/salao/mesas/${b.dataset.id}/abrir`, 'POST', {}); return irParaConta(r.comanda_id); }
+    mesaAberta = mesas.find((x) => String(x.id) === b.dataset.id); quadro(); $('#dMesa').showModal();
+  } catch (er) { aviso(er.message); }
 });
+$('#dFechar').onclick = () => $('#dMesa').close();
+$('#dMesa').addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-acao]'), m = mesaAberta; if (!m) return;
+  try {
+    if (a) {
+      const k = a.dataset.acao, base = `/api/salao/mesas/${m.id}`;
+      if (k === 'conta') return irParaConta(m.comanda.id);
+      if (k === 'imprimir') return imprimir(await api(base + '/conta'));
+      if (k === 'dividir') return quadro(`<label class="mut">Quantas pessoas?</label><div class="bar"><input id="nPes" type="number" min="1" max="50" value="2" inputmode="numeric"><button class="btn" data-acao2="partes" type="button">Calcular</button></div><div id="partes"></div>`);
+      if (k === 'trocar' || k === 'juntar') {
+        const livres = mesas.filter((x) => x.id !== m.id && (k === 'trocar' ? !x.ocupada : x.ocupada));
+        if (!livres.length) { aviso(k === 'trocar' ? 'Não tem mesa livre.' : 'Não tem outra mesa ocupada.'); return; }
+        return quadro(`<label class="mut">${k === 'trocar' ? 'Passar a conta para qual mesa?' : 'Juntar com qual mesa? Os itens desta mesa vão para a conta dela.'}</label><select id="destino">${livres.map((x) => `<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select><button class="btn" data-acao2="${k}" type="button" style="margin-top:8px;width:100%">Confirmar</button>`);
+      }
+      if (k === 'garcom') { const g = (await api('/api/salao/garcons')).garcons; return quadro(`<label class="mut">Quem cuida desta mesa?</label><select id="gar">${g.map((n) => `<option ${n === m.comanda.garcom ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="btn" data-acao2="garcom" type="button" style="margin-top:8px;width:100%">Salvar</button>`); }
+    }
+    const a2 = e.target.closest('[data-acao2]'); if (!a2) return;
+    const k2 = a2.dataset.acao2, base = `/api/salao/mesas/${m.id}`;
+    if (k2 === 'partes') {
+      const d = await api(base + '/conta?pessoas=' + Number($('#nPes').value));
+      $('#partes').innerHTML = `<p class="mut">Falta receber ${brl(d.restante)}.</p>` + d.partes.map((v, i) => `<div class="parte"><span>Pessoa ${i + 1}: <b>${brl(v)}</b></span><button class="btn" data-acao2="cobrar" data-valor="${v}" type="button">Cobrar</button></div>`).join('');
+    } else if (k2 === 'cobrar') irParaConta(m.comanda.id, a2.dataset.valor);
+    else if (k2 === 'trocar') { await api(base + '/transferir', 'POST', { para_id: Number($('#destino').value) }); $('#dMesa').close(); aviso('Conta passada para a outra mesa.'); carregar(); }
+    else if (k2 === 'juntar') { await api(base + '/juntar', 'POST', { com_id: Number($('#destino').value) }); $('#dMesa').close(); aviso('Contas juntadas.'); carregar(); }
+    else if (k2 === 'garcom') { await api(base + '/garcom', 'POST', { nome: $('#gar').value }); $('#dMesa').close(); aviso('Garçom atualizado.'); carregar(); }
+  } catch (er) { aviso(er.message); }
+});
+function imprimir(d) {   // cupom de 58 mm: o navegador/RawBT imprime só o #ticket
+  const l = (a, b) => `<div class="l"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+  $('#ticket').innerHTML = `<h3>MUKIFO</h3><div style="text-align:center">${esc(d.mesa)} · conta ${esc(d.numero)}</div><div style="text-align:center">${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</div><hr>`
+    + d.itens.map((i) => l(`${i.quantidade}x ${i.nome}`, brl(i.quantidade * i.preco))).join('') + `<hr>` + l('TOTAL', brl(d.total)) + (d.pago ? l('Já pago', brl(d.pago)) + l('Falta', brl(d.restante)) : '')
+    + `<hr><div style="text-align:center">Não é documento fiscal</div>`;
+  window.print();
+}
 $('#criarN').onclick = async () => { try { await api('/api/salao/mesas', 'POST', { quantidade: Number($('#qtd').value) }); $('#qtd').value = ''; carregar(); } catch (e) { aviso(e.message); } };
 $('#criar1').onclick = async () => { try { await api('/api/salao/mesas', 'POST', { nome: $('#nome').value }); $('#nome').value = ''; carregar(); } catch (e) { aviso(e.message); } };
 $('#tirar').addEventListener('click', async (e) => { const b = e.target.closest('[data-tirar]'); if (!b) return; try { await api('/api/salao/mesas/' + b.dataset.tirar, 'DELETE'); carregar(); } catch (er) { aviso(er.message); } });

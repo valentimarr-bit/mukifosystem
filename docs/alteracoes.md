@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-05 — **Salão completo**: trocar de mesa, juntar contas, dividir a conta entre pessoas (cobra cada parte no BALCÃO), imprimir a conta da mesa (58 mm) e garçom por mesa. Migração 0055.
 - 2026-12-05 — **Módulo Salão**: mapa de mesas (`/salao.html`), abrir e fechar conta por mesa pelo BALCÃO (`/venda.html?comanda=`), criar e tirar mesas; módulo ligável pelo superadmin (padrão: Gestor e Caixa). Migração 0054.
 - 2026-12-05 — **Embalagem por canal**: no produto, bloco opcional de embalagem do salão e do delivery (sem duplicar item no cardápio); baixa de estoque e CMV (Produtos e Desempenho) seguem o canal do pedido. Migração 0053.
 - 2026-12-05 — **Upgrade do documento MUKIFO UPGRADE**: telas renomeadas (**BALCÃO**, **KDS**, **Tarefas e produções**, **Impressora**; "Entregar pedido do app" saiu do menu, é a aba Retirada do BALCÃO); cargos **Superadmin / Gestor / Caixa / Operacional**; tarefas com **opcional** e **foto** (opcional ou obrigatória, com "Ver foto" e "Ver outro dia"), botão para imprimir as tarefas de amanhã; **Categorias e impressora** em Produtos; **Feriados e dias de chuva** na lista (ajuste de 25 em 25%); tela inicial com saudação, clima de 3 dias e últimas 3 semanas. Migrações 0050, 0051 e 0052.

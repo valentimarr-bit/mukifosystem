@@ -175,7 +175,13 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 Tela `/salao.html` (menu **🪑 Salão (mesas)**), feita para o celular do garçom.
 - Mostra todas as mesas: **verde = livre**, **laranja = ocupada** (com total, quantidade de itens e há quanto tempo está aberta). Atualiza sozinha a cada 15 segundos.
 - **Mesa livre:** toque nela. O sistema abre a conta da mesa e leva para o **BALCÃO** já na conta dela, para lançar os itens.
-- **Mesa ocupada:** toque nela para voltar à conta (lançar mais itens, **cobrar** e fechar). Quando a conta é paga, a mesa volta a ficar livre.
+- **Mesa ocupada:** toque nela e escolha o que fazer. Quando a conta é paga, a mesa volta a ficar livre.
+  - **🍸 Lançar itens e cobrar (BALCÃO):** abre a conta da mesa no BALCÃO.
+  - **➗ Dividir a conta:** informe quantas pessoas. O sistema mostra a parte de cada uma (os centavos que sobram vão para as primeiras) e o botão **Cobrar** de cada parte abre o BALCÃO já com aquele valor. O que já foi pago é descontado.
+  - **🖨️ Imprimir a conta:** cupom de 58 mm com itens, total e o que já foi pago (não é documento fiscal).
+  - **🔀 Trocar de mesa:** passa a conta para uma mesa **livre**.
+  - **🧩 Juntar contas:** passa os itens desta mesa para a conta de outra mesa ocupada. Só junta se a conta de origem ainda não tem cobrança.
+  - **🧑‍🍳 Garçom da mesa:** o garçom começa sendo quem abriu a mesa; dá para passar para outra pessoa. O nome aparece no mapa.
 - Cada mesa tem **uma conta aberta por vez**; tocar de novo não cria conta repetida.
 - **⚙️ Cuidar das mesas:** crie várias de uma vez (Mesa 1, Mesa 2…) ou uma com nome próprio (Varanda 1). Só dá para **tirar mesa livre**.
 - Venda de mesa conta como **salão** no CMV (embalagem do salão). O **superadmin** liga ou desliga o módulo Salão em Pessoas e permissões; por padrão vale para Gestor e Caixa.

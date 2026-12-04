@@ -44,7 +44,7 @@ async function lerComanda(db, id) {
   return { ...p, itens, cobrancas, pago, pendente, restante: r2(Math.max(0, p.total - pago - pendente)) };
 }
 
-async function recalcular(db, pedidoId) {
+export async function recalcular(db, pedidoId) {
   const t = await db.prepare('SELECT COALESCE(SUM(quantidade * preco), 0) AS total FROM item_pedido WHERE pedido_id = ?').bind(pedidoId).first();
   await db.prepare('UPDATE pedido SET total = ? WHERE id = ?').bind(r2(t.total), pedidoId).run();
   return r2(t.total);

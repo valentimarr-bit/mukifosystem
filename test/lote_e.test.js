@@ -151,3 +151,48 @@ test('salão: criar mesas, abrir conta por mesa, mapa e remoção só de mesa li
   assert.deepEqual((await chamar(env, '/api/salao/mesas')).corpo.mesas.map((x) => x.nome), ['Mesa 2', 'Mesa 3', 'Varanda 1']);
   assert.equal((await chamar(env, '/api/salao/mesas', { nome: 'Mesa 1' })).status, 201, 'nome de mesa removida pode voltar');
 });
+
+test('divisão da conta em centavos', async () => {
+  const { dividirConta } = await import('../src/dominio/salao.js');
+  assert.deepEqual(dividirConta(100, 3), [33.34, 33.33, 33.33]);
+  assert.deepEqual(dividirConta(90, 3), [30, 30, 30]);
+  assert.equal(dividirConta(0.05, 2).reduce((s, x) => s + Math.round(x * 100), 0), 5);
+  assert.throws(() => dividirConta(10, 0)); assert.throws(() => dividirConta(10, 51));
+});
+
+test('salão: trocar de mesa, juntar contas, garçom e conta para imprimir/dividir', async () => {
+  const env = novoEnv();
+  await chamar(env, '/api/salao/mesas', { quantidade: 4 });
+  const mesas = (await chamar(env, '/api/salao/mesas')).corpo.mesas;
+  const [m1, m2, m3] = mesas;
+  const abrir = async (m) => (await chamar(env, `/api/salao/mesas/${m.id}/abrir`, {})).corpo.comanda_id;
+  const c1 = await abrir(m1), c2 = await abrir(m2);
+  const item = (c, nome, q, preco) => env.DB.prepare('INSERT INTO item_pedido (pedido_id, nome, quantidade, preco) VALUES (?, ?, ?, ?)').bind(c, nome, q, preco).run();
+  await item(c1, 'Chopp', 2, 12.5); await item(c2, 'Porção', 1, 40);
+  await env.DB.prepare('UPDATE pedido SET total = 25 WHERE id = ?').bind(c1).run();
+  await env.DB.prepare('UPDATE pedido SET total = 40 WHERE id = ?').bind(c2).run();
+  // conta para dividir
+  const conta = (await chamar(env, `/api/salao/mesas/${m1.id}/conta?pessoas=3`)).corpo;
+  assert.equal(conta.total, 25); assert.deepEqual(conta.partes, [8.34, 8.33, 8.33]); assert.equal(conta.itens[0].nome, 'Chopp');
+  assert.equal((await chamar(env, `/api/salao/mesas/${m3.id}/conta`)).status, 409, 'mesa livre não tem conta');
+  // garçom
+  await chamar(env, '/api/usuarios', { nome: 'Bia', email: 'bia@mukifo.test', senha: 'senha-da-bia', cargo: 'atendente' });
+  assert.equal((await chamar(env, `/api/salao/mesas/${m1.id}/garcom`, { nome: 'Fulano' })).status, 404);
+  assert.equal((await chamar(env, `/api/salao/mesas/${m1.id}/garcom`, { nome: 'Bia' })).status, 200);
+  assert.equal((await chamar(env, '/api/salao/mesas')).corpo.mesas[0].comanda.garcom, 'Bia');
+  assert.ok((await chamar(env, '/api/salao/garcons')).corpo.garcons.includes('Bia'));
+  // trocar: só para mesa livre
+  assert.equal((await chamar(env, `/api/salao/mesas/${m1.id}/transferir`, { para_id: m2.id })).status, 409);
+  assert.equal((await chamar(env, `/api/salao/mesas/${m1.id}/transferir`, { para_id: m3.id })).status, 200);
+  let mapa = (await chamar(env, '/api/salao/mesas')).corpo.mesas;
+  assert.equal(mapa.find((x) => x.id === m1.id).ocupada, false); assert.equal(mapa.find((x) => x.id === m3.id).comanda.id, c1);
+  // juntar: itens da mesa 3 vão para a mesa 2
+  assert.equal((await chamar(env, `/api/salao/mesas/${m3.id}/juntar`, { com_id: m1.id })).status, 409, 'destino livre');
+  const j = await chamar(env, `/api/salao/mesas/${m3.id}/juntar`, { com_id: m2.id });
+  assert.equal(j.status, 200); assert.equal(j.corpo.comanda_id, c2);
+  const c = (await chamar(env, `/api/venda/comandas/${c2}`)).corpo.comanda;
+  assert.equal(c.itens.length, 2); assert.equal(c.total, 65);
+  assert.equal((await chamar(env, `/api/venda/comandas/${c1}`)).status, 404, 'a conta de origem some');
+  mapa = (await chamar(env, '/api/salao/mesas')).corpo.mesas;
+  assert.equal(mapa.filter((x) => x.ocupada).length, 1);
+});
