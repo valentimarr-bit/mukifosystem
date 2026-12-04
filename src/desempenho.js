@@ -52,6 +52,22 @@ export async function tempos(db, de, ate) {
   };
 }
 
+// ---- hora × dia (só quando o período tem mais de 1 dia) ----
+export async function horaPorDia(db, de, ate) {
+  const { results } = await db.prepare(`SELECT p.dia AS dia, CAST(strftime('%H', datetime(p.pago_em, '-3 hours')) AS INTEGER) AS hora, SUM(p.total) AS fat,
+      SUM(COALESCE((SELECT SUM(ip.quantidade) FROM item_pedido ip WHERE ip.pedido_id = p.id), 0)) AS itens
+    FROM pedido p WHERE ${VENDA} AND p.origem IN ('balcao', 'celular') AND p.pago_em IS NOT NULL AND p.dia BETWEEN ? AND ?
+    GROUP BY p.dia, hora ORDER BY hora, p.dia`).bind(de, ate).all();
+  const dias = [...new Set(results.map((r) => r.dia))].sort();
+  const linhas = new Map();
+  for (const r of results) {
+    const l = linhas.get(r.hora) ?? { hora: r.hora, por_dia: {} };
+    l.por_dia[r.dia] = { faturamento: r2(r.fat), itens: r.itens ?? 0 };
+    linhas.set(r.hora, l);
+  }
+  return { dias, linhas: [...linhas.values()].sort((a, b) => a.hora - b.hora) };
+}
+
 // ---- equipe e clientes ----
 export async function extras(db, de, ate) {
   const q = (sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results);
@@ -133,12 +149,12 @@ export async function getDesempenho(request, env, url) {
   const n = Math.round((new Date(ate) - new Date(de)) / 864e5) + 1;
   if (n > 366) return json({ erro: 'Escolha no máximo 1 ano.' }, 400);
   const antesAte = somarDias(de, -1), antesDe = somarDias(de, -n);
-  const [atual, anterior, alertas, esgot, tmp, tmpAnt, ext] = await Promise.all([
+  const [atual, anterior, alertas, esgot, tmp, tmpAnt, ext, horaDia] = await Promise.all([
     periodo(db, de, ate), periodo(db, antesDe, antesAte),
     db.prepare(`SELECT COUNT(*) AS n FROM insumo i WHERE ativo = 1 AND minimo_alerta IS NOT NULL AND COALESCE((SELECT SUM(quantidade) FROM movimento_estoque WHERE insumo_id = i.id), 0) <= minimo_alerta`).first(),
     db.prepare(`SELECT COUNT(*) AS n FROM insumo i WHERE ativo = 1 AND (EXISTS (SELECT 1 FROM movimento_estoque WHERE insumo_id = i.id AND tipo <> 'venda') OR EXISTS (SELECT 1 FROM contagem WHERE insumo_id = i.id))
                 AND COALESCE((SELECT SUM(quantidade) FROM movimento_estoque WHERE insumo_id = i.id), 0) <= 0`).first(),
-    tempos(db, de, ate), tempos(db, antesDe, antesAte), extras(db, de, ate),
+    tempos(db, de, ate), tempos(db, antesDe, antesAte), extras(db, de, ate), n > 1 ? horaPorDia(db, de, ate) : null,
   ]);
   const antes = new Map(anterior.produtos.map((x) => [normalizarNome(x.nome), x]));
   const totalFat = atual.fat || 0;
@@ -147,7 +163,7 @@ export async function getDesempenho(request, env, url) {
   return json({
     de, ate, dias_no_periodo: n, anterior: { de: antesDe, ate: antesAte, fat: anterior.fat, vendas: anterior.vendas, ticket: anterior.ticket },
     variacao: { fat_pct: pct(atual.fat, anterior.fat), vendas_pct: pct(atual.vendas, anterior.vendas), ticket_pct: pct(atual.ticket, anterior.ticket) },
-    ...atual, media_por_dia_semana: [...dow.values()].map((x) => ({ dia: x.dia, media: r2(x.fat / x.dias), dias: x.dias })),
+    ...atual, por_hora_dia: horaDia, media_por_dia_semana: [...dow.values()].map((x) => ({ dia: x.dia, media: r2(x.fat / x.dias), dias: x.dias })),
     estoque: { itens_em_alerta: alertas.n, itens_esgotados: esgot.n },
     tempos: { ...tmp, anterior_total_media: tmpAnt.geral.pago_ate_fim.media }, ...ext,
   });

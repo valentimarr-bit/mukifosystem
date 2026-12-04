@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mukifo · Telão</title>
+<script src="/tema.js"></script>
+<style>
+  :root {
+    --bg: #111111; --card: #1b1b1b; --line: #2c2c2c; --txt: #f2f2f2; --mut: #a8a8a8;
+    --acc: #ffb347; --ok: #4caf50;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg); color: var(--txt);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; min-height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 32px; border-bottom: 2px solid var(--line);
+  }
+  header h1 { margin: 0; font-size: clamp(28px, 4vw, 48px); font-weight: 800; letter-spacing: .5px; }
+  #aviso { color: var(--mut); font-size: clamp(16px, 2vw, 22px); }
+  #somBtn {
+    font: inherit; font-size: clamp(18px, 2.2vw, 24px); font-weight: 700;
+    background: var(--acc); color: #111; border: 0; border-radius: 14px;
+    padding: 12px 22px; cursor: pointer;
+  }
+  #somBtn[hidden] { display: none; }
+  main {
+    flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+  }
+  section { padding: 24px 28px; min-width: 0; }
+  section + section { border-left: 2px solid var(--line); }
+  section h2 {
+    margin: 0 0 18px; font-size: clamp(26px, 3.4vw, 42px); font-weight: 800;
+    text-align: center;
+  }
+  #prep h2 { color: var(--acc); }
+  #pronto h2 { color: var(--ok); }
+  .grade {
+    display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
+    gap: 14px;
+  }
+  .num {
+    min-width: clamp(110px, 13vw, 180px); padding: 18px 22px; text-align: center;
+    background: var(--card); border: 2px solid var(--line); border-radius: 18px;
+    font-size: clamp(56px, 8vw, 120px); font-weight: 900; line-height: 1;
+    font-variant-numeric: tabular-nums;
+    transition: background-color .3s, box-shadow .3s, transform .3s;
+  }
+  #pronto .num { border-color: var(--ok); }
+  .num.novo {
+    background: var(--ok); color: #111; transform: scale(1.08);
+    box-shadow: 0 0 40px var(--ok);
+  }
+  .vazio { color: var(--mut); font-size: clamp(18px, 2.4vw, 28px); padding: 12px; width: 100%; text-align: center; }
+  @media (max-width: 700px) {
+    header { padding: 14px 16px; flex-wrap: wrap; }
+    main { grid-template-columns: 1fr; }
+    section { padding: 18px 14px; }
+    section + section { border-left: 0; border-top: 2px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mukifo</h1>
+  <span id="aviso">Atualizando…</span>
+  <button id="somBtn" type="button">🔔 Tocar som</button>
+</header>
+<main>
+  <section id="prep">
+    <h2>🍳 Preparando</h2>
+    <div id="listaPrep" class="grade"></div>
+  </section>
+  <section id="pronto">
+    <h2>✅ Pronto — retire!</h2>
+    <div id="listaPronto" class="grade"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const INTERVALO_MS = 4000;
+  const $ = (id) => document.getElementById(id);
+  const botaoSom = $('somBtn');
+  const aviso = $('aviso');
+  let audio = null;
+  let primeiraCarga = true;
+  let numerosProntos = new Set();
+
+  /* Os navegadores só deixam tocar som depois de um clique: o botão libera o áudio. */
+  function ligarSom() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audio) audio = new Ctx();
+      if (audio.state === 'suspended') audio.resume();
+    } catch (e) { /* sem áudio neste aparelho: a tela continua funcionando */ }
+    botaoSom.hidden = true;
+  }
+
+  function bipe() {
+    if (!audio) return;
+    try {
+      const osc = audio.createOscillator();
+      const ganho = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      ganho.gain.setValueAtTime(0.3, audio.currentTime);
+      ganho.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.3);
+      osc.connect(ganho); ganho.connect(audio.destination);
+      osc.start(); osc.stop(audio.currentTime + 0.3);
+    } catch (e) { /* ignora falha de áudio */ }
+  }
+
+  function desenhar(lista, div, destaques) {
+    div.textContent = '';
+    if (!lista.length) {
+      const v = document.createElement('div');
+      v.className = 'vazio';
+      v.textContent = div.id === 'listaPronto' ? 'Nenhum pedido pronto agora' : 'Nenhum pedido na fila';
+      div.appendChild(v);
+      return;
+    }
+    for (const item of lista) {
+      const t = document.createElement('div');
+      t.className = 'num' + (destaques.has(item.numero) ? ' novo' : '');
+      t.textContent = item.numero;
+      div.appendChild(t);
+    }
+  }
+
+  async function atualizar() {
+    try {
+      const r = await fetch('/api/telao', { cache: 'no-store' });
+      if (!r.ok) throw new Error('status ' + r.status);
+      const dados = await r.json();
+      const prep = Array.isArray(dados.preparando) ? dados.preparando : [];
+      const pronto = Array.isArray(dados.pronto) ? dados.pronto : [];
+      const agora = new Set(pronto.map((x) => x.numero));
+      const novos = new Set();
+      for (const n of agora) if (!numerosProntos.has(n)) novos.add(n);
+      numerosProntos = agora;
+
+      desenhar(prep, $('listaPrep'), new Set());
+      desenhar(pronto, $('listaPronto'), primeiraCarga ? new Set() : novos);
+      if (!primeiraCarga && novos.size) {
+        bipe();
+        setTimeout(() => {
+          document.querySelectorAll('#listaPronto .num.novo').forEach((el) => el.classList.remove('novo'));
+        }, 3000);
+      }
+      primeiraCarga = false;
+      aviso.textContent = 'Atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } catch (e) {
+      aviso.textContent = 'Sem conexão, tentando de novo…';
+    }
+  }
+
+  botaoSom.addEventListener('click', ligarSom);
+  atualizar();
+  setInterval(atualizar, INTERVALO_MS);
+})();
+</script>
+</body>
+</html>

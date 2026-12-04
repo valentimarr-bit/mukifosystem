@@ -153,7 +153,7 @@ async function pixDoPedido(db, pedidoId) {
 
 async function verStatus(db, request, id) {
   const chave = request.headers.get('X-Chave-Pedido') ?? '';
-  let p = await db.prepare(`SELECT id, token_hash, numero, dia, status, total, nome_cliente, remessa, pago_em, preparo_em,
+  let p = await db.prepare(`SELECT id, token_hash, numero, dia, status, total, nome_cliente, remessa, pago_em, preparo_em, estimado_min,
     (status = 'aguardando_pagamento' AND expira_em < datetime('now')) AS vencido FROM pedido WHERE id = ? AND origem = 'celular'`).bind(id).first();
   // mesma resposta para "não existe" e "chave errada": ninguém consegue descobrir pedidos dos outros
   if (!p || !chave || !iguais(p.token_hash ?? '', await sha256(chave))) return erro('Pedido não encontrado.', 404);
@@ -163,7 +163,7 @@ async function verStatus(db, request, id) {
     db.prepare(`SELECT i.nome, i.quantidade, i.entregue_qtd AS entregue, COALESCE(pr.pronta_entrega, 0) AS pronta FROM item_pedido i
                 LEFT JOIN produto pr ON pr.id = i.produto_id WHERE i.pedido_id = ? ORDER BY i.id`).bind(id).all(),
     ['recebido', 'preparando'].includes(p.status) ? filaDoPedido(db, id, p) : null,
-    esperaDoDia(db),
+    esperaDoDia(db, false),   // o pedido pago já tem a estimativa gravada (estimado_min); aqui não refaz a fila
     p.status === 'aguardando_pagamento' ? Promise.all([lerPix(db), pixDoPedido(db, id)]).then(([pixBar, viaGateway]) =>
       viaGateway ?? gerarPix({ ...pixBar, valor: p.total, txid: `MKF${p.dia.replaceAll('-', '')}${p.numero}` })) : null,
     p.status === 'cancelado' ? db.prepare('SELECT 1 AS x FROM cancelamento WHERE pedido_id = ?').bind(id).first() : null]);
@@ -171,7 +171,7 @@ async function verStatus(db, request, id) {
     id: p.id, numero: p.numero, status: p.status, total: p.total, pago, nome: p.nome_cliente, retirado: p.status === 'entregue',
     cancelado_pelo_bar: p.status === 'cancelado' && !!cancelamento,
     remessa: p.remessa ?? 0,
-    fila, espera,
+    fila, espera, estimado_min: p.estimado_min ?? null, pronto_previsto: p.estimado_min && p.pago_em ? new Date(Date.parse(String(p.pago_em).replace(' ', 'T') + 'Z') + p.estimado_min * 60000).toISOString() : null,
     itens: linhas.map((l) => ({ nome: l.nome, quantidade: l.quantidade, entregue: l.entregue })),
     textos: textosPedido(linhas.map((l) => ({ nome: l.nome, quantidade: l.quantidade, pronta: !!l.pronta })), p.numero),
     pix,

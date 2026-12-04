@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
+<title>Mukifo · Impressão do setor</title><script src="/tema.js"></script>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif}
+header{background:var(--hdr);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}header h1{font-size:22px;margin:0;flex:1}
+main{max-width:640px;margin:0 auto;padding:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+select,button{min-height:56px;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--txt);padding:0 14px}button.prim{background:var(--acc);color:var(--on-acc);border:0;font-weight:800}
+.mut{color:var(--mut);font-size:15px}.estado{font-size:24px;font-weight:800}.ok{color:var(--ok,#4caf50)}.ruim{color:var(--bad,#e53935)}
+.cupom{white-space:pre;font:13px ui-monospace,monospace;background:#fff;color:#000;padding:10px;border-radius:8px;overflow:auto}
+</style></head><body data-sem-botao-visual>
+<header><h1>🖨️ Impressão do setor</h1></header>
+<main>
+  <div class="card"><label class="mut">Este aparelho imprime o setor</label><div style="display:flex;gap:8px;margin-top:6px"><select id="setor" style="flex:1"></select><button class="prim" id="ligar">Começar</button></div>
+    <p class="mut">Precisa do app gratuito <b>RawBT</b> instalado neste Android e pareado com a impressora Bluetooth do setor. Deixe esta página aberta: a cada poucos segundos ela busca os itens novos e manda para a impressora. Cada item sai uma vez só.</p>
+    <label class="mut" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="comp" style="width:24px;height:24px"> Este aparelho também imprime o comprovante do balcão (aparece um botão depois de cada venda)</label></div>
+  <div class="card"><div class="estado" id="estado">Parado</div><p class="mut" id="info"></p><button id="teste">Imprimir um teste</button></div>
+  <div class="card"><b>Último cupom</b><div class="cupom" id="ultimo">—</div></div>
+</main>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/rawbt.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+let setores = [], timer = null, ocupado = false, total = 0;
+const guardado = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+async function api(url, corpo) {
+  const r = await fetch(url, { method: corpo ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() }, body: corpo ? JSON.stringify(corpo) : undefined });
+  const j = await r.json().catch(() => ({})); if (r.status === 401) { Mukifo.pedir(() => {}); throw new Error('Entre de novo'); } if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j;
+}
+const nomeSetor = () => setores.find((s) => s.id === $('#setor').value)?.nome ?? '';
+async function rodada() {
+  if (ocupado || document.hidden) return; ocupado = true;
+  try {
+    const r = await api('/api/impressao?setor=' + encodeURIComponent($('#setor').value));
+    const c = r.cupons[0];
+    if (c) {
+      const texto = Rawbt.cupomSetor(c, nomeSetor());
+      await api('/api/impressao/marcar', { itens: c.itens.map((i) => i.id) });   /* marca antes: se a impressora falhar, reimprime pelo botão de teste ou no balcão */
+      Rawbt.imprimir(texto); total++;
+      $('#ultimo').textContent = texto.replace(/[\x00-\x09\x0b-\x1f]/g, '').replace(/!0|!\x00|E\x01|E\x00|a\x01|a\x00|V\x01|@/g, '');
+    }
+    $('#estado').textContent = 'Ligado ✓'; $('#estado').className = 'estado ok';
+    $('#info').textContent = `${nomeSetor()} · ${total} cupom(ns) nesta sessão · ${r.cupons.length > 1 ? r.cupons.length - 1 + ' na fila' : 'sem fila'}`;
+  } catch (e) { $('#estado').textContent = 'Sem conexão'; $('#estado').className = 'estado ruim'; $('#info').textContent = e.message; }
+  ocupado = false;
+}
+$('#ligar').onclick = () => { guardado('mukifo_setor', $('#setor').value); clearInterval(timer); rodada(); timer = setInterval(rodada, 5000); $('#ligar').textContent = 'Ligado'; };
+$('#teste').onclick = () => Rawbt.imprimir(Rawbt.cupomSetor({ numero: 'TESTE', pago_em: new Date().toISOString(), itens: [{ nome: 'Teste de impressao', quantidade: 1, opcionais: [{ nome: '+ acentuação ok' }] }] }, nomeSetor()));
+$('#comp').checked = guardado('mukifo_rawbt') === 'sim'; $('#comp').onchange = () => guardado('mukifo_rawbt', $('#comp').checked ? 'sim' : 'nao');
+(async () => { try { setores = (await api('/api/impressao/setores')).setores; } catch { setores = []; }
+  const q = new URLSearchParams(location.search).get('setor') || guardado('mukifo_setor');
+  $('#setor').innerHTML = setores.map((s) => `<option value="${s.id}" ${s.id === q ? 'selected' : ''}>${s.nome}</option>`).join('');
+  if (new URLSearchParams(location.search).get('setor')) $('#ligar').click(); })();
+</script></body></html>

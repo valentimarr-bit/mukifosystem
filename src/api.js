@@ -15,6 +15,8 @@ import { rotearInsumos, lerFolgasConfianca } from './insumos.js';
 import { rotearAtividades } from './atividades.js';
 import { comandosProducao } from './producao_insumo.js';
 import { rotearOpcionais } from './opcionais.js';
+import { rotearImpressao } from './impressao.js';
+import { rotearTelao } from './telao.js';
 import { rotearConta, rotearClientes, clienteLogado } from './clientes.js';
 import { rotearWebhookWhats } from './whats_confirmar.js';
 import { rotearCarteira } from './carteira.js';
@@ -515,6 +517,8 @@ export async function rotearApi(request, env, url) {
   if (p.startsWith('/api/fotos')) return rotearFotos(request, env, url);
   if (p.startsWith('/api/venda/')) return rotearVenda(request, env, url);
   if (p.startsWith('/api/cliente/')) return rotearCliente(request, env, url);
+  if (p === '/api/telao') { const r = await rotearTelao(request, env, url); if (r) return r; }   // telão da TV: público, só números
+  if (p.startsWith('/api/impressao')) { const r = await rotearImpressao(request, env, url); if (r) return r; }
   if (p.startsWith('/api/financeiro/')) return rotearFinanceiro(request, env, url);
   if (p.startsWith('/api/pagamentos/')) { const r = await rotearPagamentos(request, env, url); if (r) return r; }
   if (p.startsWith('/api/canais')) { const r = await rotearCanais(request, env, url); if (r) return r; }

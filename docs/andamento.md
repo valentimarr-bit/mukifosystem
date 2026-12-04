@@ -2,6 +2,17 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-04 — lote D: pedidos e telas (branch `lote-d-pedidos`, em cima do lote C)
+**Feito**
+- `migrations/0049_pedidos_telas.sql`: `pedido.estimado_min`, `preparo_pessoas`, `produto.setor`, `item_pedido.impresso_em`.
+- D1: `public/espera.js` (`fator`, `pelaFila`, origem `fila`); `venda.js` (`filaDoDia`, `gravarEstimativa` na quitação; `esperaDoDia(db, comFila)`); status do app devolve `pronto_previsto`.
+- D2: `src/telao.js` (`GET /api/telao`, público, só números) e `public/telao.html`.
+- D3: `src/impressao.js` (`/api/impressao*`, `setorDe`), `public/rawbt.js` (cupom ESC/POS 58 mm, comprovante), `public/impressao.html`; setor no produto.
+- D4: `por_hora_dia` em `src/desempenho.js`, tabela hora × dia e CSV no Desempenho.
+- Testes: `test/lote_d.test.js` (3), `test/telao.test.js`, `test/desempenho_hora_dia.test.js`.
+**Em aberto**
+- Impressão: confirmar marca/modelo das impressoras e testar uma impressão pelo RawBT antes de usar no bar.
+
 ## 2026-12-04 — lote C: cardápio e fichas (branch `lote-c-cardapio`)
 **Feito**
 - `migrations/0048_cardapio_fichas.sql`: `grupo_opcional`, `opcional`, `produto_grupo`, `item_pedido.pai_id`, `ficha_producao`, `insumo.rendimento`, `produto.interno`, `espera_margem_min`.

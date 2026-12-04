@@ -13,6 +13,8 @@ import { carregarPromocoes } from './promocao.js';
 import { precoDaHora, dentroDaAgenda } from './dominio/promocao.js';
 import { iniciarTap, retornoTap, tapLigado, MSG_DESLIGADA } from './infinitetap.js';
 import { carregarGrupos, gruposDoCardapio, escolha } from './opcionais.js';
+import '../public/espera.js';   // mesma conta de tempo do app e da venda (globalThis.Espera)
+const Espera = globalThis.Espera;
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -31,7 +33,7 @@ export function diaDoTurno(agora = new Date()) {
 const id8 = () => [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 async function lerComanda(db, id) {
-  const p = await db.prepare('SELECT id, numero, dia, origem, mesa, nome_cliente, status, pagamento, total, operador, criado_em, pago_em FROM pedido WHERE id = ? AND origem IN (?, ?)').bind(id, 'balcao', 'celular').first();
+  const p = await db.prepare('SELECT id, numero, dia, origem, mesa, nome_cliente, status, pagamento, total, operador, criado_em, pago_em, estimado_min FROM pedido WHERE id = ? AND origem IN (?, ?)').bind(id, 'balcao', 'celular').first();
   if (!p) return null;
   const [{ results: itens }, { results: cobrancas }] = await Promise.all([
     db.prepare('SELECT id, produto_id, nome, quantidade, preco, pai_id FROM item_pedido WHERE pedido_id = ? ORDER BY id').bind(id).all(),
@@ -76,6 +78,7 @@ async function conferirQuitacao(db, pedidoId, operador) {
       .bind(c.origem === 'celular' ? 'recebido' : 'entregue', formas.length === 1 ? formas[0] : 'misto', ultima?.maquininha ?? null, operador, pedidoId).run();
     await darBaixa(db, pedidoId);
     await creditarPontos(db, pedidoId);
+    await gravarEstimativa(db, pedidoId);   // "fica pronto em ~X min" no app e no comprovante do balcão
   } else if (c.status === 'aguardando_pagamento' && !c.cobrancas.some((x) => x.status === 'pendente')) {
     await db.prepare("UPDATE pedido SET status = 'aberta' WHERE id = ?").bind(pedidoId).run();
   }
@@ -83,7 +86,36 @@ async function conferirQuitacao(db, pedidoId, operador) {
 }
 
 /** Espera média de HOJE: dos últimos 10 pedidos prontos do dia, quanto levou do pagamento até ficar pronto. Sem amostra, quem decide é o tempo padrão por produto. */
-export async function esperaDoDia(db) {
+/** Fila do dia (lote D1): minutos de trabalho ainda não prontos (por pedido), pessoas preparando e o fator de correção. */
+export async function filaDoDia(db, padrao = 5) {
+  const dia = diaDoTurno();
+  const [{ results: abertos }, { results: feitos }, cfg] = await Promise.all([
+    db.prepare(`SELECT ip.pedido_id, p.pago_em, SUM((ip.quantidade - ip.entregue_qtd) * COALESCE(pr.tempo_preparo_min, ?)) AS min
+      FROM item_pedido ip JOIN pedido p ON p.id = ip.pedido_id LEFT JOIN produto pr ON pr.id = ip.produto_id
+      WHERE p.dia = ? AND p.pago_em IS NOT NULL AND p.pronto_em IS NULL AND ip.pai_id IS NULL AND ip.pronto_em IS NULL AND COALESCE(pr.pronta_entrega, 0) = 0
+        AND ((p.origem = 'celular' AND p.status IN ('recebido', 'preparando')) OR (p.origem = 'balcao' AND p.status = 'entregue'))
+      GROUP BY ip.pedido_id, p.pago_em ORDER BY p.pago_em`).bind(padrao, dia).all(),
+    db.prepare("SELECT pago_em, pronto_em, estimado_min FROM pedido WHERE dia = ? AND estimado_min > 0 AND pronto_em IS NOT NULL ORDER BY pronto_em DESC LIMIT 10").bind(dia).all(),
+    db.prepare("SELECT valor FROM configuracao WHERE chave = 'preparo_pessoas'").first()]);
+  const min = (a, b) => (Date.parse(String(b).replace(' ', 'T') + 'Z') - Date.parse(String(a).replace(' ', 'T') + 'Z')) / 60000;
+  const fator = Espera.fator(feitos.map((f) => ({ real: min(f.pago_em, f.pronto_em), estimado: f.estimado_min })).filter((a) => a.real >= 0 && a.real <= 120));
+  const pessoas = Number.isInteger(Number(cfg?.valor)) && Number(cfg?.valor) >= 1 ? Number(cfg.valor) : 1;
+  return { pedidos: abertos.map((a) => ({ id: a.pedido_id, pago_em: a.pago_em, min: Number(a.min) || 0 })), pessoas, fator };
+}
+
+/** Grava o tempo estimado do pedido na hora do pagamento (os pagos antes dele estão na frente). */
+async function gravarEstimativa(db, pedidoId) {
+  try {
+    const cfg = await db.prepare("SELECT valor FROM configuracao WHERE chave = 'tempo_padrao_min'").first(), padrao = Number(cfg?.valor) > 0 ? Number(cfg.valor) : 5;
+    const f = await filaDoDia(db, padrao), meu = f.pedidos.find((x) => x.id === pedidoId); if (!meu) return null;
+    const frente = f.pedidos.filter((x) => x.id !== pedidoId && x.pago_em <= meu.pago_em).reduce((s, x) => s + x.min, 0);
+    const est = Espera.pelaFila({ frente_min: frente + meu.min, pessoas: f.pessoas, fator: f.fator, padrao });
+    await db.prepare('UPDATE pedido SET estimado_min = ? WHERE id = ?').bind(est, pedidoId).run();
+    return est;
+  } catch { return null; }
+}
+
+export async function esperaDoDia(db, comFila = true) {
   const [{ results }, cfg] = await Promise.all([
     db.prepare("SELECT pago_em, pronto_em FROM pedido WHERE dia = ? AND origem IN ('balcao', 'celular') AND pago_em IS NOT NULL AND pronto_em IS NOT NULL ORDER BY pronto_em DESC LIMIT 10").bind(diaDoTurno()).all(),
     db.prepare("SELECT chave, valor FROM configuracao WHERE chave IN ('tempo_padrao_min', 'espera_margem_min')").all()]);
@@ -91,7 +123,9 @@ export async function esperaDoDia(db) {
   const mins = results.map((r) => (Date.parse(String(r.pronto_em).replace(' ', 'T') + 'Z') - Date.parse(String(r.pago_em).replace(' ', 'T') + 'Z')) / 60000).filter((x) => Number.isFinite(x) && x >= 0 && x <= 90);
   const padrao = Number(conf.tempo_padrao_min) > 0 ? Number(conf.tempo_padrao_min) : 5;
   const margem = [0, 5, 10, 15].includes(Number(conf.espera_margem_min)) ? Number(conf.espera_margem_min) : 0;   // o tempo vira faixa: "5 a 15 min"
-  return { media_min: mins.length ? Math.round((mins.reduce((a, b) => a + b, 0) / mins.length) * 10) / 10 : null, amostra: mins.length, padrao_min: padrao, margem_min: margem };
+  const fila = comFila ? await filaDoDia(db, padrao).catch(() => null) : null;
+  return { media_min: mins.length ? Math.round((mins.reduce((a, b) => a + b, 0) / mins.length) * 10) / 10 : null, amostra: mins.length, padrao_min: padrao, margem_min: margem,
+    ...(fila ? { fila_min: Math.round(fila.pedidos.reduce((s, x) => s + x.min, 0) * 10) / 10, pessoas: fila.pessoas, fator: fila.fator } : {}) };
 }
 
 // Micro-cache do cardápio por isolate, só no Cloudflare (fora dele, como nos testes, não guarda nada).

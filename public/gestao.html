@@ -333,6 +333,7 @@
     <input type="file" id="prodCamera" accept="image/*" capture="environment" hidden>
     <label for="prodNome">Nome (igual ao do sistema de vendas)</label><input id="prodNome" autocomplete="off">
     <label class="chk"><input type="checkbox" id="prodPronta"> Pronta entrega (não passa pela produção — o cliente só busca no balcão)</label>
+    <label>Setor de preparo (impressora) <select id="prodSetor"><option value="">Pela categoria</option><option value="drinks">Drinks</option><option value="bebidas">Bebidas</option><option value="cozinha">Cozinha</option><option value="balcao">Balcão</option></select></label>
     <label class="chk"><input type="checkbox" id="prodInterno"> Comida da equipe (interno: não aparece no cardápio, na venda nem no app)</label>
     <label for="prodTempo">Tempo de preparo (min) — vazio usa o padrão</label><input id="prodTempo" inputmode="decimal" placeholder="ex.: 4">
     <label for="prodPreco">Preço de venda (R$)</label><input id="prodPreco" inputmode="decimal" placeholder="ex.: 18,00">
@@ -568,7 +569,7 @@ async function abrirProduto(id) {
   } catch (e) { return alertar(e.message, 'neg'); }
   $('#prodTitulo').textContent = id ? 'Editar produto' : 'Novo produto';
   $('#prodNome').value = pEdit.nome;
-  $('#prodPronta').checked = !!pEdit.pronta_entrega; $('#prodInterno').checked = !!pEdit.interno;
+  $('#prodPronta').checked = !!pEdit.pronta_entrega; $('#prodInterno').checked = !!pEdit.interno; $('#prodSetor').value = pEdit.setor || '';
   $('#prodTempo').value = pEdit.tempo_preparo_min == null ? '' : String(pEdit.tempo_preparo_min).replace('.', ',');
   $('#prodPreco').value = pEdit.preco_venda == null ? '' : String(pEdit.preco_venda).replace('.', ',');
   $('#prodCategoria').value = pEdit.categoria ?? '';
@@ -666,7 +667,7 @@ $('#prodSalvar').addEventListener('click', async () => {
   const ruim = campos.find((l) => l.querySelector('.fi-insumo').value.trim() && !insumoPorNome(l.querySelector('.fi-insumo').value));
   if (ruim) { $('#prodMsg').textContent = `Não achei o ingrediente “${ruim.querySelector('.fi-insumo').value}”. Escolha um da lista que aparece ao digitar.`; return; }
   const ficha = campos.map((l) => ({ insumo_id: insumoPorNome(l.querySelector('.fi-insumo').value)?.id ?? null, quantidade: lerNumero(l.querySelector('.fi-qtd').value) }));
-  const corpo = { nome: $('#prodNome').value, categoria: $('#prodCategoria').value.trim() || null, preco_venda: lerNumero($('#prodPreco').value), tempo_preparo_min: lerNumero($('#prodTempo').value), pronta_entrega: $('#prodPronta').checked, interno: $('#prodInterno').checked, baixa_estoque: $('#prodBaixa').checked, ativo: pEdit.id ? $('#prodAtivo').checked : true, ficha };
+  const corpo = { nome: $('#prodNome').value, categoria: $('#prodCategoria').value.trim() || null, preco_venda: lerNumero($('#prodPreco').value), tempo_preparo_min: lerNumero($('#prodTempo').value), pronta_entrega: $('#prodPronta').checked, interno: $('#prodInterno').checked, setor: $('#prodSetor').value || null, baixa_estoque: $('#prodBaixa').checked, ativo: pEdit.id ? $('#prodAtivo').checked : true, ficha };
   $('#prodSalvar').disabled = true;
   try {
     await chamar(pEdit.id ? '/api/produtos/' + pEdit.id : '/api/produtos', pEdit.id ? 'PUT' : 'POST', corpo);
@@ -840,6 +841,7 @@ async function carregarDesempenho() {
   if (d.estoque.itens_esgotados) avisos.push(`${d.estoque.itens_esgotados} item(ns) esgotado(s) agora: ruptura é venda perdida.`);
   if (d.cancelamentos.qtd) avisos.push(`${d.cancelamentos.qtd} cancelamento(s) somando ${brl(d.cancelamentos.valor)}.`);
   if (d.diferenca_sumiu > 0) avisos.push(`Contagem: sumiram ${brl(d.diferenca_sumiu)} em estoque (diferença negativa).`);
+  dpUltimoHoraDia = d.por_hora_dia ?? null;
   $('#dpCorpo').innerHTML = `<div class="dp-grid">${card('Faturamento', brl(d.fat), pctTxt(d.variacao.fat_pct))}${card('Vendas', d.vendas, pctTxt(d.variacao.vendas_pct) + '<div class="mut">só as lançadas aqui (relatório importado não conta)</div>')}
     ${card('Ticket médio', brl(d.ticket), pctTxt(d.variacao.ticket_pct))}${card('Itens por venda', String(d.itens_por_venda).replace('.', ','))}
     ${card('Lucro bruto (est.)', d.margem_pct == null ? '—' : brl(d.lucro_bruto), d.margem_pct == null ? '' : `margem ${String(d.margem_pct).replace('.', ',')}% · custo ${brl(d.cmv)}`)}
@@ -849,6 +851,7 @@ async function carregarDesempenho() {
     + temposHtml(d) + pessoasHtml(d)
     + caixa('Faturamento por dia', barras(d.dias, (x) => x.dia.split('-').reverse().slice(0, 2).join('/'), (x) => x.fat, brl))
     + caixa('Horário de pico (venda no Mukifo)', barras(d.hora, (x) => String(x.hora).padStart(2, '0') + 'h', (x) => x.fat, brl), 'Só vendas lançadas aqui; relatório importado não traz o horário.')
+    + horaDiaHtml(d.por_hora_dia)
     + caixa('Média por dia da semana', barras(d.media_por_dia_semana, (x) => `${x.dia} (${x.dias}×)`, (x) => x.media, brl))
     + caixa('Desempenho por produto', produtosHtml(d), 'Todos os produtos vendidos no período. Toque no título da coluna para ordenar. “vs anterior” compara a quantidade com o período anterior de mesmo tamanho.')
     + caixa('Mais vendidos (quantidade)', barras(d.top_qtd, (x) => x.nome, (x) => x.qtd, (v) => fmt(v, 0)))
@@ -861,6 +864,30 @@ async function carregarDesempenho() {
     + (d.sem_ficha.length ? caixa('Vendidos sem ficha técnica', barras(d.sem_ficha, (x) => x.nome, (x) => x.fat, brl), 'Sem ficha o custo não é calculado e o estoque não baixa. Cadastre a ficha.') : '');
 }
 $('#dpPeriodo').onchange = carregarDesempenho;
+/* hora × dia: tabela na tela e CSV (guarda o último relatório para o botão de baixar) */
+let dpUltimoHoraDia = null;
+const dataCurta = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
+function horaDiaHtml(h) {
+  if (!h || !h.dias.length) return '';
+  const cab = `<tr><th>Hora</th>${h.dias.map((x) => `<th>${dataCurta(x)}</th>`).join('')}</tr>`;
+  const corpo = h.linhas.map((l) => `<tr><td>${String(l.hora).padStart(2, '0')}h</td>${h.dias.map((x) => { const c = l.por_dia[x]; return c ? `<td>${brl(c.faturamento)}<div class="mut" style="font-size:.8em">${fmt(c.itens, 0)} itens</div></td>` : '<td class="mut">—</td>'; }).join('')}</tr>`).join('');
+  return caixa('Hora × dia', `<div style="overflow-x:auto"><table data-sem-card><thead>${cab}</thead><tbody>${corpo}</tbody></table></div><p><button class="btn" data-csv-hora-dia>⬇️ Baixar CSV (hora × dia)</button></p>`, 'Faturamento e número de itens de cada hora, dia a dia, no período.');
+}
+function baixarCsvHoraDia() {
+  const h = dpUltimoHoraDia;
+  if (!h || !h.dias.length) return;
+  const celula = (v) => { const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const numero = (v) => v == null ? '' : String(v).replace('.', ',');
+  const cabecalho = ['Hora', ...h.dias.flatMap((x) => [dataCurta(x) + ' faturamento (R$)', dataCurta(x) + ' itens'])];
+  const linhas = h.linhas.map((l) => [String(l.hora).padStart(2, '0') + 'h', ...h.dias.flatMap((x) => { const c = l.por_dia[x]; return c ? [numero(c.faturamento), c.itens] : ['', '']; })]);
+  const texto = '﻿' + [cabecalho, ...linhas].map((r) => r.map(celula).join(';')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `hora-por-dia_${h.dias[0]}_${h.dias[h.dias.length - 1]}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('#dpCorpo').addEventListener('click', (e) => { if (e.target.closest('[data-csv-hora-dia]')) baixarCsvHoraDia(); });
 
 // ---- combos ----
 let combosLista = [], cbEdit = null, cbItens = [], prodBase = [];
