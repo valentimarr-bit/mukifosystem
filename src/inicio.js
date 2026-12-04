@@ -31,9 +31,9 @@ async function clima() {
 }
 
 /** Últimas 3 ocorrências do mesmo dia da semana de `hoje` (sem contar hoje). */
-export async function ultimasSemanas(db, hoje) {
-  const datas = [7, 14, 21].map((n) => { const [y, m, d] = hoje.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10); });
-  const { results } = await db.prepare(`SELECT p.dia AS dia, COUNT(*) AS pedidos, COALESCE(SUM(p.total), 0) AS fat FROM pedido p WHERE ${VENDA} AND p.dia IN (?, ?, ?) GROUP BY p.dia`).bind(...datas).all();
+export async function ultimasSemanas(db, hoje, n = 3) {
+  const datas = Array.from({ length: n }, (_, i) => 7 * (i + 1)).map((n) => { const [y, m, d] = hoje.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10); });
+  const { results } = await db.prepare(`SELECT p.dia AS dia, COUNT(*) AS pedidos, COALESCE(SUM(p.total), 0) AS fat FROM pedido p WHERE ${VENDA} AND p.dia IN (${datas.map(() => '?').join(',')}) GROUP BY p.dia`).bind(...datas).all();
   const por = new Map(results.map((r) => [r.dia, r]));
   return datas.map((dia) => ({ dia, pedidos: por.get(dia)?.pedidos ?? 0, faturamento: Math.round((por.get(dia)?.fat ?? 0) * 100) / 100 }));
 }
@@ -74,7 +74,7 @@ export async function rotearInicio(request, env, url) {
   if (!eu) return erro('Entre com seu nome e senha', 401);
   if (request.method !== 'GET' || url.pathname !== '/api/inicio/resumo') return null;
   const ver = eu.papel === 'superadmin' || ['desempenho', 'financeiro', 'caixa'].some((m) => eu.modulos?.includes(m));   // faturamento só para quem já vê números
-  const hoje = diaDoTurno();
-  const [tempo, semanas] = await Promise.all([clima(), ver ? ultimasSemanas(env.DB, hoje) : null]);
-  return json({ dia: hoje, clima: tempo, semanas, insight: montarInsight({ hoje, semanas, clima: tempo }) });
+  const hoje = diaDoTurno(), n = Math.min(12, Math.max(3, Number(url.searchParams.get('semanas')) || 6));
+  const [tempo, semanas] = await Promise.all([clima(), ver ? ultimasSemanas(env.DB, hoje, n) : null]);
+  return json({ dia: hoje, clima: tempo, semanas, insight: montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo }) });
 }
