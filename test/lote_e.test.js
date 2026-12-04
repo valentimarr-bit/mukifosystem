@@ -1,0 +1,97 @@
+// Lote E (MUKIFO UPGRADE): tarefa opcional e com foto, impressora por categoria, previsão de feriado/chuva, início e cargos.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import worker from '../src/worker.js';
+import { criarD1 } from './d1-falso.js';
+import { setorDe } from '../src/impressao.js';
+import { fatoresDaSemana, percentualValido } from '../src/dominio/previsao.js';
+import { estoqueMinimo } from '../src/dominio/estoque.js';
+import { papelDe, modulosDe, NOME_CARGO, PADRAO_OPERACIONAL } from '../src/dominio/modulos.js';
+import { descreverTempo } from '../src/inicio.js';
+
+const arq = (p) => fileURLToPath(new URL(p, import.meta.url));
+const migracoes = readdirSync(arq('../migrations/')).filter((f) => f.endsWith('.sql')).sort().map((f) => arq('../migrations/' + f));
+const ADMIN = { authorization: 'Bearer segredo-teste' };
+const novoEnv = () => ({ DB: criarD1([...migracoes, arq('../seed/seed.sql')]), ASSETS: { fetch: () => new Response('x') }, ADMIN_TOKEN: 'segredo-teste' });
+const chamar = async (env, caminho, corpo, metodo) => {
+  const r = await worker.fetch(new Request('https://mukifo.test' + caminho, { method: metodo ?? (corpo ? 'POST' : 'GET'), body: corpo ? JSON.stringify(corpo) : undefined, headers: { 'content-type': 'application/json', ...ADMIN } }), env);
+  const t = await r.text(); let j = t; try { j = JSON.parse(t); } catch { /* binário ou texto */ }
+  return { status: r.status, corpo: j, tipo: r.headers.get('content-type') };
+};
+const FOTO = 'data:image/jpeg;base64,' + Buffer.from('foto-de-teste').toString('base64');
+
+test('tarefa com foto obrigatória só conclui com foto; opcional não atrasa nem entra na chegada', async () => {
+  const env = novoEnv();
+  const t = await chamar(env, '/api/atividades', { nome: 'Foto do banheiro', tipo: 'tarefa', minutos: 10, horario_limite: '00:01', foto_modo: 'obrigatoria' });
+  const o = await chamar(env, '/api/atividades', { nome: 'Lustrar balcão', tipo: 'tarefa', minutos: 30, horario_limite: '00:01', opcional: true, dias: [0, 2, 3, 4, 5, 6] });
+  assert.equal(t.status, 201); assert.equal(o.status, 201);
+  const hoje = (await chamar(env, '/api/atividades')).corpo;
+  const a = hoje.atividades.find((x) => x.id === t.corpo.id), b = hoje.atividades.find((x) => x.id === o.corpo.id);
+  assert.equal(a.foto_modo, 'obrigatoria'); if (b) { assert.equal(b.opcional, true); assert.equal(b.atrasada, false); }
+  assert.equal((await chamar(env, `/api/atividades/${t.corpo.id}/feito`, { dia: hoje.dia })).status, 400, 'sem foto não conclui');
+  assert.equal((await chamar(env, `/api/atividades/${t.corpo.id}/feito`, { dia: hoje.dia, foto: 'não é base64!' })).status, 400);
+  const ok = await chamar(env, `/api/atividades/${t.corpo.id}/feito`, { dia: hoje.dia, foto: FOTO });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.corpo.atividades.find((x) => x.id === t.corpo.id).feita.tem_foto, true);
+  const img = await chamar(env, `/api/atividades/${t.corpo.id}/foto?dia=${hoje.dia}`);
+  assert.equal(img.status, 200); assert.equal(img.tipo, 'image/jpeg');
+  const ch = (await chamar(env, `/api/atividades/chegada?dia=${hoje.dia}`)).corpo;
+  assert.ok(!JSON.stringify(ch.plano).includes('Lustrar'), 'opcional não muda o horário de chegada');
+});
+
+test('impressora por categoria: o escolhido na categoria vale, o do produto vale mais', async () => {
+  const mapa = new Map([['Petiscos', 'bebidas']]);
+  assert.equal(setorDe(null, 'Petiscos', mapa), 'bebidas');
+  assert.equal(setorDe('cozinha', 'Petiscos', mapa), 'cozinha');
+  assert.equal(setorDe(null, 'Petiscos'), 'balcao');
+  const env = novoEnv();
+  const l = await chamar(env, '/api/impressao/categorias');
+  assert.equal(l.status, 200); assert.ok(l.corpo.categorias.length > 0);
+  const cat = l.corpo.categorias[0].categoria;
+  assert.equal((await chamar(env, '/api/impressao/categorias', { categoria: cat, setor: 'xyz' }, 'PUT')).status, 400);
+  assert.equal((await chamar(env, '/api/impressao/categorias', { categoria: cat, setor: 'cozinha' }, 'PUT')).status, 200);
+  assert.equal((await chamar(env, '/api/impressao/categorias')).corpo.categorias.find((c) => c.categoria === cat).setor, 'cozinha');
+  assert.equal((await chamar(env, '/api/impressao/categorias', { categoria: cat, setor: '' }, 'PUT')).status, 200);
+  assert.equal((await chamar(env, '/api/impressao/categorias')).corpo.categorias.find((c) => c.categoria === cat).setor, null);
+});
+
+test('previsão: passos de 25, fator por dia da semana e efeito no estoque mínimo', async () => {
+  assert.ok(percentualValido(25) && percentualValido(-50) && !percentualValido(30) && !percentualValido(0) && !percentualValido(400));
+  // 2026-12-04 é sexta; sábado 05/12 com +50% → fator 1,5 só no sábado (posição 4)
+  const f = fatoresDaSemana([{ data: '2026-12-05', percentual: 50 }, { data: '2026-12-05', percentual: -25 }, { data: '2026-12-08', percentual: -100 }], '2026-12-04');
+  assert.deepEqual(f, [0, 1, 1, 1, 1.25, 1]);   // terça 08/12 zerada; sábado soma +50 e −25
+  const ins = { arredondamento: 'inteiro_cima' }, c = [10, 10, 10, 10, 10, 10];
+  assert.equal(estoqueMinimo(ins, c, 'quinta', 0), 40);
+  assert.equal(estoqueMinimo(ins, c, 'quinta', 0, 0, [1, 1, 1, 1, 1.5, 1]), 45);
+  const env = novoEnv();
+  assert.equal((await chamar(env, '/api/previsao/ajustes', { data: '2020-01-01', percentual: 25 })).status, 400, 'data passada');
+  assert.equal((await chamar(env, '/api/previsao/ajustes', { data: '2099-01-01', percentual: 30 })).status, 400, 'fora do passo de 25');
+  const n = await chamar(env, '/api/previsao/ajustes', { data: '2099-01-01', tipo: 'chuva', percentual: -25 });
+  assert.equal(n.status, 201);
+  assert.equal((await chamar(env, '/api/previsao/ajustes')).corpo.ajustes.length, 1);
+  assert.equal((await chamar(env, `/api/previsao/ajustes/${n.corpo.id}`, null, 'DELETE')).status, 200);
+  assert.equal((await chamar(env, '/api/previsao/ajustes')).corpo.ajustes.length, 0);
+});
+
+test('cargos: Superadmin, Gestor, Caixa e Operacional', () => {
+  assert.deepEqual(NOME_CARGO, { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' });
+  assert.equal(papelDe({ papel: 'gerente', cargo: 'operacional' }), 'operacional');
+  assert.deepEqual(modulosDe({ papel: 'gerente', cargo: 'operacional', modulos: null }), PADRAO_OPERACIONAL);
+});
+
+test('criar login Operacional pela API', async () => {
+  const env = novoEnv();
+  const r = await chamar(env, '/api/usuarios', { nome: 'Zé', email: 'ze@mukifo.test', senha: 'senha-do-ze', cargo: 'operacional' });
+  assert.equal(r.status, 200);
+  const lista = (await chamar(env, '/api/usuarios')).corpo;
+  assert.equal(lista.find((u) => u.nome === 'Zé').papel, 'operacional');
+});
+
+test('início: clima e últimas 3 semanas', async () => {
+  assert.equal(descreverTempo(0).icone, '☀️'); assert.equal(descreverTempo(63).texto, 'Chuva'); assert.equal(descreverTempo(95).texto, 'Temporal');
+  const env = novoEnv();
+  const r = await chamar(env, '/api/inicio/resumo');
+  assert.equal(r.status, 200); assert.equal(r.corpo.semanas.length, 3);
+});

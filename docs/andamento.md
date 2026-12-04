@@ -2,6 +2,18 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-05 — upgrade do MUKIFO UPGRADE.docx (branch `upgrade-mukifo`)
+**Feito**
+- Renomes: BALCÃO, KDS, Tarefas e produções, Impressora (menu e títulos); item de menu "Entregar pedido do app" removido (aba Retirada do BALCÃO).
+- Cargos: `NOME_CARGO` = Superadmin / Gestor / Caixa (`atendente`) / Operacional (novo, módulos `producao` + `atividades`). Ids internos não mudaram.
+- `migrations/0050`: `atividade.opcional`, `atividade.foto_modo`, `atividade_feita.foto_b64`. Rota `GET /api/atividades/:id/foto?dia=`. Tela com foto (reduzida a 800 px no celular), "Ver outro dia" e imprimir amanhã.
+- `migrations/0051` `categoria_setor` + `/api/impressao/categorias` + caixa "Categorias e impressora" em Produtos.
+- `migrations/0052` `previsao_ajuste` + `src/previsao.js` + `src/dominio/previsao.js`; `estoqueMinimo`/`painelEstoque` aceitam `fatores` (um por dia, terça…domingo); caixa "Feriados e dias de chuva" na aba da lista.
+- `src/inicio.js` (`/api/inicio/resumo`: clima Open-Meteo no servidor, porque a CSP bloqueia chamada do navegador; últimas 3 semanas só para quem vê números) e saudação/frase em `public/inicio.html`.
+- Testes: `test/lote_e.test.js` (6).
+**Em aberto (ver relatório de perguntas)**
+- Item 6 (tipos de maquininha), item 7 ("otimizar"), gamificação da página inicial, imprimir tarefas de amanhã automaticamente ao fechar o caixa (hoje é um botão), promoção em destaque também no BALCÃO.
+
 ## 2026-12-04 — lote D: pedidos e telas (branch `lote-d-pedidos`, em cima do lote C)
 **Feito**
 - `migrations/0049_pedidos_telas.sql`: `pedido.estimado_min`, `preparo_pessoas`, `produto.setor`, `item_pedido.impresso_em`.

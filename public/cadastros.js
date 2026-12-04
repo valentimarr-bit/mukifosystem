@@ -9,7 +9,7 @@ window.Cadastros = (() => {
     const r = await fetch(url, { method: m, body: ['POST', 'PUT'].includes(m) ? JSON.stringify(corpo || {}) : undefined, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() } });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j;
   };
-  const CARGO = { gerente: 'Gerente', atendente: 'Atendente' };
+  const CARGO = { gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
   const aviso = (el, t, ruim) => { el.innerHTML = t ? `<p class="${ruim ? 'neg' : 'pos'}">${esc(t)}</p>` : ''; };
   const dlgCss = 'max-width:94vw;width:480px;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:18px';
 

@@ -162,6 +162,11 @@
   </section>
 
   <section id="lista" hidden>
+    <details id="prevBox" style="margin-bottom:10px"><summary class="btn" style="display:inline-block">🌧️ Feriados e dias de chuva</summary>
+      <p class="mut">Avise o sistema de um dia que vai vender mais ou menos que o normal. O recomendado daquele dia sobe ou desce na hora de calcular a compra. Escolha de 25% em 25%.</p>
+      <div class="bar"><input type="date" id="prevData" aria-label="Data"><select id="prevTipo" aria-label="Motivo"><option value="feriado">Feriado</option><option value="chuva">Chuva</option><option value="outro">Outro</option></select><select id="prevPct" aria-label="Ajuste"></select><button class="btn prim" id="prevAdd" type="button">Adicionar</button></div>
+      <div id="prevLista"></div><div class="mut" id="prevMsg"></div>
+    </details>
     <p class="mut">Aqui fica o que o sistema <b>recomenda comprar</b>: o estoque recomendado de cada item menos o que você tem agora (as vendas já saíram do estoque). A <b>lista de compras</b> de verdade é a que sai daqui para o celular (/compras).</p>
     <div class="bar">
       <button class="btn" data-ld="segunda">Recomendado de segunda</button><button class="btn" data-ld="quinta">Recomendado de quinta</button><button class="btn" data-ld="estoque">📦 Gerar pelo estoque</button>
@@ -183,6 +188,7 @@
     <div class="bar"><button class="btn prim" id="novoProduto">＋ Novo produto</button><input id="pBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><button class="btn" id="verArquivados">Ver arquivados</button></div>
     <p class="mut">Toque num produto para editar nome, preço e ficha. CMV = custo dos ingredientes pela ficha. Enquanto não houver compra registrada, o custo usa o preço estimado da planilha.</p>
     <table><thead><tr><th>Produto</th><th>Preço</th><th>CMV</th><th class="larga">Lucro</th><th>Lucro %</th><th></th></tr></thead><tbody id="tbProdutos"></tbody></table>
+    <details id="catBox" style="margin:10px 0"><summary class="btn" style="display:inline-block">🗂️ Categorias e impressora</summary><p class="mut">Escolha em qual impressora sai cada categoria. O setor escolhido dentro do produto continua valendo mais. “Automático” usa o nome da categoria.</p><div id="catLista"></div></details>
     <div id="arquivadosBox" hidden><h3>Arquivados</h3><p class="mut">Produtos que já foram vendidos e saíram do cardápio. Continuam no histórico e no custo. Toque em Restaurar para voltarem.</p><div id="listaArquivados"></div></div>
   </section>
 
@@ -279,7 +285,7 @@
       <p class="mut">Cada linha é um módulo e cada coluna, uma pessoa. Toque na caixinha para ligar ou desligar: salva na hora. A coluna <b>Sistema (todos)</b> desliga o módulo para todo mundo, inclusive para você; nada é apagado. Toque no nome da pessoa para marcar ou desmarcar tudo. O servidor bloqueia o que não está marcado, não só esconde o botão.</p>
       <div id="permissoes"></div>
       <h3>Adicionar pessoa</h3>
-      <div class="bar"><input id="uNome" placeholder="Nome"><input id="uSenha" type="password" placeholder="Senha provisória (mín. 6)" autocomplete="new-password"><input id="uEmail" type="email" placeholder="E-mail (obrigatório)" autocomplete="off"><select id="uCargo" aria-label="Cargo"><option value="gerente">Gerente</option><option value="atendente">Atendente</option></select><button class="btn prim" id="uCriar">Adicionar</button></div>
+      <div class="bar"><input id="uNome" placeholder="Nome"><input id="uSenha" type="password" placeholder="Senha provisória (mín. 6)" autocomplete="new-password"><input id="uEmail" type="email" placeholder="E-mail (obrigatório)" autocomplete="off"><select id="uCargo" aria-label="Cargo"><option value="gerente">Gestor</option><option value="atendente">Caixa</option><option value="operacional">Operacional</option></select><button class="btn prim" id="uCriar">Adicionar</button></div>
       <p class="mut">A pessoa vai criar a própria senha no primeiro acesso.</p>
       <div class="bar"><button class="btn" id="lgCriar" type="button">Criar logins iniciais (Gerente e Atendente)</button></div>
       <h3>Pedidos pelo celular (Pix)</h3>
@@ -495,6 +501,20 @@ $('#busca').addEventListener('input', desenharEstoque);
 $('#soAlerta').addEventListener('change', desenharEstoque);
 
 document.querySelectorAll('[data-ld]').forEach((b) => b.addEventListener('click', () => { $('#dia').value = b.dataset.ld; carregarLista(); }));
+const PREV_PCTS = [-100, -75, -50, -25, 25, 50, 75, 100, 125, 150, 200, 300];
+$('#prevPct').innerHTML = PREV_PCTS.map((n) => `<option value="${n}" ${n === 25 ? 'selected' : ''}>${n > 0 ? '+' : '−'}${Math.abs(n)}%</option>`).join('');
+async function carregarPrevisao() {
+  try {
+    const d = await chamar('/api/previsao/ajustes', 'GET');
+    $('#prevLista').innerHTML = d.ajustes.map((a) => `<div class="bar"><span style="flex:1">${new Date(a.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${esc(a.tipo)}${a.motivo ? ' · ' + esc(a.motivo) : ''} · <b>${a.percentual > 0 ? '+' : '−'}${Math.abs(a.percentual)}%</b></span><button class="btn" data-prevdel="${a.id}" type="button">Tirar</button></div>`).join('') || '<p class="mut">Nenhum ajuste marcado.</p>';
+  } catch (e) { $('#prevLista').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
+}
+$('#prevBox').addEventListener('toggle', () => { if ($('#prevBox').open) carregarPrevisao(); });
+$('#prevAdd').addEventListener('click', async () => {
+  try { await chamar('/api/previsao/ajustes', 'POST', { data: $('#prevData').value, tipo: $('#prevTipo').value, percentual: Number($('#prevPct').value) }); $('#prevMsg').textContent = 'Anotado. Gere a lista de novo para ver o efeito.'; carregarPrevisao(); }
+  catch (e) { $('#prevMsg').textContent = e.message; }
+});
+$('#prevLista').addEventListener('click', async (e) => { const b = e.target.closest('[data-prevdel]'); if (!b) return; try { await chamar('/api/previsao/ajustes/' + b.dataset.prevdel, 'DELETE'); carregarPrevisao(); } catch (er) { $('#prevMsg').textContent = er.message; } });
 async function carregarLista() {
   document.querySelectorAll('[data-ld]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.ld === $('#dia').value));
   lista = await api('/api/lista-compras?dia=' + $('#dia').value);
@@ -526,6 +546,14 @@ $('#copiarZap').addEventListener('click', async () => {
 });
 
 let produtosLista = [];
+async function carregarCategorias() {
+  try {
+    const d = await chamar('/api/impressao/categorias', 'GET');
+    $('#catLista').innerHTML = d.categorias.map((c) => `<div class="bar"><span style="flex:1">${esc(c.categoria)}</span><select data-cat="${esc(c.categoria)}" aria-label="Impressora de ${esc(c.categoria)}"><option value="">Automático</option>${d.setores.map((s) => `<option value="${s.id}" ${c.setor === s.id ? 'selected' : ''}>${esc(s.nome)}</option>`).join('')}</select></div>`).join('') || '<p class="mut">Nenhuma categoria ainda.</p>';
+  } catch (e) { $('#catLista').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
+}
+$('#catBox').addEventListener('toggle', () => { if ($('#catBox').open) carregarCategorias(); });
+$('#catLista').addEventListener('change', async (e) => { const s = e.target.closest('[data-cat]'); if (!s) return; try { await chamar('/api/impressao/categorias', 'PUT', { categoria: s.dataset.cat, setor: s.value }); } catch (er) { alert(er.message); carregarCategorias(); } });
 async function carregarProdutos() {
   const [p] = await Promise.all([api('/api/produtos'), Fotos.carregar()]);
   p.sort((a, b) => (b.tem_ficha - a.tem_ficha) || ((a.lucro_pct ?? 999) - (b.lucro_pct ?? 999)));
@@ -931,7 +959,7 @@ async function chamarConta(url, corpo, metodo = 'POST') {
   if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status);
   return j;
 }
-const ROTULO_CARGO = { superadmin: 'Dono', gerente: 'Gerente', atendente: 'Atendente' };
+const ROTULO_CARGO = { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
 async function carregarConta() {
   try {
     const { usuario } = await chamarConta('/api/auth/eu', null, 'GET');

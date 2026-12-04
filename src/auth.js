@@ -1,6 +1,6 @@
 // Login do Mukifo: primeiro acesso cria o superadmin; ele pode trocar a senha e passar o cargo.
 import { json } from './api.js';
-import { modulosDe, MODULOS, IDS, PADRAO_GERENTE, PADRAO_ATENDENTE, papelDe, NOME_CARGO, CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
+import { modulosDe, MODULOS, IDS, PADRAO_GERENTE, PADRAO_ATENDENTE, PADRAO_OPERACIONAL, papelDe, NOME_CARGO, CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 import { enviarEmail, provedorEmail } from './email.js';
 import { enviarConfirmacao, reenviarConfirmacao, confirmarPeloGoogle } from './confirmar_email.js';
 import { verificarGoogle, certificadosGoogle, clienteGoogle } from './google.js';
@@ -20,7 +20,7 @@ export function comCookie(resp, token, dias) {
   resp.headers.append('set-cookie', `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${dias * 86400}`);
   return resp;
 }
-const CARGOS = ['gerente', 'atendente'];   // cargo de quem não é o Dono (o Dono é o superadmin)
+const CARGOS = ['gerente', 'atendente', 'operacional'];   // cargo de quem não é o Dono (o Dono é o superadmin)
 // Senhas fracas demais: não são aceitas na troca (comparadas em minúsculas).
 export const FRACAS = ['123456', '1234567', '12345678', '123456789', '000000', '111111', '654321', 'mukifo', 'senha', 'senha123', 'abcdef'];
 const MSG_FRACA = 'Escolha uma senha mais difícil (não use 123456).';
@@ -348,7 +348,7 @@ export async function rotearAuth(request, env, url) {
   let km;
   // Lista de módulos e quais estão desligados: qualquer pessoa logada lê (as telas precisam saber o que sumiu).
   if (p === '/api/modulos' && m === 'GET') {
-    return json({ modulos: MODULOS, desligados: eu.desligados ?? [], padrao_gerente: PADRAO_GERENTE, padrao_atendente: PADRAO_ATENDENTE });
+    return json({ modulos: MODULOS, desligados: eu.desligados ?? [], padrao_gerente: PADRAO_GERENTE, padrao_atendente: PADRAO_ATENDENTE, padrao_operacional: PADRAO_OPERACIONAL });
   }
   // Ligar ou desligar módulos para todo mundo: só o Dono. Desligado some e a API recusa; nada é apagado.
   if (p === '/api/modulos' && m === 'PUT') {
@@ -398,7 +398,7 @@ export async function rotearAuth(request, env, url) {
       if (r.valor !== (alvo.email ?? '')) { campos.push('email_confirmado_em = NULL'); novoEmail = r.valor; }   // e-mail novo: confirmar de novo
     }
     if (typeof corpo.ativo === 'boolean') { campos.push('ativo = ?'); valores.push(corpo.ativo ? 1 : 0); }
-    if (corpo.cargo !== undefined) { campos.push('cargo = ?'); valores.push(corpo.cargo === 'atendente' ? 'atendente' : null); }
+    if (corpo.cargo !== undefined) { campos.push('cargo = ?'); valores.push(['atendente', 'operacional'].includes(corpo.cargo) ? corpo.cargo : null); }
     let sal = null;
     if (corpo.senha !== undefined) { sal = aleatorio(16); campos.push('senha_hash = ?', 'senha_sal = ?', 'trocar_senha = 1'); valores.push(await hashSenha(corpo.senha, sal), sal); }
     if (!campos.length) return erro('Nada para mudar.');
@@ -432,7 +432,7 @@ export async function rotearAuth(request, env, url) {
       let novo;
       try {
         novo = await db.prepare(`INSERT INTO usuario (nome, senha_hash, senha_sal, papel, cargo, trocar_senha, email) VALUES (?, ?, ?, 'gerente', ?, 1, ?) RETURNING id`)
-          .bind(nome, await hashSenha(corpo.senha, sal), sal, cargo === 'atendente' ? 'atendente' : null, em.valor).first();
+          .bind(nome, await hashSenha(corpo.senha, sal), sal, ['atendente', 'operacional'].includes(cargo) ? cargo : null, em.valor).first();
       } catch { return erro('Já existe alguém com esse nome.', 409); }
       await enviarConfirmacao(env, db, { tipo: 'usuario', ref_id: novo.id, email: em.valor, nome, origem: url.origin });   // o e-mail da pessoa recebe o link
       return json({ ok: true });

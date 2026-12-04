@@ -33,6 +33,11 @@
   <main>
     <h1 id="ola">Carregando…</h1>
     <p class="cargo" id="cargo"></p>
+    <p id="frase" class="cargo" style="font-style:italic"></p>
+    <section id="painel" hidden style="margin-bottom:20px">
+      <div id="clima" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
+      <div id="semanas" class="vazio" hidden></div>
+    </section>
     <div id="aviso" class="aviso" hidden></div>
     <div id="vazio" class="vazio" hidden>Peça ao dono para liberar suas telas.</div>
     <nav class="botoes" id="botoes" aria-label="Telas"></nav>
@@ -58,7 +63,21 @@
         return;
       }
       if (!u) return; // sem login: o Menu já mandou para a tela Entrar
-      document.getElementById('ola').textContent = 'Olá, ' + (u.nome || '');
+      const hora = Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hour12: false, timeZone: 'America/Sao_Paulo' }).format(new Date())) % 24;
+      document.getElementById('ola').textContent = (hora < 5 ? 'Boa madrugada' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite') + ', ' + (u.nome || '');
+      const FRASES = ['Cada copo bem servido é um cliente que volta.', 'Organização hoje, tranquilidade na sexta.', 'Quem prepara antes serve melhor depois.', 'Equipe unida atende rápido e sorrindo.', 'Pequenos cuidados fazem o bar ser lembrado.', 'O estoque certo é o que não falta nem sobra.', 'Hoje é dia de bater o recorde da casa.'];
+      document.getElementById('frase').textContent = FRASES[Math.floor(Date.now() / 86400000) % FRASES.length];
+      fetch('/api/inicio/resumo', { headers: { authorization: 'Bearer ' + (window.Mukifo?.token?.() || '') } }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        if (!d) return;
+        const dow = (iso) => new Date(iso + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+        const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const brl = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        if (d.clima?.length) document.getElementById('clima').innerHTML = d.clima.map((c) => `<div class="vazio" style="flex:1;min-width:150px;color:var(--txt)"><div style="font-size:30px">${c.icone}</div><b>${esc(dow(c.dia))}</b><div>${esc(c.texto)} · ${c.min}° a ${c.max}°</div>${c.chuva != null ? `<div class="cargo" style="margin:0;font-size:15px">chuva: ${c.chuva}%</div>` : ''}</div>`).join('');
+        if (d.semanas) { const t = d.semanas.reduce((s, x) => s + x.faturamento, 0), nome = new Date().toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' });
+          const el = document.getElementById('semanas'); el.hidden = false;
+          el.innerHTML = `<b>Últimas 3 ${esc(nome)}s</b>: ` + d.semanas.map((x) => `${esc(dow(x.dia))} ${brl(x.faturamento)} (${x.pedidos} pedidos)`).join(' · ') + ` — média ${brl(t / 3)}`; }
+        document.getElementById('painel').hidden = !(d.clima?.length || d.semanas);
+      }).catch(() => {});
       const cargo = Menu.cargoDe(u);
       document.getElementById('cargo').textContent = cargo ? 'Seu cargo: ' + cargo : '';
       const lista = Menu.permitidos(u);

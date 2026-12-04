@@ -38,7 +38,7 @@ test('papelDe', () => {
 });
 
 test('NOME_CARGO', () => {
-  assert.deepEqual(NOME_CARGO, { superadmin: 'Dono', gerente: 'Gerente', atendente: 'Atendente' });
+  assert.deepEqual(NOME_CARGO, { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' });
 });
 
 test('moduloDaRota: produtos por método', () => {

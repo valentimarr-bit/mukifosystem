@@ -16,6 +16,8 @@ import { rotearAtividades } from './atividades.js';
 import { comandosProducao } from './producao_insumo.js';
 import { rotearOpcionais } from './opcionais.js';
 import { rotearImpressao } from './impressao.js';
+import { rotearPrevisao, carregarFatores } from './previsao.js';
+import { rotearInicio } from './inicio.js';
 import { rotearTelao } from './telao.js';
 import { rotearConta, rotearClientes, clienteLogado } from './clientes.js';
 import { rotearWebhookWhats } from './whats_confirmar.js';
@@ -101,7 +103,7 @@ async function getEstoque(db, url) {
   const dia = diaCompra(url);
   const [insumos, produtos, historico, atual, f, fc] = await Promise.all([
     carregarInsumos(db), carregarProdutos(db), carregarHistorico(db), estoqueAtual(db), folga(db), lerFolgasConfianca(db)]);
-  const painel = painelEstoque({ insumos, produtos, historico, atual, dia, folga: f, folgaConfianca: fc });
+  const painel = painelEstoque({ insumos, produtos, historico, atual, dia, folga: f, folgaConfianca: fc, fatores: await carregarFatores(db) });
   const porNome = new Map(insumos.map((i) => [i.nome, i]));
   return json({
     dia, folga: f, folga_confianca: fc,
@@ -124,7 +126,7 @@ export async function calcularLista(db, dia) {
   const [insumos, produtos, historico, atual, f, fc] = await Promise.all([
     carregarInsumos(db), carregarProdutos(db), carregarHistorico(db), estoqueAtual(db), folga(db), lerFolgasConfianca(db)]);
   const porEstoque = dia === 'estoque';
-  const painel = painelEstoque({ insumos, produtos, historico, atual, dia: porEstoque ? 'quinta' : dia, folga: f, folgaConfianca: fc });
+  const painel = painelEstoque({ insumos, produtos, historico, atual, dia: porEstoque ? 'quinta' : dia, folga: f, folgaConfianca: fc, fatores: await carregarFatores(db) });
   const porNome = new Map(insumos.map((i) => [i.nome, i]));
   const grupos = new Map();
   const producao = [];
@@ -518,6 +520,8 @@ export async function rotearApi(request, env, url) {
   if (p.startsWith('/api/venda/')) return rotearVenda(request, env, url);
   if (p.startsWith('/api/cliente/')) return rotearCliente(request, env, url);
   if (p === '/api/telao') { const r = await rotearTelao(request, env, url); if (r) return r; }   // telão da TV: público, só números
+  if (p.startsWith('/api/inicio/')) { const r = await rotearInicio(request, env, url); if (r) return r; }
+  if (p.startsWith('/api/previsao')) { const r = await rotearPrevisao(request, env, url); if (r) return r; }
   if (p.startsWith('/api/impressao')) { const r = await rotearImpressao(request, env, url); if (r) return r; }
   if (p.startsWith('/api/financeiro/')) return rotearFinanceiro(request, env, url);
   if (p.startsWith('/api/pagamentos/')) { const r = await rotearPagamentos(request, env, url); if (r) return r; }

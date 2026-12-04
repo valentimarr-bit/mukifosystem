@@ -7,8 +7,9 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 ### Entrar e quem vê o quê
 - **Sem login, ninguém entra na gestão.** Abrindo o endereço do sistema, aparece a tela **Entrar** (`/entrar.html`): nome e senha. Quem é cliente toca em **"📱 Sou cliente: fazer pedido"** e vai para o app do cliente.
 - **Entrar com Google (equipe):** na tela Entrar, o botão oficial **"Entrar com Google"** (embaixo de "ou") entra com a conta Google. Só entra quem **já está cadastrado** com esse e-mail (o dono cadastra na aba Conta) e com o login ativo; o sistema **não cria login** sozinho. Se o e-mail não estiver cadastrado, aparece: "Esse e-mail Google não está cadastrado na equipe. Peça ao dono para cadastrar." Quem entra com Google não precisa trocar a senha provisória. O botão só aparece quando o Google está ligado (veja "Como ligar o Google" abaixo) e não aparece no primeiro acesso.
-- **Três cargos:** **Dono** (vê tudo), **Gerente** (o que o dono liberar; por padrão quase tudo, menos Desempenho, Financeiro e Excel) e **Atendente** (por padrão só **Venda** e **Produção**). O servidor também bloqueia: esconder o botão não é o único cuidado.
-- Depois de entrar, cada um cai na **tela inicial** (`/inicio.html`) com botões grandes só do que pode usar.
+- **Quatro cargos:** **Superadmin** (o dono; vê tudo), **Gestor** (o que o superadmin liberar; por padrão quase tudo, menos Desempenho, Financeiro e Excel), **Caixa** (por padrão só **Venda** e **Produção**) e **Operacional** (por padrão só **Produção** e **Tarefas e produções**). O servidor também bloqueia: esconder o botão não é o único cuidado.
+- Depois de entrar, cada um cai na **tela inicial** (`/inicio.html`): saudação ("Bom dia, nome"), uma frase do dia, a **previsão do tempo dos próximos 3 dias** em Porto Alegre, o quanto renderam as **últimas 3 mesmas-dias-da-semana** (só para quem já vê números) e os botões grandes só do que pode usar.
+- **Nomes das telas:** **BALCÃO** (venda; a entrega de pedidos do app é a aba Retirada dele), **KDS** (pedidos para preparar), **Tarefas e produções** e **Impressora**.
 - **Senha provisória:** login criado pelo dono (ou senha redefinida por ele) obriga a pessoa a criar a própria senha no primeiro acesso. Senhas fáceis como 123456 não são aceitas como senha definitiva.
 - **5 senhas erradas seguidas** bloqueiam aquele nome por 15 minutos.
 - **Esqueci a senha (qualquer pessoa da equipe):** na tela Entrar, toque no botão grande **"Esqueci a senha"**. Digite o **e-mail cadastrado** (o dono cadastra na aba Conta). Chega um código de 6 números, que vale por 10 minutos. Digite o código, crie a senha nova (duas vezes) e toque em **"Trocar senha e entrar"**. Se o código não chegar, espere 60 segundos e toque em "Reenviar código". Só dá para pedir 3 códigos por hora para o mesmo e-mail.
@@ -78,8 +79,12 @@ O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, per
 ### Recomendado (lista de compras) {modulo=recomendado}
 - Mostra o que comprar na **segunda** (cobre terça e quarta) e na **quinta** (cobre quinta a domingo).
 - O mínimo de cada item é a média de consumo dos dias cobertos mais 20% de folga. **Fornecedor pouco confiável** soma +15% (35% no total); o Dono muda esses números em Fornecedores → "Folga extra por confiança". Se o **prazo de entrega** passa dos dias que a compra cobre, o mínimo soma o consumo dos dias a mais e a lista mostra "⏰ pedir com X dias de antecedência". A sugestão é o mínimo menos o que há em estoque, com arredondamentos (inteiros para cima; destilados pela garrafa mais próxima; limão e produção de 0,5 em 0,5).
+- **🌧️ Feriados e dias de chuva** (na aba da lista): marque uma data futura, o motivo e um ajuste de 25% em 25% (de −100% a +300%). O consumo esperado daquele dia da semana sobe ou desce no cálculo do recomendado. Dois ajustes na mesma data somam. Gere a lista de novo para ver o efeito.
 - Botões de gerar: **Segunda**, **Quinta** e **Pelo estoque**. "Pelo estoque" monta a lista só com o que está abaixo do mínimo ou do nível de alerta, sem depender do dia da semana.
 - No celular (`/compras/`) marca-se cada item com um toque. Funciona sem internet e envia quando a conexão volta. Ao finalizar, o sistema cria a compra por fornecedor, dá entrada no estoque e atualiza o preço real.
+
+### Categorias e impressora {modulo=produtos}
+Em **Produtos e lucro**, o botão **🗂️ Categorias e impressora** deixa escolher, para cada categoria do cardápio, em qual impressora ela sai (Drinks, Bebidas, Cozinha, Balcão ou Automático). O setor escolhido dentro do produto continua valendo mais que o da categoria.
 
 ### Produtos e lucro {modulo=produtos}
 Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, montar a **ficha técnica** (ingredientes e quantidades) e desativar. Mostra custo (CMV) e lucro por produto. O custo de cada drink vem da ficha técnica.
@@ -168,13 +173,16 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 - O cliente é avisado quando o pedido fica pronto: vibração e som na tela, e notificação no celular quando os avisos push estão configurados.
 - No balcão, a entrega confere o **QR** do cliente. Pedido do app que ainda não foi pago aparece como **não pago**: não entregue.
 
-## 5.1. Atividades da casa {modulo=atividades,producao}
-Tela `/atividades.html` (menu **✅ Atividades da casa**), feita para o celular.
+## 5.1. Tarefas e produções {modulo=atividades,producao}
+Tela `/atividades.html` (menu **✅ Tarefas e produções**), feita para o celular.
 - **Hoje:** as atividades do dia em ordem de prioridade e horário limite, com o tempo e quem pode fazer. Produção mostra quanto fazer (a mesma quantidade da lista de produção). Toque em **✅ FEITO**, escolha quem fez (e, na produção, quanto saiu): fica gravada a hora e a pessoa. Atividade que passou do horário e não foi feita fica **vermelha**.
 - **Produção feita entra no estoque** (e, se o item tiver ficha de produção, os ingredientes saem). Marcar FEITO de novo não duplica; **Desfazer** devolve o estoque com um lançamento contrário (nada é apagado).
 - **Amanhã: quem chega:** o sistema soma o tempo de cada atividade, divide entre quem pode fazer (maior prioridade primeiro, quem está mais livre pega) e conta para trás a partir do horário limite. Mostra a hora de chegada de cada pessoa e o que cada um faz. O mesmo resumo aparece no **Caixa do dia** (Fechar o caixa): "Amanhã: Vinícius 16:40, Alemão 17:20 (2 h 10 de pré-produção)".
 - **🍽️ Comida da equipe:** escolha o prato e quantos. O estoque sai pela ficha, sem venda; o custo aparece no Financeiro → Resultado do mês como "Comida da equipe (consumo interno)".
 - **⚙️ Cadastro** (módulo Atividades; o Dono sempre): **Equipe** é só uma lista de nomes, sem login. **Atividades**: nome, tipo (tarefa com tempo fixo, ou produção com minutos por unidade do item), horário limite, prioridade (1 = primeiro), dias da semana e quem pode fazer (nenhum marcado = qualquer um). Desativar tira da lista sem apagar o histórico.
+
+- **Opcional e foto (cadastro da tarefa):** marque **Tarefa opcional** para ela não ficar atrasada nem mexer no horário de chegada. Em **Foto ao concluir** escolha sem foto, opcional ou **obrigatória** (a tarefa só conclui com foto, tirada na hora pelo celular). A foto fica no FEITO do dia: toque em **📷 Ver foto**. O gestor pode ver as tarefas realizadas de outros dias em **Ver outro dia**.
+- **Imprimir as tarefas de amanhã:** na aba **Amanhã: quem chega**, o botão **🖨️ Imprimir tarefas de amanhã** abre a impressão do celular ou do computador.
 
 ### Ajustes da Produção
 No topo de `/producao.html`: **👥 − / +** = quantas pessoas estão preparando agora, e a **margem do tempo** (tempo exato, +5, +10 ou +15 min). Com margem, o tempo aparece como faixa no app e na venda: "5 a 15 min".

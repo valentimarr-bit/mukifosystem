@@ -3,12 +3,11 @@
 window.Menu = (() => {
   // modulos vazio = todos. Se a tela pede mais de um módulo, basta ter um deles.
   const ITENS = [
-    { rotulo: '🍸 Vender no balcão', emoji: '🍸', href: '/venda.html', modulos: ['venda'] },
-    { rotulo: '📲 Entregar pedido do app (QR)', emoji: '📲', href: '/venda.html#retirada', modulos: ['venda'] },
-    { rotulo: '👨‍🍳 Pedidos para preparar', emoji: '👨‍🍳', href: '/producao.html', modulos: ['producao'] },
-    { rotulo: '🖨️ Impressão do setor', emoji: '🖨️', href: '/impressao.html', modulos: ['producao', 'venda'] },
+    { rotulo: '🍸 BALCÃO', emoji: '🍸', href: '/venda.html', modulos: ['venda'] },
+    { rotulo: '👨‍🍳 KDS', emoji: '👨‍🍳', href: '/producao.html', modulos: ['producao'] },
+    { rotulo: '🖨️ Impressora', emoji: '🖨️', href: '/impressao.html', modulos: ['producao', 'venda'] },
     { rotulo: '📺 Telão (TV)', emoji: '📺', href: '/telao.html', modulos: ['producao', 'venda'] },
-    { rotulo: '✅ Atividades da casa', emoji: '✅', href: '/atividades.html', modulos: ['atividades', 'producao'] },
+    { rotulo: '✅ Tarefas e produções', emoji: '✅', href: '/atividades.html', modulos: ['atividades', 'producao'] },
     { rotulo: '🛵 iFood e 99', emoji: '🛵', href: '/canais.html', modulos: ['venda'] },
     { rotulo: '🛒 Lista de compras', emoji: '🛒', href: '/compras/', modulos: ['registrar', 'recomendado'] },
     { rotulo: '📦 Estoque e cardápio', emoji: '📦', href: '/gestao.html', modulos: ['estoque', 'recomendado', 'produtos', 'combos', 'fotos', 'niveis', 'registrar', 'fornecedores'] },
@@ -23,7 +22,7 @@ window.Menu = (() => {
   ];
   // Só o Dono vê esta tela, além de tudo.
   const PESSOAS = { rotulo: '👤 Pessoas e permissões', emoji: '👤', href: '/gestao.html#conta', modulos: [] };
-  const CARGO = { superadmin: 'Dono', gerente: 'Gerente', atendente: 'Atendente' };
+  const CARGO = { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
 
   let cache = null;   // usuário já buscado nesta página
   let barraFeita = false;

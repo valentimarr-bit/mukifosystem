@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
-<title>Mukifo · Atividades da casa</title><script src="/tema.js"></script>
+<title>Mukifo · Tarefas e produções</title><script src="/tema.js"></script>
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif;padding-bottom:40px}
 header{background:var(--hdr);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}header h1{font-size:22px;margin:0;flex:1}
@@ -16,12 +16,13 @@ input,select{width:100%;min-height:50px;font:inherit;padding:8px 12px;border-rad
 .dias{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}.dias label{display:flex;align-items:center;gap:4px;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:6px 10px}.dias input{width:22px;min-height:22px;margin:0}
 .cheg{font-size:30px;font-weight:900}.linha{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0}
 .erro{color:var(--bad,#ff8a80);min-height:22px}#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:20}
+@media print{header,.abas,#msg,button,dialog,#hojeData{display:none!important}body{background:#fff;color:#000}}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style></head><body data-sem-botao-visual>
-<header><h1>✅ Atividades da casa</h1></header>
+<header><h1>✅ Tarefas e produções</h1></header>
 <div class="abas"><button data-aba="hoje" aria-pressed="true">Hoje</button><button data-aba="amanha">Amanhã: quem chega</button><button data-aba="cadastro" id="abaCad">⚙️ Cadastro</button></div>
 <main>
-  <section id="hoje"><button class="btn sec" id="bComida" style="margin-bottom:10px">🍽️ Comida da equipe</button><p class="mut" id="hojeTopo"></p><div id="hojeLista"><p class="mut">Carregando…</p></div></section>
+  <section id="hoje"><button class="btn sec" id="bComida" style="margin-bottom:10px">🍽️ Comida da equipe</button><label class="mut" id="hojeData">Ver outro dia: <input type="date" id="diaVer"></label><p class="mut" id="hojeTopo"></p><div id="hojeLista"><p class="mut">Carregando…</p></div></section>
   <section id="amanha" hidden><div id="amanhaCorpo"><p class="mut">Carregando…</p></div></section>
   <section id="cadastro" hidden>
     <h2>Equipe</h2><p class="mut">Só os nomes (sem login). Quem marca FEITO é quem está logado; quem fez é escolhido aqui.</p>
@@ -31,6 +32,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   </section>
 </main>
 <dialog id="dFeito"><h2 style="margin-top:0" id="fTitulo"></h2><div id="fQtdBox"><label>Quanto foi produzido? (<span id="fEmb"></span>)</label><input id="fQtd" inputmode="decimal"></div>
+  <div id="fFotoBox" hidden><label id="fFotoTxt">Foto da tarefa</label><input id="fFoto" type="file" accept="image/*" capture="environment"><div class="mut" id="fFotoOk"></div></div>
   <p style="margin:6px 0">Quem fez?</p><div class="pessoas" id="fPessoas"></div><div class="erro" id="fErro"></div><button class="btn sec" id="fFechar" style="margin-top:8px">Voltar</button></dialog>
 <dialog id="dAt"><h2 style="margin-top:0" id="aTitulo">Atividade</h2>
   <label>Nome</label><input id="aNome" maxlength="80" placeholder="Ex.: Limpar o chão, Cortar limão">
@@ -39,6 +41,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   <div id="aProd" hidden><label>Item produzido</label><select id="aInsumo"></select><label>Minutos por unidade</label><input id="aPorUn" inputmode="decimal" placeholder="Ex.: 10 (por garrafa de xarope)"></div>
   <label>Pronto até (horário limite)</label><input id="aLimite" type="time" value="18:00">
   <label>Prioridade (1 = primeiro)</label><select id="aPrio"></select>
+  <label><input type="checkbox" id="aOpc" style="width:auto;min-height:0;margin:0 6px 0 0"> Tarefa opcional (não fica atrasada nem muda o horário de chegada)</label>
+  <label>Foto ao concluir</label><select id="aFoto"><option value="nao">Sem foto</option><option value="opcional">Foto opcional</option><option value="obrigatoria">Foto obrigatória (só conclui com foto)</option></select>
   <label>Dias</label><div class="dias" id="aDias"></div>
   <label>Quem pode fazer (nenhum marcado = qualquer um)</label><div class="dias" id="aPessoas"></div>
   <div class="erro" id="aErro"></div>
@@ -63,39 +67,49 @@ async function api(url, corpo, metodo) {
 const aviso = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => (m.hidden = true), 3000); };
 
 function desenharHoje() {
-  const l = dados.atividades, feitas = l.filter((a) => a.feita).length;
+  const l = dados.atividades, feitas = l.filter((a) => a.feita).length;   // opcionais contam na lista, mas só aparecem com selo
   $('#hojeTopo').textContent = l.length ? `${feitas} de ${l.length} feitas · ${new Date(dados.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}` : '';
   const ordem = [...l].sort((a, b) => !!a.feita - !!b.feita || b.atrasada - a.atrasada || a.prioridade - b.prioridade || a.horario_limite.localeCompare(b.horario_limite));
   $('#hojeLista').innerHTML = ordem.map((a) => `<div class="at ${a.feita ? 'feita' : a.atrasada ? 'atrasada' : ''}">
-    <h2>${esc(a.nome)}</h2>
+    <h2>${esc(a.nome)}${a.opcional ? ' <span class="mut">(opcional)</span>' : ''}${a.foto_modo === 'obrigatoria' ? ' 📷' : ''}</h2>
     <div><span class="limite">${a.atrasada ? '⚠ Atrasada · ' : ''}até ${esc(a.horario_limite)}</span> <span class="mut">· ${a.minutos_dia ? dur(a.minutos_dia) : '—'}${a.tipo === 'producao' ? (a.quantidade_sugerida > 0 ? ` · fazer ${fmt(a.quantidade_sugerida)} ${esc(a.embalagem || '')}` : ' · estoque cheio, nada a produzir agora') : ''}</span></div>
     <div class="mut">${a.pessoas.length ? 'Quem faz: ' + a.pessoas.map((p) => esc(p.nome)).join(', ') : 'Qualquer pessoa'}</div>
-    ${a.feita ? `<div>✔ Feito${a.feita.feito_por ? ' por <b>' + esc(a.feita.feito_por) + '</b>' : ''} às ${hora(a.feita.feito_em)}${a.feita.quantidade != null ? ` · ${fmt(a.feita.quantidade)} ${esc(a.embalagem || '')}` : ''} <button class="btn sec" data-desfazer="${a.id}" style="width:auto;min-height:40px;padding:0 12px;margin-left:6px">Desfazer</button></div>`
+    ${a.feita ? `<div>${a.feita.tem_foto ? `<button class="btn sec" data-foto="${a.id}" style="width:auto;min-height:40px;padding:0 12px;margin-right:8px">📷 Ver foto</button>` : ''}✔ Feito${a.feita.feito_por ? ' por <b>' + esc(a.feita.feito_por) + '</b>' : ''} às ${hora(a.feita.feito_em)}${a.feita.quantidade != null ? ` · ${fmt(a.feita.quantidade)} ${esc(a.embalagem || '')}` : ''} <button class="btn sec" data-desfazer="${a.id}" style="width:auto;min-height:40px;padding:0 12px;margin-left:6px">Desfazer</button></div>`
       : `<button class="btn" data-feito="${a.id}">✅ FEITO</button>`}</div>`).join('') || '<p class="mut">Nenhuma atividade para hoje. Cadastre na aba ⚙️ Cadastro.</p>';
 }
-async function carregarHoje() { try { dados = await api('/api/atividades'); desenharHoje(); } catch (e) { $('#hojeLista').innerHTML = `<p class="erro">${esc(e.message)}</p>`; } }
+async function carregarHoje() { try { const dv = $('#diaVer').value; dados = await api('/api/atividades' + (dv ? '?dia=' + dv : '')); desenharHoje(); } catch (e) { $('#hojeLista').innerHTML = `<p class="erro">${esc(e.message)}</p>`; } }
 
 $('#hojeLista').onclick = async (e) => {
+  const vf = e.target.closest('[data-foto]');
+  if (vf) { try { const r = await fetch(`/api/atividades/${vf.dataset.foto}/foto?dia=${dados.dia}`, { headers: { authorization: 'Bearer ' + Mukifo.token() } }); if (!r.ok) throw new Error('Sem foto.'); window.open(URL.createObjectURL(await r.blob())); } catch (er) { aviso(er.message); } return; }
   const f = e.target.closest('[data-feito]'), d = e.target.closest('[data-desfazer]');
   if (d) { if (!confirm('Desfazer o FEITO? Se for produção, o estoque volta.')) return; try { dados = await api(`/api/atividades/${d.dataset.desfazer}/desfazer`, { dia: dados.dia }); desenharHoje(); } catch (er) { aviso(er.message); } return; }
   if (!f) return; atual = dados.atividades.find((a) => a.id === Number(f.dataset.feito));
   $('#fTitulo').textContent = atual.nome; $('#fErro').textContent = '';
+  fotoB64 = null; $('#fFoto').value = ''; $('#fFotoOk').textContent = ''; $('#fFotoBox').hidden = atual.foto_modo === 'nao'; $('#fFotoTxt').textContent = atual.foto_modo === 'obrigatoria' ? 'Foto obrigatória: tire a foto para concluir' : 'Foto (opcional)';
   $('#fQtdBox').hidden = atual.tipo !== 'producao'; $('#fQtd').value = atual.quantidade_sugerida ? String(atual.quantidade_sugerida).replace('.', ',') : ''; $('#fEmb').textContent = atual.embalagem || '';
   const quem = atual.pessoas.length ? atual.pessoas : dados.equipe;
   $('#fPessoas').innerHTML = quem.map((p) => `<button data-p="${p.id}">${esc(p.nome)}</button>`).join('') + (quem.length ? '' : '<button data-p="">Marcar feito</button>');
   $('#dFeito').showModal();
 };
 $('#fPessoas').onclick = async (e) => { const b = e.target.closest('[data-p]'); if (!b) return; b.disabled = true;
-  try { dados = await api(`/api/atividades/${atual.id}/feito`, { dia: dados.dia, feito_por: b.dataset.p ? Number(b.dataset.p) : null, quantidade: $('#fQtd').value }); $('#dFeito').close(); desenharHoje(); aviso('Feito ✓'); }
+  try { dados = await api(`/api/atividades/${atual.id}/feito`, { dia: dados.dia, feito_por: b.dataset.p ? Number(b.dataset.p) : null, quantidade: $('#fQtd').value, foto: fotoB64 }); $('#dFeito').close(); desenharHoje(); aviso('Feito ✓'); }
   catch (er) { $('#fErro').textContent = er.message; b.disabled = false; } };
 $('#fFechar').onclick = () => $('#dFeito').close();
+let fotoB64 = null;
+// Reduz a foto para ~800 px de largura e JPEG antes de enviar (celular tira foto grande demais).
+$('#fFoto').onchange = () => { const arq = $('#fFoto').files[0]; if (!arq) { fotoB64 = null; return; }
+  const img = new Image(); img.onload = () => { const k = Math.min(1, 800 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); fotoB64 = c.toDataURL('image/jpeg', 0.7); $('#fFotoOk').textContent = '📷 Foto pronta'; URL.revokeObjectURL(img.src); };
+  img.onerror = () => { fotoB64 = null; $('#fFotoOk').textContent = 'Não consegui abrir essa foto.'; }; img.src = URL.createObjectURL(arq); };
+$('#diaVer').onchange = carregarHoje;
 
 async function carregarAmanha() {
   try { const c = await api('/api/atividades/chegada'), nomes = new Map((dados?.equipe ?? []).map((p) => [p.id, p.nome]));
     $('#amanhaCorpo').innerHTML = !c.pessoas.length ? `<p class="mut">${esc(c.texto)}</p>` : `<p class="mut">${new Date(c.dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })} · ${dur(c.total_min)} de pré-produção</p>
       ${c.pessoas.map((p) => `<div class="linha"><b style="font-size:22px">${esc(p.nome)}</b><span class="cheg">${p.chegada}</span></div>`).join('')}
       <h3>O que cada um faz</h3>${c.plano.map((x) => `<div class="linha"><span>${esc(x.inicio)}–${esc(x.fim)} · ${esc(x.nome)}</span><span class="mut">${esc(nomes.get(x.pessoa) ?? c.pessoas.find((p) => p.id === x.pessoa)?.nome ?? '')}</span></div>`).join('')}
-      ${c.sem_pessoa.length ? `<p class="erro">Sem ninguém que possa fazer: ${c.sem_pessoa.map(esc).join(', ')}</p>` : ''}`; }
+      ${c.sem_pessoa.length ? `<p class="erro">Sem ninguém que possa fazer: ${c.sem_pessoa.map(esc).join(', ')}</p>` : ''}<button class="btn sec" onclick="window.print()" style="margin-top:12px">🖨️ Imprimir tarefas de amanhã</button>`; }
   catch (e) { $('#amanhaCorpo').innerHTML = `<p class="erro">${esc(e.message)}</p>`; }
 }
 
@@ -115,7 +129,7 @@ $('#eqLista').onclick = async (e) => { const r = e.target.closest('[data-eqren]'
 function abrirAt(a) {
   const novo = !a; a = a || { tipo: 'tarefa', horario_limite: '18:00', prioridade: 5, pessoas: [], dias: null };
   $('#aTitulo').textContent = novo ? 'Nova atividade' : 'Editar atividade'; $('#aErro').textContent = '';
-  $('#aNome').value = a.nome || ''; $('#aTipo').value = a.tipo; $('#aMin').value = a.minutos ?? ''; $('#aPorUn').value = a.minutos_por_unidade ?? ''; $('#aLimite').value = a.horario_limite;
+  $('#aNome').value = a.nome || ''; $('#aTipo').value = a.tipo; $('#aMin').value = a.minutos ?? ''; $('#aPorUn').value = a.minutos_por_unidade ?? ''; $('#aLimite').value = a.horario_limite; $('#aOpc').checked = !!a.opcional; $('#aFoto').value = a.foto_modo || 'nao';
   $('#aPrio').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<option ${n === a.prioridade ? 'selected' : ''}>${n}</option>`).join('');
   $('#aInsumo').innerHTML = cad.insumos.map((i) => `<option value="${i.id}" ${i.id === a.insumo_id ? 'selected' : ''}>${esc(i.nome)} (${esc(i.embalagem)})</option>`).join('');
   const dias = a.dias ? String(a.dias).split(',').map(Number) : [2, 3, 4, 5, 6, 0];
@@ -124,7 +138,7 @@ function abrirAt(a) {
   const tipo = () => { $('#aTarefa').hidden = $('#aTipo').value !== 'tarefa'; $('#aProd').hidden = $('#aTipo').value !== 'producao'; }; $('#aTipo').onchange = tipo; tipo();
   $('#aDesativar').hidden = novo;
   $('#aSalvar').onclick = async () => { const marc = (s) => [...document.querySelectorAll(s + ' input:checked')].map((i) => Number(i.value));
-    const c = { nome: $('#aNome').value, tipo: $('#aTipo').value, minutos: Number($('#aMin').value), insumo_id: Number($('#aInsumo').value), minutos_por_unidade: $('#aPorUn').value, horario_limite: $('#aLimite').value, prioridade: Number($('#aPrio').value), dias: marc('#aDias'), pessoas: marc('#aPessoas') };
+    const c = { nome: $('#aNome').value, tipo: $('#aTipo').value, minutos: Number($('#aMin').value), insumo_id: Number($('#aInsumo').value), minutos_por_unidade: $('#aPorUn').value, horario_limite: $('#aLimite').value, prioridade: Number($('#aPrio').value), opcional: $('#aOpc').checked, foto_modo: $('#aFoto').value, dias: marc('#aDias'), pessoas: marc('#aPessoas') };
     try { await api(novo ? '/api/atividades' : '/api/atividades/' + a.id, c, novo ? 'POST' : 'PUT'); $('#dAt').close(); carregarCadastro(); carregarHoje(); } catch (e) { $('#aErro').textContent = e.message; } };
   $('#aDesativar').onclick = async () => { if (!confirm('Desativar essa atividade?')) return; try { await api('/api/atividades/' + a.id, null, 'DELETE'); $('#dAt').close(); carregarCadastro(); carregarHoje(); } catch (e) { $('#aErro').textContent = e.message; } };
   $('#dAt').showModal();
