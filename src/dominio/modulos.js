@@ -23,13 +23,15 @@ export const IDS = MODULOS.map((m) => m.id);
 export const PADRAO_GERENTE = MODULOS.filter((m) => m.padrao).map((m) => m.id);
 
 export const PADRAO_ATENDENTE = ['venda', 'producao'];
+/** Operacional (cozinha/produção): só prepara e faz as tarefas. */
+export const PADRAO_OPERACIONAL = ['producao', 'atividades'];
 
-/** Papel de quem está logado: superadmin (Dono), atendente (cargo) ou gerente. */
+/** Papel de quem está logado: superadmin, atendente (Caixa), operacional ou gerente (Gestor). */
 export function papelDe(u) {
-  return u?.papel === 'superadmin' ? 'superadmin' : u?.cargo === 'atendente' ? 'atendente' : 'gerente';
+  return u?.papel === 'superadmin' ? 'superadmin' : u?.cargo === 'atendente' ? 'atendente' : u?.cargo === 'operacional' ? 'operacional' : 'gerente';
 }
 
-export const NOME_CARGO = { superadmin: 'Dono', gerente: 'Gerente', atendente: 'Atendente' };
+export const NOME_CARGO = { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
 
 /** Chave na tabela configuracao onde ficam os módulos que o Dono desligou (JSON: lista de ids). */
 export const CHAVE_DESLIGADOS = 'modulos_desligados';
@@ -55,7 +57,8 @@ export function modulosDe(u, desligados = []) {
 
 function modulosDaPessoa(u) {
   if (!u || u.papel === 'superadmin') return [...IDS];
-  const padrao = papelDe(u) === 'atendente' ? PADRAO_ATENDENTE : PADRAO_GERENTE;
+  const papel = papelDe(u);
+  const padrao = papel === 'atendente' ? PADRAO_ATENDENTE : papel === 'operacional' ? PADRAO_OPERACIONAL : PADRAO_GERENTE;
   if (u.modulos == null) return [...padrao];
   try { const l = JSON.parse(u.modulos); return Array.isArray(l) ? l.filter((x) => IDS.includes(x)) : [...padrao]; } catch { return [...padrao]; }
 }
@@ -80,6 +83,7 @@ export function moduloDaRota(p, m = 'GET') {
   if (p.startsWith('/api/combos')) return 'combos';
   if (p.startsWith('/api/atividades') || p.startsWith('/api/equipe')) return ['atividades', 'producao'];
   if (p.startsWith('/api/impressao')) return ['producao', 'venda'];
+  if (p.startsWith('/api/previsao')) return m === 'GET' ? ['recomendado', 'estoque'] : 'recomendado';
   if (p.startsWith('/api/opcionais')) return m === 'GET' ? ['produtos', 'venda'] : 'produtos';
   if (p === '/api/recomendados' || p.startsWith('/api/recomendados/')) return 'recomendado';
   if (p === '/api/lista-compras') return ['recomendado', 'registrar'];

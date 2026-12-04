@@ -26,7 +26,8 @@ function ler(c) {
   }
   const dias = Array.isArray(c.dias) ? [...new Set(c.dias.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort().join(',') : null;
   const pessoas = Array.isArray(c.pessoas) ? [...new Set(c.pessoas.map(Number).filter((n) => Number.isInteger(n) && n > 0))] : [];
-  return { d: { nome, tipo, minutos: min, insumo_id: insumo, minutos_por_unidade: porUn, horario_limite: limite, prioridade: prio, dias: dias || null, ativo: c.ativo === false ? 0 : 1, pessoas } };
+  const foto = ['nao', 'opcional', 'obrigatoria'].includes(c.foto_modo) ? c.foto_modo : 'nao';
+  return { d: { nome, tipo, minutos: min, insumo_id: insumo, minutos_por_unidade: porUn, horario_limite: limite, prioridade: prio, dias: dias || null, ativo: c.ativo === false ? 0 : 1, opcional: c.opcional ? 1 : 0, foto_modo: foto, pessoas } };
 }
 
 async function equipe(db, todos = false) {
@@ -50,15 +51,15 @@ async function sugestoes(db) {
 /** Atividades do dia com minutos, quantidade sugerida, quem pode e o FEITO. */
 async function doDia(db, dia) {
   const [ats, eq, sug, { results: feitas }] = await Promise.all([carregar(db), equipe(db), sugestoes(db),
-    db.prepare('SELECT f.*, p.nome AS feito_por_nome FROM atividade_feita f LEFT JOIN equipe_pessoa p ON p.id = f.feito_por WHERE f.dia = ?').bind(dia).all()]);
+    db.prepare('SELECT f.id, f.atividade_id, f.dia, f.quantidade, f.feito_por, f.marcado_por, f.feito_em, f.foto_b64 IS NOT NULL AS tem_foto, p.nome AS feito_por_nome FROM atividade_feita f LEFT JOIN equipe_pessoa p ON p.id = f.feito_por WHERE f.dia = ?').bind(dia).all()]);
   const nomes = new Map(eq.map((p) => [p.id, p.nome])), feitaDe = new Map(feitas.map((f) => [f.atividade_id, f]));
   const ds = diaDaSemana(dia), agora = partesSp();
   const lista = ats.filter((a) => valeNoDia(a, ds)).map((a) => {
     const qtd = a.tipo === 'producao' ? (sug.get(a.insumo_id) ?? 0) : null, f = feitaDe.get(a.id) ?? null;
-    const atrasada = !f && agora.data === dia && agora.min > (minutos(a.horario_limite) ?? 1440);
-    return { id: a.id, nome: a.nome, tipo: a.tipo, insumo_id: a.insumo_id, insumo: a.insumo, embalagem: a.embalagem, horario_limite: a.horario_limite, prioridade: a.prioridade,
+    const atrasada = !a.opcional && !f && agora.data === dia && agora.min > (minutos(a.horario_limite) ?? 1440);
+    return { id: a.id, nome: a.nome, tipo: a.tipo, insumo_id: a.insumo_id, insumo: a.insumo, embalagem: a.embalagem, horario_limite: a.horario_limite, prioridade: a.prioridade, opcional: !!a.opcional, foto_modo: a.foto_modo ?? 'nao',
       quantidade_sugerida: qtd, minutos_dia: minutosDoDia(a, qtd), pessoas: a.pessoas.filter((id) => nomes.has(id)).map((id) => ({ id, nome: nomes.get(id) })),
-      feita: f ? { quantidade: f.quantidade, feito_por: f.feito_por_nome, marcado_por: f.marcado_por, feito_em: f.feito_em } : null, atrasada };
+      feita: f ? { tem_foto: !!f.tem_foto, quantidade: f.quantidade, feito_por: f.feito_por_nome, marcado_por: f.marcado_por, feito_em: f.feito_em } : null, atrasada };
   });
   return { dia, atividades: lista, equipe: eq };
 }
@@ -66,20 +67,26 @@ async function doDia(db, dia) {
 /** Horário de chegada de cada pessoa para o dia (normalmente amanhã). */
 export async function chegada(db, dia) {
   const d = await doDia(db, dia);
-  const plano = horarioDeChegada(d.atividades.map((a) => ({ id: a.id, nome: a.nome, minutos: a.minutos_dia, limite: a.horario_limite, prioridade: a.prioridade, pessoas: a.pessoas.map((p) => p.id) })), d.equipe);
+  const plano = horarioDeChegada(d.atividades.filter((a) => !a.opcional).map((a) => ({ id: a.id, nome: a.nome, minutos: a.minutos_dia, limite: a.horario_limite, prioridade: a.prioridade, pessoas: a.pessoas.map((p) => p.id) })), d.equipe);
   const texto = plano.pessoas.length ? `${plano.pessoas.map((p) => `${p.nome} ${p.chegada}`).join(', ')} (${duracao(plano.total_min)} de pré-produção)` : 'Nenhuma atividade cadastrada para esse dia.';
   return { dia, ...plano, texto };
 }
 
 async function marcarFeito(db, eu, id, c) {
-  const a = await db.prepare('SELECT id, tipo, insumo_id FROM atividade WHERE id = ?').bind(id).first(); if (!a) return erro('Atividade não encontrada.', 404);
+  const a = await db.prepare('SELECT id, tipo, insumo_id, foto_modo FROM atividade WHERE id = ?').bind(id).first(); if (!a) return erro('Atividade não encontrada.', 404);
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(c.dia ?? '') ? c.dia : diaDoTurno();
   const quem = c.feito_por ? await db.prepare('SELECT id FROM equipe_pessoa WHERE id = ?').bind(Number(c.feito_por)).first() : null;
   if (c.feito_por && !quem) return erro('Pessoa não encontrada.', 404);
   let q = null;
   if (a.tipo === 'producao') { q = Number(String(c.quantidade ?? '').replace(',', '.')); if (!(q > 0 && q < 10000)) return erro('Quanto foi produzido? Digite a quantidade.'); }
-  const r = await db.prepare('INSERT OR IGNORE INTO atividade_feita (atividade_id, dia, quantidade, feito_por, marcado_por) VALUES (?, ?, ?, ?, ?) RETURNING id')
-    .bind(id, dia, q, quem?.id ?? null, eu.nome ?? null).first();
+  let foto = null;
+  if (c.foto) {   // JPEG em base64 (a tela reduz para ~800 px); aceita com ou sem o prefixo data:
+    foto = String(c.foto).replace(/^data:image\/jpeg;base64,/, '');
+    if (!/^[A-Za-z0-9+/=]+$/.test(foto) || foto.length > 400000) return erro('Foto inválida ou grande demais. Tire de novo.');
+  }
+  if (a.foto_modo === 'obrigatoria' && !foto) return erro('Esta tarefa só termina com foto. Tire a foto e tente de novo.');
+  const r = await db.prepare('INSERT OR IGNORE INTO atividade_feita (atividade_id, dia, quantidade, feito_por, marcado_por, foto_b64) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
+    .bind(id, dia, q, quem?.id ?? null, eu.nome ?? null, foto).first();
   if (!r) return erro('Essa atividade já foi marcada como feita hoje.', 409);   // FEITO de novo não duplica o estoque
   if (a.tipo === 'producao' && a.insumo_id) { const ops = await comandosProducao(db, a.insumo_id, q, `atividade-${r.id}`, eu.nome); if (ops.length) await db.batch(ops); }
   return json({ ok: true, ...(await doDia(db, dia)) });
@@ -98,10 +105,10 @@ async function salvar(db, id, c) {
   const r = ler(c); if (r.erro) return erro(r.erro); const d = r.d;
   if (d.insumo_id && !(await db.prepare('SELECT 1 AS x FROM insumo WHERE id = ?').bind(d.insumo_id).first())) return erro('Item produzido não encontrado.', 404);
   let aid = id;
-  if (id) await db.prepare('UPDATE atividade SET nome = ?, tipo = ?, minutos = ?, insumo_id = ?, minutos_por_unidade = ?, horario_limite = ?, prioridade = ?, dias = ?, ativo = ? WHERE id = ?')
-    .bind(d.nome, d.tipo, d.minutos, d.insumo_id, d.minutos_por_unidade, d.horario_limite, d.prioridade, d.dias, d.ativo, id).run();
-  else aid = (await db.prepare('INSERT INTO atividade (nome, tipo, minutos, insumo_id, minutos_por_unidade, horario_limite, prioridade, dias, ativo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
-    .bind(d.nome, d.tipo, d.minutos, d.insumo_id, d.minutos_por_unidade, d.horario_limite, d.prioridade, d.dias, d.ativo).first()).id;
+  if (id) await db.prepare('UPDATE atividade SET nome = ?, tipo = ?, minutos = ?, insumo_id = ?, minutos_por_unidade = ?, horario_limite = ?, prioridade = ?, dias = ?, ativo = ?, opcional = ?, foto_modo = ? WHERE id = ?')
+    .bind(d.nome, d.tipo, d.minutos, d.insumo_id, d.minutos_por_unidade, d.horario_limite, d.prioridade, d.dias, d.ativo, d.opcional, d.foto_modo, id).run();
+  else aid = (await db.prepare('INSERT INTO atividade (nome, tipo, minutos, insumo_id, minutos_por_unidade, horario_limite, prioridade, dias, ativo, opcional, foto_modo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+    .bind(d.nome, d.tipo, d.minutos, d.insumo_id, d.minutos_por_unidade, d.horario_limite, d.prioridade, d.dias, d.ativo, d.opcional, d.foto_modo).first()).id;
   await db.batch([db.prepare('DELETE FROM atividade_pessoa WHERE atividade_id = ?').bind(aid),
     ...d.pessoas.map((p) => db.prepare('INSERT OR IGNORE INTO atividade_pessoa (atividade_id, pessoa_id) SELECT ?, id FROM equipe_pessoa WHERE id = ?').bind(aid, p))]);
   return json({ ok: true, id: aid }, id ? 200 : 201);
@@ -138,6 +145,12 @@ export async function rotearAtividades(request, env, url) {
   if (m === 'POST' && (k = p.match(/^\/api\/atividades\/(\d+)\/(feito|desfazer)$/))) {
     const c = await corpo(request); if (!c) return erro('Corpo da requisição não é JSON');
     return k[2] === 'feito' ? marcarFeito(db, eu, Number(k[1]), c) : desfazer(db, eu, Number(k[1]), c);
+  }
+  if (m === 'GET' && (k = p.match(/^\/api\/atividades\/(\d+)\/foto$/))) {   // foto do FEITO do dia
+    const f = await db.prepare('SELECT foto_b64 FROM atividade_feita WHERE atividade_id = ? AND dia = ?').bind(Number(k[1]), dia).first();
+    if (!f?.foto_b64) return erro('Sem foto.', 404);
+    const bin = Uint8Array.from(atob(f.foto_b64), (ch) => ch.charCodeAt(0));
+    return new Response(bin, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=300' } });
   }
   if (p === '/api/atividades/comida') return comidaEquipe(db, eu, m, request);
   // cadastro: só quem tem o módulo Atividades (o Dono sempre)

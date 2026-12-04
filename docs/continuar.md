@@ -10,7 +10,7 @@ Estado em 2026-11-24: tudo commitado e enviado a `main` (https://github.com/vale
 ## Regras que não podem ser esquecidas
 - Tudo em português do Brasil; quem opera tem pouca prática com tecnologia (botões grandes, palavras simples).
 - **Depois de criar ou mudar qualquer migração**: `node scripts/embutir_sql.mjs` (gera `src/banco/sql.js`; os testes falham se estiver velho) e acrescentar o nome da migração na lista de **todos** os arquivos de `test/` que listam migrações (dois formatos: `arq('../migrations/00XX_nome.sql')` ou string `'00XX_nome'`).
-- Banco se monta sozinho: o Worker aplica migrações e seed no primeiro acesso (`src/banco/preparar.js`). Migrações atuais: até `0045_whats_aviso_pedido`.
+- Banco se monta sozinho: o Worker aplica migrações e seed no primeiro acesso (`src/banco/preparar.js`). Migrações atuais: até `0052_previsao_ajuste`.
 - **HTML com JS em linha**: um comentário `//` dentro de linha única engole o resto da linha (já quebrou 2 vezes). Depois de editar qualquer `.html`, validar todos os `<script>` com `new Function(...)`.
 - Horários no banco em UTC (`YYYY-MM-DD HH:MM:SS`); exibir com `America/Sao_Paulo`. O dia do turno vira às 6h (`diaDoTurno()`).
 - Privacidade do cliente: nunca mostrar a ele pontos ou valores gastos — só o **nível** (`paraCliente`/`nivelPublico`). O **saldo da carteira** ele pode ver (decisão do dono).

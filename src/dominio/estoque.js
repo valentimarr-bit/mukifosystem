@@ -96,10 +96,10 @@ function diasDepois(dia, n) {
 }
 
 /** Estoque mínimo para a compra de `dia` ('segunda' | 'quinta'). `extras` = dias a mais que a entrega demora além da cobertura. */
-export function estoqueMinimo(insumo, consumoDia, dia, folga = 0.2, extras = 0) {
+export function estoqueMinimo(insumo, consumoDia, dia, folga = 0.2, extras = 0, fatores = null) {
   const meio = insumo.arredondamento === 'meio';
   const passo = meio ? 2 : 1;
-  const soma = [...COBERTURA[dia], ...diasDepois(dia, extras)].reduce((s, k) => s + consumoDia[k], 0);
+  const soma = [...COBERTURA[dia], ...diasDepois(dia, extras)].reduce((s, k) => s + consumoDia[k] * (fatores?.[k] ?? 1), 0);   // fatores: feriado/chuva por dia
   return Math.max(meio ? 0.5 : 1, tetoSeguro(soma * (1 + folga) * passo) / passo);
 }
 
@@ -164,7 +164,7 @@ export function produtosSemFicha(produtos, vendidos) {
  * @param {'segunda'|'quinta'} p.dia dia da compra
  * @param {number} [p.folga]
  */
-export function painelEstoque({ insumos, produtos, historico, atual, dia, folga = 0.2, folgaConfianca = FOLGA_CONFIANCA }) {
+export function painelEstoque({ insumos, produtos, historico, atual, dia, folga = 0.2, folgaConfianca = FOLGA_CONFIANCA, fatores = null }) {
   const consumo = consumoPorDia(insumos, produtos, mediasPorDia(historico));
   return insumos.map((i) => {
     const c = consumo.get(i.nome);
@@ -172,8 +172,8 @@ export function painelEstoque({ insumos, produtos, historico, atual, dia, folga 
     const conf = i.confianca_efetiva ?? i.confianca ?? null, entrega = i.entrega_efetiva ?? i.entrega_dias ?? null;
     const f = folga + (Number(folgaConfianca?.[conf]) || 0);
     const ext_seg = diasExtras(entrega, 'segunda'), ext_qui = diasExtras(entrega, 'quinta');
-    const auto_segunda = estoqueMinimo(i, c, 'segunda', f, ext_seg);
-    const auto_quinta = estoqueMinimo(i, c, 'quinta', f, ext_qui);
+    const auto_segunda = estoqueMinimo(i, c, 'segunda', f, ext_seg, fatores);
+    const auto_quinta = estoqueMinimo(i, c, 'quinta', f, ext_qui, fatores);
     // Se o gerente definiu o estoque recomendado do dia, ele manda; senão vale o cálculo pelas vendas.
     const def = (v) => v != null && Number.isFinite(Number(v));
     const manual_segunda = def(i.estoque_recomendado_segunda), manual_quinta = def(i.estoque_recomendado_quinta);

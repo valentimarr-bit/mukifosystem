@@ -204,7 +204,7 @@ export async function rotearConta(request, env, url) {
 export async function rotearClientes(request, env, url) {
   const eu = await usuarioLogado(request, env); if (!eu) return erro('Entre com seu nome e senha', 401);
   const db = env.DB, m = request.method, p = url.pathname;
-  const atendente = eu?.papel === 'atendente' || eu?.cargo === 'Atendente';   // atendente não mexe em saldo nem senha do cliente
+  const atendente = ['atendente', 'operacional'].includes(eu?.papel) || ['Caixa', 'Operacional'].includes(eu?.cargo);   // atendente não mexe em saldo nem senha do cliente
   if (m === 'GET' && p === '/api/clientes') {
     const q = `%${(url.searchParams.get('q') ?? '').trim().toLowerCase().replace(/[%_]/g, '')}%`;
     const { results } = await db.prepare(`SELECT c.*, (SELECT COUNT(*) FROM pedido p WHERE p.cliente_id = c.id AND p.status IN ('recebido','preparando','pronto','entregue')) AS pedidos,
