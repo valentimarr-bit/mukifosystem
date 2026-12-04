@@ -2,6 +2,16 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-04 — lote C: cardápio e fichas (branch `lote-c-cardapio`)
+**Feito**
+- `migrations/0048_cardapio_fichas.sql`: `grupo_opcional`, `opcional`, `produto_grupo`, `item_pedido.pai_id`, `ficha_producao`, `insumo.rendimento`, `produto.interno`, `espera_margem_min`.
+- `src/dominio/opcionais.js` (regras), `src/opcionais.js` (`/api/opcionais*`, `carregarGrupos`, `escolha`); `venda.js` (`comandosLinha`, `somarDemanda`, linhas com opcionais por `item_id`); `cliente.js` (pedido com `opcionais`); `producao.js` (filhos dentro do pai; `/api/producao/ajustes`); retirada leva os filhos junto.
+- `src/producao_insumo.js` passa a baixar os ingredientes da `ficha_producao`; `registrarCompra` usa ele nos itens de produção própria.
+- Comida da equipe: `/api/atividades/comida` (tipo `interno` com custo) e linha no resumo do mês.
+- Telas: `public/adicionais.js` (aba nova), janela de escolha em `cliente.html` e `venda.html`, receita de produção em `public/insumo.js`, ajustes no topo da Produção.
+- C5 (cardápio com categorias à esquerda): não mexido; a gestão já agrupa por categoria e o celular não tem espaço para duas colunas — conferir com o dono.
+- Testes: `test/lote_c.test.js` (7). Listas antigas de migração em 3 testes atualizadas até a 0048.
+
 ## 2026-12-04 — lote B: atividades da casa (branch `lote-b-atividades`)
 **Feito**
 - `migrations/0047_atividades.sql`: `equipe_pessoa`, `atividade`, `atividade_pessoa`, `atividade_feita` (única por atividade e dia).

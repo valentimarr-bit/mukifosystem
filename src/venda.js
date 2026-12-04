@@ -12,6 +12,7 @@ import { recargasPendentes, confirmarRecarga } from './carteira.js';
 import { carregarPromocoes } from './promocao.js';
 import { precoDaHora, dentroDaAgenda } from './dominio/promocao.js';
 import { iniciarTap, retornoTap, tapLigado, MSG_DESLIGADA } from './infinitetap.js';
+import { carregarGrupos, gruposDoCardapio, escolha } from './opcionais.js';
 
 const erro = (msg, status = 400) => json({ erro: msg }, status);
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -33,7 +34,7 @@ async function lerComanda(db, id) {
   const p = await db.prepare('SELECT id, numero, dia, origem, mesa, nome_cliente, status, pagamento, total, operador, criado_em, pago_em FROM pedido WHERE id = ? AND origem IN (?, ?)').bind(id, 'balcao', 'celular').first();
   if (!p) return null;
   const [{ results: itens }, { results: cobrancas }] = await Promise.all([
-    db.prepare('SELECT id, produto_id, nome, quantidade, preco FROM item_pedido WHERE pedido_id = ? ORDER BY id').bind(id).all(),
+    db.prepare('SELECT id, produto_id, nome, quantidade, preco, pai_id FROM item_pedido WHERE pedido_id = ? ORDER BY id').bind(id).all(),
     db.prepare(`SELECT c.id, c.forma, c.valor, c.status, c.maquininha_id, m.nome AS maquininha, c.via_celular, c.criada_em, c.paga_em
                 FROM cobranca c LEFT JOIN maquininha m ON m.id = c.maquininha_id WHERE c.pedido_id = ? ORDER BY c.criada_em, c.id`).bind(id).all()]);
   const pago = r2(cobrancas.filter((c) => c.status === 'paga').reduce((s, c) => s + c.valor, 0));
@@ -85,10 +86,12 @@ async function conferirQuitacao(db, pedidoId, operador) {
 export async function esperaDoDia(db) {
   const [{ results }, cfg] = await Promise.all([
     db.prepare("SELECT pago_em, pronto_em FROM pedido WHERE dia = ? AND origem IN ('balcao', 'celular') AND pago_em IS NOT NULL AND pronto_em IS NOT NULL ORDER BY pronto_em DESC LIMIT 10").bind(diaDoTurno()).all(),
-    db.prepare("SELECT valor FROM configuracao WHERE chave = 'tempo_padrao_min'").first()]);
+    db.prepare("SELECT chave, valor FROM configuracao WHERE chave IN ('tempo_padrao_min', 'espera_margem_min')").all()]);
+  const conf = Object.fromEntries((cfg?.results ?? []).map((x) => [x.chave, x.valor]));
   const mins = results.map((r) => (Date.parse(String(r.pronto_em).replace(' ', 'T') + 'Z') - Date.parse(String(r.pago_em).replace(' ', 'T') + 'Z')) / 60000).filter((x) => Number.isFinite(x) && x >= 0 && x <= 90);
-  const padrao = Number(cfg?.valor) > 0 ? Number(cfg.valor) : 5;
-  return { media_min: mins.length ? Math.round((mins.reduce((a, b) => a + b, 0) / mins.length) * 10) / 10 : null, amostra: mins.length, padrao_min: padrao };
+  const padrao = Number(conf.tempo_padrao_min) > 0 ? Number(conf.tempo_padrao_min) : 5;
+  const margem = [0, 5, 10, 15].includes(Number(conf.espera_margem_min)) ? Number(conf.espera_margem_min) : 0;   // o tempo vira faixa: "5 a 15 min"
+  return { media_min: mins.length ? Math.round((mins.reduce((a, b) => a + b, 0) / mins.length) * 10) / 10 : null, amostra: mins.length, padrao_min: padrao, margem_min: margem };
 }
 
 // Micro-cache do cardápio por isolate, só no Cloudflare (fora dele, como nos testes, não guarda nada).
@@ -98,22 +101,24 @@ let cacheCardapio = null;
 async function getCardapio(db) {
   const [{ results }, disp, espera, promos, cfgDesl] = await Promise.all([
     db.prepare(`SELECT p.id, p.nome, p.categoria, p.preco_venda AS preco, p.tempo_preparo_min AS tempo, p.agenda FROM produto p
-                WHERE p.ativo = 1 AND p.preco_venda IS NOT NULL AND NOT ${COMBO_COM_ITEM_FORA} ORDER BY p.nome`).all(),
+                WHERE p.ativo = 1 AND COALESCE(p.interno, 0) = 0 AND p.preco_venda IS NOT NULL AND NOT ${COMBO_COM_ITEM_FORA} ORDER BY p.nome`).all(),
     disponibilidade(db, null),
     esperaDoDia(db),
     carregarPromocoes(db),
     db.prepare('SELECT valor FROM configuracao WHERE chave = ?').bind(CHAVE_DESLIGADOS).first()]);
+  const grupos = await carregarGrupos(db, disp);   // adicionais e opcionais de cada produto
   const fechado = lerDesligados(cfgDesl?.valor).includes('venda');   // venda desligada pelo Dono: o cardápio continua visível, mas sem pedir
   const porCat = new Map();
   const agora = new Date();
   for (const p of results) {
     if (!dentroDaAgenda(p.agenda, agora)) continue;   // produto que é promoção só aparece na janela dele
+    const gs = gruposDoCardapio(grupos, p.id); if (gs === null) continue;   // opcional obrigatório sem nenhuma opção: o produto sai
     const c = p.categoria ?? 'Outros';
     if (!porCat.has(c)) porCat.set(c, []);
     const r = disp.get(p.id);   // quantas dá para vender; só informado quando é pouco (não expõe o estoque todo)
     const preco = precoDaHora({ preco_venda: p.preco }, promos.get(p.id) ?? [], agora);   // preço da hora (promoção, se valer agora)
     porCat.get(c).push({ id: p.id, nome: p.nome, preco: preco.preco, ...(preco.promo ? { preco_normal: preco.preco_normal } : {}),
-      tempo: p.tempo, restam: r != null && r <= 20 ? r : null });
+      tempo: p.tempo, restam: r != null && r <= 20 ? r : null, ...(gs.length ? { grupos: gs } : {}) });
   }
   const r = json({ categorias: ordenarCategorias(porCat.keys()).map((nome) => ({ nome, produtos: porCat.get(nome) })), espera, fechado, aviso: fechado ? AVISO_DESLIGADO : null });
   r.headers.set('cache-control', 'public, max-age=5');   // o cardápio é lido por todo cliente; 5 s alivia o banco (a trava no servidor continua valendo)
@@ -148,16 +153,18 @@ async function mudarItem(db, id, corpo) {
   if (!ABERTAS.includes(c.status)) return erro('Essa comanda já foi fechada.', 409);
   const delta = Number(corpo?.delta);
   if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 99) return erro('Quantidade inválida.');
+  if (corpo?.item_id != null || Array.isArray(corpo?.opcionais)) return mudarLinhaComOpcionais(db, c, id, corpo, delta);
   const p = await db.prepare(`SELECT p.id, p.nome, p.preco_venda, p.agenda, ${COMBO_COM_ITEM_FORA} AS fora FROM produto p WHERE p.id = ? AND p.ativo = 1`).bind(Number(corpo?.produto_id)).first();
   if (!p || p.preco_venda == null) return erro('Produto não encontrado ou sem preço.', 404);
   const agora = new Date();
   if (delta > 0 && p.fora) return erro('Este combo tem um item que saiu do cardápio.', 409);   // tirar do pedido continua permitido
   if (delta > 0 && !dentroDaAgenda(p.agenda, agora)) return erro('Fora do horário da promoção.', 409);
+  if (delta > 0 && (await carregarGrupos(db)).get(p.id)?.length) return erro('Escolha as opções desse produto.', 409);
   const preco = precoDaHora(p, (await carregarPromocoes(db, [p.id])).get(p.id) ?? [], agora).preco;   // a venda guarda o preço da hora
-  const linha = c.itens.find((i) => i.produto_id === p.id);
+  const linha = c.itens.find((i) => i.produto_id === p.id && !i.pai_id && !c.itens.some((f) => f.pai_id === i.id));
   if (delta > 0) {
-    const demanda = new Map(c.itens.map((i) => [i.produto_id, i.quantidade]));
-    demanda.set(p.id, (linha?.quantidade ?? 0) + delta);
+    const demanda = somarDemanda(c.itens);
+    demanda.set(p.id, (demanda.get(p.id) ?? 0) + delta);
     const falta = await conferirEstoque(db, demanda, { exceto: id, nomes: new Map([[p.id, p.nome]]) });
     if (falta) return erro(falta.erro, 409);
   }
@@ -172,10 +179,54 @@ async function mudarItem(db, id, corpo) {
   if (c.pago > total + 0.005 || (c.pago + c.pendente > total + 0.005 && c.pendente > 0)) {
     // desfaz: não deixa o total ficar abaixo do que já foi cobrado
     if (linha) await db.prepare('UPDATE item_pedido SET quantidade = ? WHERE id = ?').bind(linha.quantidade, linha.id).run();
-    else await db.prepare('DELETE FROM item_pedido WHERE pedido_id = ? AND produto_id = ?').bind(id, p.id).run();
+    else await db.prepare('DELETE FROM item_pedido WHERE pedido_id = ? AND produto_id = ? AND pai_id IS NULL AND id NOT IN (SELECT pai_id FROM item_pedido WHERE pedido_id = ? AND pai_id IS NOT NULL)').bind(id, p.id, id).run();
     await recalcular(db, id);
     return erro('Esse valor já foi cobrado. Cancele a cobrança pendente antes de tirar itens.', 409);
   }
+  return json({ comanda: await lerComanda(db, id) });
+}
+
+/** produto → quantidade, somando as linhas (o mesmo produto pode estar em várias linhas e como opcional). */
+export function somarDemanda(itens) {
+  const m = new Map(); for (const i of itens) if (i.produto_id != null) m.set(i.produto_id, (m.get(i.produto_id) ?? 0) + i.quantidade); return m;
+}
+
+/** Comandos para gravar uma linha com opcionais: o item pai e um filho por opção (pai_id = o pai recém-criado). */
+export function comandosLinha(db, pedidoId, p, q, preco, opcoes) {
+  return [db.prepare('INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES (?, ?, ?, ?, ?)').bind(pedidoId, p.id, p.nome, q, preco),
+    ...opcoes.map((o) => db.prepare(`INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco, pai_id)
+      VALUES (?, ?, ?, ?, ?, (SELECT MAX(id) FROM item_pedido WHERE pedido_id = ? AND pai_id IS NULL))`).bind(pedidoId, o.produto_id, '+ ' + o.nome, q, o.preco, pedidoId))];
+}
+
+/** Linha com opcionais no balcão: nova (produto + opções) ou mexer na quantidade de uma linha (pai e filhos juntos). */
+async function mudarLinhaComOpcionais(db, c, id, corpo, delta) {
+  const valorCobrado = c.pago + c.pendente;
+  if (corpo.item_id != null) {
+    const linha = c.itens.find((i) => i.id === Number(corpo.item_id) && !i.pai_id); if (!linha) return erro('Item não encontrado na comanda.', 404);
+    const filhos = c.itens.filter((f) => f.pai_id === linha.id), q = linha.quantidade + delta;
+    const unit = linha.preco + filhos.reduce((s, f) => s + f.preco, 0);
+    if (delta < 0 && c.total + unit * delta < valorCobrado - 0.005) return erro('Esse valor já foi cobrado. Cancele a cobrança pendente antes de tirar itens.', 409);
+    if (delta > 0) {
+      const demanda = somarDemanda(c.itens); for (const x of [linha, ...filhos]) demanda.set(x.produto_id, (demanda.get(x.produto_id) ?? 0) + delta);
+      const falta = await conferirEstoque(db, demanda, { exceto: id, nomes: new Map([[linha.produto_id, linha.nome]]) }); if (falta) return erro(falta.erro, 409);
+    }
+    const ids = [linha.id, ...filhos.map((f) => f.id)];
+    await db.batch(ids.map((x) => (q > 0 ? db.prepare('UPDATE item_pedido SET quantidade = ? WHERE id = ?').bind(q, x) : db.prepare('DELETE FROM item_pedido WHERE id = ?').bind(x))));
+    await recalcular(db, id);
+    return json({ comanda: await lerComanda(db, id) });
+  }
+  if (delta <= 0) return erro('Quantidade inválida.');
+  const p = await db.prepare(`SELECT p.id, p.nome, p.preco_venda, p.agenda, ${COMBO_COM_ITEM_FORA} AS fora FROM produto p WHERE p.id = ? AND p.ativo = 1`).bind(Number(corpo?.produto_id)).first();
+  if (!p || p.preco_venda == null) return erro('Produto não encontrado ou sem preço.', 404);
+  const agora = new Date();
+  if (p.fora) return erro('Este combo tem um item que saiu do cardápio.', 409);
+  if (!dentroDaAgenda(p.agenda, agora)) return erro('Fora do horário da promoção.', 409);
+  const e = await escolha(db, p.id, corpo.opcionais); if (e.erro) return erro(e.erro, 409);
+  const preco = precoDaHora(p, (await carregarPromocoes(db, [p.id])).get(p.id) ?? [], agora).preco;
+  const demanda = somarDemanda(c.itens); for (const x of [p.id, ...e.opcoes.map((o) => o.produto_id)]) demanda.set(x, (demanda.get(x) ?? 0) + delta);
+  const falta = await conferirEstoque(db, demanda, { exceto: id, nomes: new Map([[p.id, p.nome], ...e.opcoes.map((o) => [o.produto_id, o.nome])]) }); if (falta) return erro(falta.erro, 409);
+  await db.batch(comandosLinha(db, id, p, delta, preco, e.opcoes));
+  await recalcular(db, id);
   return json({ comanda: await lerComanda(db, id) });
 }
 

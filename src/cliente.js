@@ -1,6 +1,6 @@
 // App do cliente: o pedido só entra na fila DEPOIS de pago. A retirada é feita por QR de uso único, conferido no balcão.
 import { json } from './api.js';
-import { diaDoTurno, conferirQuitacao, id8, r2, erro, AVISO_DESLIGADO, COMBO_COM_ITEM_FORA } from './venda.js';
+import { diaDoTurno, conferirQuitacao, id8, r2, erro, AVISO_DESLIGADO, COMBO_COM_ITEM_FORA, comandosLinha } from './venda.js';
 import { CHAVE_DESLIGADOS, lerDesligados } from './dominio/modulos.js';
 import { conferirEstoque, modoTeste } from './trava.js';
 import { gerarPix } from './pagamentos/pix.js';
@@ -11,6 +11,8 @@ import { debitarSaldo } from './carteira.js';
 import { esperaDoDia } from './venda.js';
 import { carregarPromocoes } from './promocao.js';
 import { rotearWhatsAviso } from './whats_aviso.js';
+import { carregarGrupos, escolha } from './opcionais.js';
+import { chaveLinha } from './dominio/opcionais.js';
 import { precoDaHora, dentroDaAgenda } from './dominio/promocao.js';
 
 const VALIDADE_MIN = 15;          // pedido não pago some depois disso
@@ -68,13 +70,15 @@ async function criarPedido(db, request, corpo, env) {
   const linhas = Array.isArray(corpo?.itens) ? corpo.itens : [];
   if (!linhas.length || linhas.length > MAX_ITENS) return erro('Escolha pelo menos um item.');
 
-  const agregado = new Map();
+  const agregado = new Map();   // linha = produto + opções escolhidas (linhas iguais se juntam)
   for (const l of linhas) {
     const id = Number(l?.produto_id), q = Number(l?.quantidade);
     if (!Number.isInteger(id) || !Number.isInteger(q) || q < 1 || q > MAX_QTD) return erro('Quantidade inválida.');
-    agregado.set(id, (agregado.get(id) ?? 0) + q);
+    const ops = Array.isArray(l?.opcionais) ? l.opcionais.map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 20) : [];
+    const k = chaveLinha(id, ops), a = agregado.get(k);
+    agregado.set(k, { id, ops, q: (a?.q ?? 0) + q });
   }
-  const ids = [...agregado.keys()];
+  const ids = [...new Set([...agregado.values()].map((a) => a.id))];
   const ip = request.headers.get('CF-Connecting-IP') ?? 'sem-ip';
   const origemHash = await sha256(`mukifo|${ip}`);
   const [{ results: achados }, pc, po, promos] = await Promise.all([
@@ -82,21 +86,25 @@ async function criarPedido(db, request, corpo, env) {
     celular ? db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND celular = ?").bind(celular).first() : { n: 0 },
     db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND origem_hash = ?").bind(origemHash).first(),
     carregarPromocoes(db, ids)]);
+  const grupos = await carregarGrupos(db);
   const porId = new Map(achados.map((p) => [p.id, p]));
   const agora = new Date();
   const itens = [];
-  for (const [id, q] of agregado) {
+  for (const { id, ops, q } of agregado.values()) {
     if (q > MAX_QTD) return erro('Quantidade inválida.');
     const p = porId.get(id);
     if (!p || p.preco_venda == null) return erro('Um dos itens não está mais disponível.', 409);
     if (p.fora) return erro('Este combo tem um item que saiu do cardápio.', 409);
     if (!dentroDaAgenda(p.agenda, agora)) return erro('Fora do horário da promoção.', 409);
     // o preço vem SEMPRE do servidor, nunca do aparelho do cliente; é o preço da hora (promoção, se valer agora)
-    itens.push({ ...p, q, preco: precoDaHora(p, promos.get(id) ?? [], agora).preco });
+    const e = await escolha(db, id, ops, grupos); if (e.erro) return erro(`${p.nome}: ${e.erro}`, 409);   // opcionais conferidos e com o preço do servidor
+    itens.push({ ...p, q, preco: precoDaHora(p, promos.get(id) ?? [], agora).preco, opcoes: e.opcoes });
   }
-  const falta = await conferirEstoque(db, new Map(itens.map((i) => [i.id, i.q])), { nomes: new Map(itens.map((i) => [i.id, i.nome])) });
+  const demanda = new Map(), nomes = new Map();
+  for (const i of itens) for (const [x, n] of [[i.id, i.nome], ...i.opcoes.map((o) => [o.produto_id, o.nome])]) { demanda.set(x, (demanda.get(x) ?? 0) + i.q); nomes.set(x, n); }
+  const falta = await conferirEstoque(db, demanda, { nomes });
   if (falta) return erro(falta.erro, 409);
-  const total = r2(itens.reduce((s, i) => s + i.q * i.preco, 0));
+  const total = r2(itens.reduce((s, i) => s + i.q * (i.preco + i.opcoes.reduce((t, o) => t + o.preco, 0)), 0));
   if (total <= 0 || total > MAX_TOTAL) return erro('Valor do pedido fora do permitido.');
 
   if (!teste && (pc.n >= MAX_PENDENTES_CELULAR || po.n >= MAX_PENDENTES_ORIGEM)) return erro('Você já tem pedidos esperando pagamento. Pague ou aguarde alguns minutos.', 429);
@@ -115,7 +123,7 @@ async function criarPedido(db, request, corpo, env) {
       await db.batch([
         db.prepare(`INSERT INTO pedido (id, numero, dia, origem, status, nome_cliente, celular, token_hash, origem_hash, expira_em, total, cliente_id)
                     VALUES (?, ?, ?, 'celular', 'aguardando_pagamento', ?, ?, ?, ?, datetime('now', '+${VALIDADE_MIN} minutes'), ?, ?)`).bind(id, numero, dia, nome, celular, tokenHash, origemHash, total, conta?.id ?? null),
-        ...itens.map((i) => db.prepare('INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES (?, ?, ?, ?, ?)').bind(id, i.id, i.nome, i.q, i.preco)),
+        ...itens.flatMap((i) => comandosLinha(db, id, i, i.q, i.preco, i.opcoes)),
         db.prepare("INSERT INTO cobranca (id, pedido_id, forma, valor, status, operador) VALUES (?, ?, 'pix', ?, 'pendente', 'app')").bind(cid, id, total),
       ]);
       let copiaECola = gerarPix({ ...pix, valor: total, txid: `MKF${dia.replaceAll('-', '')}${numero}` });
@@ -230,7 +238,7 @@ export async function validarRetirada(db, corpo, eu) {
   // Uma ida só ao banco (o pedido e os itens juntos): o balcão espera essa resposta com o cliente na frente.
   const [p, { results: its }] = await Promise.all([
     db.prepare("SELECT id, numero, nome_cliente, total, dia, status, token_hash, retirado_em, remessa FROM pedido WHERE id = ? AND origem = 'celular'").bind(id).first(),
-    db.prepare('SELECT id, nome, quantidade, entregue_qtd FROM item_pedido WHERE pedido_id = ? ORDER BY id').bind(id).all()]);
+    db.prepare('SELECT id, nome, quantidade, entregue_qtd, pai_id FROM item_pedido WHERE pedido_id = ? ORDER BY id').bind(id).all()]);
   if (!p || !iguais(p.token_hash ?? '', await sha256(chave))) return erro('QR inválido. NÃO entregue nada.', 400);
   if (p.status === 'entregue') return erro(`QR já usado${p.retirado_em ? ` em ${p.retirado_em} (UTC)` : ''}. NÃO entregue de novo.`, 409);
   if (p.status === 'aguardando_pagamento') return erro('Pedido ainda NÃO foi pago. Não entregue.', 402);
@@ -253,6 +261,7 @@ export async function validarRetirada(db, corpo, eu) {
       sai.set(it.id, q);
     }
     if (!sai.size) return erro('Marque pelo menos um item para entregar.', 400);
+    for (const f of its) if (f.pai_id && sai.has(f.pai_id) && !sai.has(f.id) && f.quantidade - f.entregue_qtd > 0) sai.set(f.id, Math.min(sai.get(f.pai_id), f.quantidade - f.entregue_qtd));   // opcional sai com o item
   }
   const falta = itens.reduce((s, i) => s + i.falta - (sai.get(i.id) ?? 0), 0);
   const atualizaItens = [...sai].map(([iid, q]) => db.prepare('UPDATE item_pedido SET entregue_qtd = entregue_qtd + ? WHERE id = ? AND pedido_id = ? AND entregue_qtd + ? <= quantidade').bind(q, iid, id, q));

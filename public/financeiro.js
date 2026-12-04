@@ -45,7 +45,7 @@ window.Financeiro = (() => {
   async function resumo() {
     const r = await api('/api/financeiro/resumo?mes=' + mes), l = (n, v, cls = '') => `<tr><td>${n}</td><td class="${cls}" style="text-align:right">${v}</td></tr>`;
     $('#fnCorpo').innerHTML = `<div class="bar"><input type="month" id="rsMes" value="${mes}"></div>
-      <table>${l('Faturamento', brl(r.faturamento))}${l('− Taxas de cartão/Pix', brl(r.taxas))}${l('− Custo das mercadorias (ficha)', brl(r.cmv))}${l('<b>= Lucro bruto</b>', '<b>' + brl(r.lucro_bruto) + '</b>')}
+      <table>${l('Faturamento', brl(r.faturamento))}${l('− Taxas de cartão/Pix', brl(r.taxas))}${l('− Custo das mercadorias (ficha)', brl(r.cmv))}${l('<b>= Lucro bruto</b>', '<b>' + brl(r.lucro_bruto) + '</b>')}${r.consumo_interno ? l('− Comida da equipe (consumo interno)', brl(r.consumo_interno)) : ''}
       ${l('− Despesas fixas', brl(r.despesas.fixas))}${l('− Despesas variáveis', brl(r.despesas.variaveis))}${l('<b>= Resultado do mês</b>', '<b>' + brl(r.resultado) + '</b>', r.resultado < 0 ? 'neg' : '')}</table>
       <p>Margem líquida: <b>${r.margem_liquida_pct ?? '—'}%</b> · Margem de contribuição: <b>${r.margem_contribuicao_pct ?? '—'}%</b></p>
       <p>Ponto de equilíbrio: <b>${brl(r.equilibrio_mensal)}</b> por mês${r.equilibrio_por_dia ? ` (≈ <b>${brl(r.equilibrio_por_dia)}</b> por dia aberto)` : ''}</p>

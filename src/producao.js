@@ -30,7 +30,7 @@ export async function listarProducao(db) {
   }
   if (!pedidos.length) return { pedidos: [], entregues };
   const marcas = pedidos.map(() => '?').join(',');
-  const { results: itens } = await db.prepare(`SELECT ip.id, ip.pedido_id, ip.produto_id, ip.nome, ip.pronto_em, COALESCE(pr.pronta_entrega, 0) AS pronta, ip.quantidade - ip.entregue_qtd AS quantidade FROM item_pedido ip LEFT JOIN produto pr ON pr.id = ip.produto_id WHERE ip.pedido_id IN (${marcas}) AND ip.quantidade - ip.entregue_qtd > 0 ORDER BY ip.id`).bind(...pedidos.map((p) => p.id)).all();
+  const { results: itens } = await db.prepare(`SELECT ip.id, ip.pedido_id, ip.produto_id, ip.nome, ip.pronto_em, ip.pai_id, COALESCE(pr.pronta_entrega, 0) AS pronta, ip.quantidade - ip.entregue_qtd AS quantidade FROM item_pedido ip LEFT JOIN produto pr ON pr.id = ip.produto_id WHERE ip.pedido_id IN (${marcas}) AND ip.quantidade - ip.entregue_qtd > 0 ORDER BY ip.id`).bind(...pedidos.map((p) => p.id)).all();
   const prodIds = [...new Set(itens.map((i) => i.produto_id))];
   const pm = prodIds.map(() => '?').join(',');
   const [{ results: comps }, { results: fichas }] = await Promise.all([
@@ -40,11 +40,14 @@ export async function listarProducao(db) {
   const ficha = new Map(); for (const f of fichas) { if (!ficha.has(f.produto_id)) ficha.set(f.produto_id, []); ficha.get(f.produto_id).push(f); }
   const receita = (pid, q) => (ficha.get(pid) ?? []).map((f) => ({ insumo: f.insumo, quantidade: r3(f.quantidade * q), unidade: f.unidade, observacao: f.observacao }));
   const doCombo = new Map(); for (const c of comps) { if (!doCombo.has(c.combo_id)) doCombo.set(c.combo_id, []); doCombo.get(c.combo_id).push(c); }
+  // opcionais (itens filhos) aparecem dentro do item pai: nome com "+ Ovo frito" e a receita deles junto
+  const filhos = new Map(); for (const i of itens) if (i.pai_id) { if (!filhos.has(i.pai_id)) filhos.set(i.pai_id, []); filhos.get(i.pai_id).push(i); }
+  const comFilhos = (x, i) => { const f = filhos.get(i.id); return f ? { ...x, nome: `${x.nome} (${f.map((c) => c.nome).join(', ')})`, receita: [...(x.receita ?? []), ...f.flatMap((c) => receita(c.produto_id, c.quantidade))] } : x; };
   return {
     entregues,
-    pedidos: pedidos.map((p) => ({ ...p, itens: itens.filter((i) => i.pedido_id === p.id).map((i) => doCombo.has(i.produto_id)
+    pedidos: pedidos.map((p) => ({ ...p, itens: itens.filter((i) => i.pedido_id === p.id && !i.pai_id).map((i) => comFilhos(doCombo.has(i.produto_id)
       ? { id: i.id, pronto: !!i.pronto_em, pronta: !!i.pronta, nome: i.nome, quantidade: i.quantidade, combo: doCombo.get(i.produto_id).map((c) => ({ nome: c.nome, quantidade: c.quantidade * i.quantidade, receita: receita(c.produto_id, c.quantidade * i.quantidade) })) }
-      : { id: i.id, pronto: !!i.pronto_em, pronta: !!i.pronta, nome: i.nome, quantidade: i.quantidade, receita: receita(i.produto_id, i.quantidade) }) })),
+      : { id: i.id, pronto: !!i.pronto_em, pronta: !!i.pronta, nome: i.nome, quantidade: i.quantidade, receita: receita(i.produto_id, i.quantidade) }, i)) })),
   };
 }
 
@@ -53,10 +56,28 @@ const AVISOS = {
   pronto: { titulo: 'Seu pedido está pronto! 🎉', corpo: (n) => `Pedido ${n}: retire no balcão mostrando o QR.`, vibrar: [600, 150, 600, 150, 600, 150, 900] },
 };
 
+/** Ajustes da produção: margem de erro do tempo (0/5/10/15 min, lote C4) e quantas pessoas estão preparando agora (lote D1). */
+export async function lerAjustesProducao(db) {
+  const { results } = await db.prepare("SELECT chave, valor FROM configuracao WHERE chave IN ('espera_margem_min', 'preparo_pessoas')").all();
+  const c = Object.fromEntries(results.map((r) => [r.chave, Number(r.valor)]));
+  return { margem_min: [0, 5, 10, 15].includes(c.espera_margem_min) ? c.espera_margem_min : 0, pessoas: Number.isInteger(c.preparo_pessoas) && c.preparo_pessoas >= 1 ? c.preparo_pessoas : 1 };
+}
+async function ajustesProducao(db, m, request) {
+  if (m === 'GET') return json(await lerAjustesProducao(db));
+  if (m !== 'POST') return erro('Método não aceito.', 405);
+  let c = {}; try { c = await request.json(); } catch { return erro('Corpo da requisição não é JSON'); }
+  const set = (k, v) => db.prepare('INSERT INTO configuracao (chave, valor) VALUES (?, ?) ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor').bind(k, String(v)), ops = [];
+  if (c.margem_min !== undefined) { const n = Number(c.margem_min); if (![0, 5, 10, 15].includes(n)) return erro('Margem: 0, 5, 10 ou 15 minutos.'); ops.push(set('espera_margem_min', n)); }
+  if (c.pessoas !== undefined) { const n = Number(c.pessoas); if (!Number.isInteger(n) || n < 1 || n > 10) return erro('Pessoas preparando: de 1 a 10.'); ops.push(set('preparo_pessoas', n)); }
+  if (ops.length) await db.batch(ops);
+  return json(await lerAjustesProducao(db));
+}
+
 export async function rotearProducao(request, env, url) {
   if (!(await usuarioLogado(request, env))) return erro('Entre com seu nome e senha', 401);
   const db = env.DB, m = request.method, p = url.pathname;
   if (m === 'GET' && p === '/api/producao') return json({ ...(await listarProducao(db)), push: pushLigado(env) });
+  if (p === '/api/producao/ajustes') return ajustesProducao(db, m, request);
   const ki = p.match(/^\/api\/producao\/([\w-]+)\/item\/(\d+)\/pronto$/);
   if (m === 'POST' && ki) return itemPronto(env, db, ki[1], Number(ki[2]), request);
   const k = p.match(/^\/api\/producao\/([\w-]+)\/preparo$/);
@@ -98,7 +119,7 @@ async function itemPronto(env, db, pedidoId, itemId, request) {
   if (!aberto) return erro('Esse pedido não está mais em produção.', 409);
   const it = await db.prepare('SELECT i.id, i.nome, COALESCE(p.pronta_entrega, 0) AS pronta FROM item_pedido i LEFT JOIN produto p ON p.id = i.produto_id WHERE i.id = ? AND i.pedido_id = ?').bind(itemId, pedidoId).first();
   if (!it) return erro('Item não encontrado.', 404);
-  await db.prepare(marcar ? "UPDATE item_pedido SET pronto_em = COALESCE(pronto_em, datetime('now')) WHERE id = ?" : 'UPDATE item_pedido SET pronto_em = NULL WHERE id = ?').bind(itemId).run();
+  await db.prepare(marcar ? "UPDATE item_pedido SET pronto_em = COALESCE(pronto_em, datetime('now')) WHERE id = ?1 OR pai_id = ?1" : 'UPDATE item_pedido SET pronto_em = NULL WHERE id = ?1 OR pai_id = ?1').bind(itemId).run();   // os opcionais andam com o item
   if (marcar) {   // mexer em um item já conta como começo do preparo
     if (ped.origem === 'celular') await db.prepare("UPDATE pedido SET status = 'preparando', preparo_em = COALESCE(preparo_em, datetime('now')) WHERE id = ? AND status = 'recebido'").bind(pedidoId).run();
     else await db.prepare("UPDATE pedido SET preparo_em = COALESCE(preparo_em, datetime('now')) WHERE id = ?").bind(pedidoId).run();

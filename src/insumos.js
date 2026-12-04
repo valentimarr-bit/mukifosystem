@@ -71,7 +71,34 @@ async function detalhe(db, id) {
     efetivo: { confianca: i.confianca ?? i.fornecedor_confianca ?? null, entrega_dias: i.entrega_dias ?? i.fornecedor_entrega ?? null },
     fornecedores, outros_texto: outrosSemVinculo(i.outros_fornecedores, fornecedores),
     folgas: await lerFolgasConfianca(db),
+    producao: await fichaProducao(db, id),
   };
+}
+
+/** Ficha de produção (lote C2): quanto rende uma receita e os ingredientes (na unidade de ficha de cada um). */
+async function fichaProducao(db, id) {
+  try {
+    const ins = await db.prepare('SELECT rendimento, producao_propria FROM insumo WHERE id = ?').bind(id).first();
+    const { results } = await db.prepare('SELECT f.ingrediente_id AS insumo_id, i.nome, i.unidade_ficha AS unidade, f.quantidade FROM ficha_producao f JOIN insumo i ON i.id = f.ingrediente_id WHERE f.insumo_id = ? ORDER BY i.nome').bind(id).all();
+    return { propria: !!ins?.producao_propria, rendimento: ins?.rendimento ?? null, ingredientes: results };
+  } catch { return null; }
+}
+
+async function salvarFichaProducao(db, id, c) {
+  const rend = c.rendimento === '' || c.rendimento == null ? null : Number(String(c.rendimento).replace(',', '.'));
+  if (rend !== null && !(rend > 0 && rend < 10000)) return erro('Rendimento: quanto sai de uma receita (maior que zero).');
+  const ings = Array.isArray(c.ingredientes) ? c.ingredientes : [];
+  const linhas = [];
+  for (const g of ings) {
+    const iid = Number(g?.insumo_id), q = Number(String(g?.quantidade ?? '').replace(',', '.'));
+    if (!Number.isInteger(iid) || iid === id) return erro('Ingrediente inválido.');
+    if (!(q > 0 && q < 1e6)) return erro('Quantidade do ingrediente inválida.');
+    if (!(await db.prepare('SELECT 1 AS x FROM insumo WHERE id = ?').bind(iid).first())) return erro('Ingrediente não encontrado.', 404);
+    linhas.push([iid, q]);
+  }
+  await db.batch([db.prepare('UPDATE insumo SET rendimento = ? WHERE id = ?').bind(rend, id), db.prepare('DELETE FROM ficha_producao WHERE insumo_id = ?').bind(id),
+    ...linhas.map(([iid, q]) => db.prepare('INSERT OR REPLACE INTO ficha_producao (insumo_id, ingrediente_id, quantidade) VALUES (?, ?, ?)').bind(id, iid, q))]);
+  return json({ ok: true, ...(await detalhe(db, id)) });
 }
 
 /** Define o principal: atualiza insumo.fornecedor_id e a tabela (os dois andam juntos). */
@@ -111,7 +138,7 @@ export async function rotearInsumos(request, env, url) {
     if (ops.length) await db.batch(ops);
     return json({ ok: true, folgas: await lerFolgasConfianca(db) });
   }
-  let k = p.match(/^\/api\/insumos\/(\d+)(?:\/(compras|fornecedores)(?:\/(\d+)(?:\/(principal))?)?)?$/);
+  let k = p.match(/^\/api\/insumos\/(\d+)(?:\/(compras|fornecedores|producao)(?:\/(\d+)(?:\/(principal))?)?)?$/);
   if (!k) return null;
   const id = Number(k[1]), parte = k[2], fid = k[3] ? Number(k[3]) : null;
   const ins = await db.prepare('SELECT id, fornecedor_id FROM insumo WHERE id = ?').bind(id).first();
@@ -126,6 +153,7 @@ export async function rotearInsumos(request, env, url) {
     return json({ ok: true, ...(await detalhe(db, id)) });
   }
   if (parte === 'compras') return m === 'GET' ? compras(db, id, url) : erro('Método não aceito.', 405);
+  if (parte === 'producao') { if (m !== 'PUT') return erro('Método não aceito.', 405); const c = await corpo(request); return c ? salvarFichaProducao(db, id, c) : erro('Corpo da requisição não é JSON'); }
   // fornecedores do insumo
   if (!fid && m === 'POST') {
     const c = await corpo(request); if (!c) return erro('Corpo da requisição não é JSON');
