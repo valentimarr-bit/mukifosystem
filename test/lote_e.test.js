@@ -10,6 +10,7 @@ import { fatoresDaSemana, percentualValido } from '../src/dominio/previsao.js';
 import { estoqueMinimo } from '../src/dominio/estoque.js';
 import { papelDe, modulosDe, NOME_CARGO, PADRAO_OPERACIONAL } from '../src/dominio/modulos.js';
 import { descreverTempo, montarInsight } from '../src/inicio.js';
+import { pascoa, feriadoDe, proximosFeriados } from '../src/dominio/feriados.js';
 
 const arq = (p) => fileURLToPath(new URL(p, import.meta.url));
 const migracoes = readdirSync(arq('../migrations/')).filter((f) => f.endsWith('.sql')).sort().map((f) => arq('../migrations/' + f));
@@ -202,8 +203,20 @@ test('salão: trocar de mesa, juntar contas, garçom e conta para imprimir/divid
 
 test('boas-vindas: comenta a última sexta, o tempo e muda de um dia para o outro', () => {
   const semanas = [{ dia: '2026-11-27', pedidos: 80, faturamento: 6000 }, { dia: '2026-11-20', pedidos: 60, faturamento: 4000 }, { dia: '2026-11-13', pedidos: 60, faturamento: 4000 }];
-  const a = montarInsight({ hoje: '2026-12-04', semanas, clima: [{ chuva: 80, max: 20 }] });
-  assert.match(a.texto, /sexta/); assert.match(a.texto, /29% acima/); assert.match(a.texto, /[Cc]huva/);
+  const a = montarInsight({ hoje: '2026-12-04', semanas, clima: [{ chuva: 80, max: 20 }], nome: 'Ana Souza' });
+  assert.match(a.texto, /sexta/); assert.match(a.titulo, /Ana/); assert.match(a.texto, /29% acima/); assert.match(a.texto, /[Cc]huva/);
   const b = montarInsight({ hoje: '2026-12-05', semanas: null, clima: null });
   assert.ok(b.titulo && b.texto); assert.notEqual(a.titulo, b.titulo);
+});
+
+test('calendário de feriados: Páscoa, feriados móveis, locais e próximos', async () => {
+  assert.equal(pascoa(2026), '2026-04-05'); assert.equal(pascoa(2027), '2027-03-28');
+  assert.equal(feriadoDe('2026-04-03')?.nome, 'Sexta-feira Santa');
+  assert.equal(feriadoDe('2026-02-16')?.nome, 'Segunda de Carnaval');
+  assert.equal(feriadoDe('2026-09-20')?.tipo, 'local');
+  assert.equal(feriadoDe('2026-12-25')?.nome, 'Natal'); assert.equal(feriadoDe('2026-12-26'), null);
+  const p = proximosFeriados('2026-12-26', 3); assert.equal(p[0].data, '2026-12-31'); assert.equal(p[1].data, '2027-01-01');
+  const env = novoEnv();
+  const r = await chamar(env, '/api/previsao/feriados'); assert.equal(r.status, 200); assert.ok(r.corpo.feriados.length >= 8 && r.corpo.feriados.every((f) => f.anotado === false));
+  const ins = montarInsight({ hoje: '2026-12-21', semanas: null, clima: null }); assert.match(ins.texto, /Natal/);
 });

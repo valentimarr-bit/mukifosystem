@@ -3,6 +3,7 @@ import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { partesSp } from './dominio/promocao.js';
 import { fatoresDaSemana, percentualValido } from './dominio/previsao.js';
+import { proximosFeriados } from './dominio/feriados.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const TIPOS = ['feriado', 'chuva', 'outro'];
@@ -34,6 +35,12 @@ export async function rotearPrevisao(request, env, url) {
       const r = await db.prepare('INSERT INTO previsao_ajuste (data, tipo, percentual, motivo) VALUES (?, ?, ?, ?) RETURNING id').bind(data, tipo, pct, motivo).first();
       return json({ ok: true, id: r.id }, 201);
     }
+  }
+  if (p === '/api/previsao/feriados' && m === 'GET') {   // próximos feriados do calendário, marcando os que já têm ajuste anotado
+    const hoje = partesSp().data, lista = proximosFeriados(hoje, 10);
+    const { results } = await db.prepare("SELECT data FROM previsao_ajuste WHERE tipo = 'feriado' AND data >= ?").bind(hoje).all();
+    const anotados = new Set(results.map((r) => r.data));
+    return json({ feriados: lista.map((f) => ({ ...f, anotado: anotados.has(f.data) })) });
   }
   if (m === 'DELETE' && (k = p.match(/^\/api\/previsao\/ajustes\/(\d+)$/))) {
     await db.prepare('DELETE FROM previsao_ajuste WHERE id = ?').bind(Number(k[1])).run();
