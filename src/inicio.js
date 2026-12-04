@@ -6,7 +6,7 @@ import { feriadoDe, proximosFeriados } from './dominio/feriados.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
-const URL_CLIMA = 'https://api.open-meteo.com/v1/forecast?latitude=-30.03&longitude=-51.22&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=3';
+const URL_CLIMA = 'https://api.open-meteo.com/v1/forecast?latitude=-30.03&longitude=-51.22&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=America%2FSao_Paulo&past_days=84&forecast_days=3';
 
 /** Texto e ícone do código de tempo da Open-Meteo (WMO). */
 export function descreverTempo(codigo) {

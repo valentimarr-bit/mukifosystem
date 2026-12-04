@@ -220,3 +220,16 @@ test('calendário de feriados: Páscoa, feriados móveis, locais e próximos', a
   const r = await chamar(env, '/api/previsao/feriados'); assert.equal(r.status, 200); assert.ok(r.corpo.feriados.length >= 8 && r.corpo.feriados.every((f) => f.anotado === false));
   const ins = montarInsight({ hoje: '2026-12-21', semanas: null, clima: null }); assert.match(ins.texto, /Natal/);
 });
+
+test('início: cada semana da tabela traz o clima daquele dia (histórico da Open-Meteo)', async () => {
+  const env = novoEnv();
+  const hoje = (await chamar(env, '/api/inicio/resumo')).corpo.dia;
+  const dias = Array.from({ length: 87 }, (_, i) => new Date(Date.parse(hoje + 'T12:00:00Z') + (i - 84) * 86400000).toISOString().slice(0, 10));
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => { assert.match(String(url), /past_days=84/); return new Response(JSON.stringify({ daily: { time: dias, weather_code: dias.map((_, i) => (i % 2 ? 63 : 0)), temperature_2m_max: dias.map(() => 27.4), temperature_2m_min: dias.map(() => 18), precipitation_probability_max: dias.map(() => 10), precipitation_sum: dias.map(() => 2.5) } })); };
+  try {
+    const r = await chamar(env, '/api/inicio/resumo?semanas=3');
+    assert.equal(r.corpo.semanas.length, 3); assert.equal(r.corpo.clima.length, 3);
+    for (const x of r.corpo.semanas) { assert.ok(x.tempo?.icone, 'sem clima em ' + x.dia); assert.equal(x.tempo.max, 27); }
+  } finally { globalThis.fetch = original; }
+});
