@@ -1,5 +1,6 @@
 // Aviso no celular (Web Push, padrão aberto): funciona no Android e no iPhone com o app instalado na tela inicial.
 // Precisa de duas chaves VAPID (secrets VAPID_PUBLICA e VAPID_PRIVADA); rode `node scripts/gerar_vapid.mjs`.
+import { avisarWhatsPedido } from './whats_aviso.js';
 const enc = new TextEncoder();
 export const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export const deb64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(String(s).length / 4) * 4, '=')), (c) => c.charCodeAt(0));
@@ -36,6 +37,13 @@ export const pushLigado = (env) => !!(env.VAPID_PUBLICA && env.VAPID_PRIVADA);
 
 /** Manda o aviso para todos os aparelhos que ativaram aquele pedido. Nunca derruba quem chamou. */
 export async function avisarPedido(env, pedidoId, mensagem, enviar = fetch) {
+  // WhatsApp (se o cliente ligou "me avisa no WhatsApp"): só quando algo fica pronto, para não encher o cliente de mensagem
+  const zap = ['pronto', 'item'].includes(mensagem?.etapa) ? await avisarWhatsPedido(env, pedidoId, `${mensagem.titulo}\n${mensagem.corpo}`, enviar) : { enviados: 0 };
+  const push = await avisarPush(env, pedidoId, mensagem, enviar);
+  return { ...push, enviados: (push.enviados ?? 0) + (zap.enviados ?? 0) };
+}
+
+async function avisarPush(env, pedidoId, mensagem, enviar) {
   if (!pushLigado(env)) return { enviados: 0, motivo: 'push não configurado' };
   const { results } = await env.DB.prepare('SELECT id, endpoint, p256dh, auth FROM push_assinatura WHERE pedido_id = ?').bind(pedidoId).all();
   let enviados = 0;

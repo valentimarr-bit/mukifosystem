@@ -10,7 +10,7 @@ Estado em 2026-11-24: tudo commitado e enviado a `main` (https://github.com/vale
 ## Regras que não podem ser esquecidas
 - Tudo em português do Brasil; quem opera tem pouca prática com tecnologia (botões grandes, palavras simples).
 - **Depois de criar ou mudar qualquer migração**: `node scripts/embutir_sql.mjs` (gera `src/banco/sql.js`; os testes falham se estiver velho) e acrescentar o nome da migração na lista de **todos** os arquivos de `test/` que listam migrações (dois formatos: `arq('../migrations/00XX_nome.sql')` ou string `'00XX_nome'`).
-- Banco se monta sozinho: o Worker aplica migrações e seed no primeiro acesso (`src/banco/preparar.js`). Migrações atuais: até `0020_carteira`.
+- Banco se monta sozinho: o Worker aplica migrações e seed no primeiro acesso (`src/banco/preparar.js`). Migrações atuais: até `0045_whats_aviso_pedido`.
 - **HTML com JS em linha**: um comentário `//` dentro de linha única engole o resto da linha (já quebrou 2 vezes). Depois de editar qualquer `.html`, validar todos os `<script>` com `new Function(...)`.
 - Horários no banco em UTC (`YYYY-MM-DD HH:MM:SS`); exibir com `America/Sao_Paulo`. O dia do turno vira às 6h (`diaDoTurno()`).
 - Privacidade do cliente: nunca mostrar a ele pontos ou valores gastos — só o **nível** (`paraCliente`/`nivelPublico`). O **saldo da carteira** ele pode ver (decisão do dono).
@@ -32,6 +32,7 @@ Estado em 2026-11-24: tudo commitado e enviado a `main` (https://github.com/vale
 | `WHATSAPP_NUMERO` | número do bar com 55 + DDD, só dígitos (link "Abrir WhatsApp" da conta do cliente) | para confirmar celular |
 | `WHATSAPP_VERIFY_TOKEN` | token de verificação do webhook da Meta (frase longa, a mesma colada no painel da Meta) | para confirmar celular |
 | `WHATSAPP_APP_SECRET` | Chave secreta do app da Meta (assinatura do webhook); nunca no código | para confirmar celular |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | API oficial da Meta para responder e avisar "está pronto" a quem pediu aviso pelo WhatsApp (janela de 24 h, sem custo) | para o aviso de pronto |
 | `NAVI_API_URL`, `NAVI_TOKEN` | integração Navi | pendente |
 
 ## O que foi feito nesta rodada (ver `andamento.md` para detalhe)

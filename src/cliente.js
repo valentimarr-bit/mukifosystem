@@ -10,6 +10,7 @@ import { textosPedido } from './textos.js';
 import { debitarSaldo } from './carteira.js';
 import { esperaDoDia } from './venda.js';
 import { carregarPromocoes } from './promocao.js';
+import { rotearWhatsAviso } from './whats_aviso.js';
 import { precoDaHora, dentroDaAgenda } from './dominio/promocao.js';
 
 const VALIDADE_MIN = 15;          // pedido não pago some depois disso
@@ -60,8 +61,10 @@ async function criarPedido(db, request, corpo, env) {
   if (!pix.chave) return erro('Os pedidos pelo celular ainda não foram liberados. Peça no balcão.', 503);
   const nome = String(conta?.nome ?? corpo?.nome ?? '').trim().slice(0, 40);
   if (nome.length < 2) return erro('Digite seu nome.');
-  const celular = celularValido(conta?.celular ?? corpo?.celular);
-  if (!celular) return erro('Digite seu celular com DDD.');
+  // Celular é opcional: no bar lotado ninguém quer preencher cadastro. Se digitar, tem que ser válido.
+  const celDigitado = String(conta?.celular ?? corpo?.celular ?? '').trim();
+  const celular = celDigitado ? celularValido(celDigitado) : null;
+  if (celDigitado && !celular) return erro('Celular inválido. Digite com DDD ou deixe em branco.');
   const linhas = Array.isArray(corpo?.itens) ? corpo.itens : [];
   if (!linhas.length || linhas.length > MAX_ITENS) return erro('Escolha pelo menos um item.');
 
@@ -76,7 +79,7 @@ async function criarPedido(db, request, corpo, env) {
   const origemHash = await sha256(`mukifo|${ip}`);
   const [{ results: achados }, pc, po, promos] = await Promise.all([
     db.prepare(`SELECT p.id, p.nome, p.preco_venda, p.agenda, ${COMBO_COM_ITEM_FORA} AS fora FROM produto p WHERE p.ativo = 1 AND p.id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all(),
-    db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND celular = ?").bind(celular).first(),
+    celular ? db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND celular = ?").bind(celular).first() : { n: 0 },
     db.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'celular' AND status = 'aguardando_pagamento' AND origem_hash = ?").bind(origemHash).first(),
     carregarPromocoes(db, ids)]);
   const porId = new Map(achados.map((p) => [p.id, p]));
@@ -206,6 +209,7 @@ export async function rotearCliente(request, env, url) {
   if (m === 'GET' && p === '/api/cliente/push-chave') return json({ chave: env.VAPID_PUBLICA || null });
   if (m === 'POST' && (k = p.match(/^\/api\/cliente\/pedidos\/([\w-]+)\/push$/))) return assinarPush(db, request, k[1]);
   if (m === 'POST' && p === '/api/cliente/pagamento/webhook') return webhook(db, env, request);
+  if (/^\/api\/cliente\/pedidos\/[\w-]+\/whats$/.test(p)) return rotearWhatsAviso(request, env, url);
   return null;
 }
 

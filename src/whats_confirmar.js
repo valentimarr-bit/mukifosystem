@@ -1,10 +1,11 @@
 // Confirmar celular pelo WhatsApp (grátis). O cliente toca em "Confirmar", recebe um código de 6 dígitos
 // e manda a mensagem "MUKIFO <código>" para o número do bar. A Meta avisa o sistema pelo webhook (API oficial).
-// O bar nunca envia mensagem: só recebe. Segredos: WHATSAPP_NUMERO, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET.
+// Conta: o bar não responde. Pedido sem conta (whats_aviso.js): responde dentro da janela de 24 h aberta pelo cliente. Segredos: WHATSAPP_NUMERO, WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET.
 import { json } from './api.js';
 import { igual } from './auth.js';
 import { celularValido } from './cliente.js';
 import { numeroWhats } from './whatsapp.js';
+import { confirmarAvisoPedido, sairDasNovidades } from './whats_aviso.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const MINUTOS = 10, LIMITE_HORA = 5;
@@ -108,7 +109,9 @@ export async function rotearWebhookWhats(request, env) {
   let dados = null; try { dados = JSON.parse(corpo); } catch { /* corpo inválido: responde 200 mesmo assim */ }
   for (const entrada of dados?.entry ?? []) for (const mudanca of entrada?.changes ?? []) for (const msg of mudanca?.value?.messages ?? []) {
     if (msg?.type !== 'text') continue;
-    const codigo = extrairCodigo(msg.text?.body); if (codigo) await confirmar(env.DB, codigo, msg.from);
+    const codigo = extrairCodigo(msg.text?.body);
+    if (codigo) { if (!(await confirmarAvisoPedido(env, codigo, msg.from))) await confirmar(env.DB, codigo, msg.from); }   // pedido sem conta primeiro; senão, conta
+    else if (/^\s*sair\s*$/i.test(msg.text?.body ?? '')) await sairDasNovidades(env, msg.from);
   }
   return json({ ok: true });
 }
