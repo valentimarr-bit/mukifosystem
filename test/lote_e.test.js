@@ -9,7 +9,7 @@ import { setorDe } from '../src/impressao.js';
 import { fatoresDaSemana, percentualValido } from '../src/dominio/previsao.js';
 import { estoqueMinimo } from '../src/dominio/estoque.js';
 import { papelDe, modulosDe, NOME_CARGO, PADRAO_OPERACIONAL } from '../src/dominio/modulos.js';
-import { descreverTempo, montarInsight } from '../src/inicio.js';
+import { descreverTempo, montarInsight, metaDoDia } from '../src/inicio.js';
 import { pascoa, feriadoDe, proximosFeriados } from '../src/dominio/feriados.js';
 
 const arq = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -226,10 +226,17 @@ test('início: cada semana da tabela traz o clima daquele dia (histórico da Ope
   const hoje = (await chamar(env, '/api/inicio/resumo')).corpo.dia;
   const dias = Array.from({ length: 87 }, (_, i) => new Date(Date.parse(hoje + 'T12:00:00Z') + (i - 84) * 86400000).toISOString().slice(0, 10));
   const original = globalThis.fetch;
-  globalThis.fetch = async (url) => { assert.match(String(url), /past_days=84/); return new Response(JSON.stringify({ daily: { time: dias, weather_code: dias.map((_, i) => (i % 2 ? 63 : 0)), temperature_2m_max: dias.map(() => 27.4), temperature_2m_min: dias.map(() => 18), precipitation_probability_max: dias.map(() => 10), precipitation_sum: dias.map(() => 2.5) } })); };
+  globalThis.fetch = async (url) => { assert.match(String(url), /past_days=84/); assert.match(String(url), /latitude=-30\.029/); return new Response(JSON.stringify({ daily: { time: dias, weather_code: dias.map((_, i) => (i % 2 ? 63 : 0)), temperature_2m_max: dias.map(() => 27.4), temperature_2m_min: dias.map(() => 18), precipitation_probability_max: dias.map(() => 10), precipitation_sum: dias.map(() => 2.5) } })); };
   try {
     const r = await chamar(env, '/api/inicio/resumo?semanas=3');
     assert.equal(r.corpo.semanas.length, 3); assert.equal(r.corpo.clima.length, 3);
     for (const x of r.corpo.semanas) { assert.ok(x.tempo?.icone, 'sem clima em ' + x.dia); assert.equal(x.tempo.max, 27); }
   } finally { globalThis.fetch = original; }
+});
+
+test('gamificação: meta do dia, medalhas e sequência de semanas crescendo', () => {
+  const sem = [{ faturamento: 6000 }, { faturamento: 5000 }, { faturamento: 4000 }, { faturamento: 4000 }];
+  const m = metaDoDia(sem, 5700); assert.equal(m.meta, 4750); assert.equal(m.pct, 120); assert.equal(m.medalha.icone, '🥇'); assert.equal(m.sequencia, 2);
+  assert.equal(metaDoDia(sem, 2000).medalha, null); assert.equal(metaDoDia(sem, 2500).medalha.icone, '🥉'); assert.equal(metaDoDia(sem, 4800).medalha.icone, '🥈');
+  assert.equal(metaDoDia([{ faturamento: 0 }, { faturamento: 0 }], 100), null);
 });

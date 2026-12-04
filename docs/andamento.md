@@ -1,5 +1,9 @@
 # Andamento
 
+## 2026-12-05 — pendências do documento
+- Feito: promoção no BALCÃO, imprimir tarefas de amanhã ao fechar o caixa, meta do dia/medalhas, clima no endereço do bar (Open-Meteo; Windy não serve: só previsão e paga).
+- Em aberto: item 6 (tipos de máquina) e item 7 (“otimizar”) — dependem de resposta; PRs antigos #26, #28–#31, #33, #35, #42 com conflito; Pix automático depende de gateway e segredos.
+
 ## 2026-12-05 — campeonato avança e chama + início
 - Feito: vitória + chave + próximos jogos + 📣 Chamar (push) no campeonato (migração 0056); boas-vindas motivacional e tabela das últimas semanas no início.
 - Próximo: testar em aparelho real (push exige VAPID); itens abertos em `docs/perguntas-upgrade.md`.

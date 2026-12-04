@@ -14,7 +14,7 @@ img,video{max-width:100%}dialog{max-width:94vw;max-height:92vh;overflow:auto}hea
 .chips button.on{background:var(--acc);color:var(--on-acc);font-weight:700}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:10px}
 .prod{min-height:104px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);padding:10px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-size:16px;cursor:pointer}
-.prod.fim{opacity:.4;cursor:not-allowed}.prod small{color:var(--warn);font-size:13px}.prod.fim small{color:var(--bad);font-weight:700}.prod:active{transform:scale(.97)}.prod b{font-size:22px;color:var(--acc)}.prod span{line-height:1.2}
+.prod.fim{opacity:.4;cursor:not-allowed}.prod small{color:var(--warn);font-size:13px}.prod.fim small{color:var(--bad);font-weight:700}.prod:active{transform:scale(.97)}.prod.promo{border:2px solid #f5a623;background:linear-gradient(135deg,var(--card),rgba(245,166,35,.12))}.prod .selo{color:#f5a623;font-weight:800;font-size:12px;letter-spacing:.03em}.prod b{font-size:22px;color:var(--acc)}.prod span{line-height:1.2}
 .painel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;align-self:start;position:sticky;top:70px}
 .cmd{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.cmd button{white-space:nowrap;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt)}.cmd button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
 .lin{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.lin .n{flex:1}.lin button{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);font-size:24px}
@@ -96,7 +96,7 @@ async function recarregarCardapio() { try { const d = await (await fetch('/api/v
 
 const EMOJI = { 'Promoções e kits': '🎉', Drinks: '🍹', Doses: '🥃', 'Cervejas e long necks': '🍺', Energéticos: '⚡', 'Refrigerantes e águas': '🥤', Porções: '🍟', 'Pratos e lanches': '🍔' };
 const sem = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const prodBtn = (p) => `<button class="prod${p.restam === 0 ? ' fim' : ''}" data-id="${p.id}"${p.restam === 0 ? ' disabled' : ''}><span>${esc(p.nome)}${p.restam === 0 ? '<br><small>ESGOTADO</small>' : p.restam != null && p.restam <= 5 ? `<br><small>restam ${p.restam}</small>` : ''}</span><b>${R$(p.preco)}</b></button>`;
+const prodBtn = (p) => `<button class="prod${p.restam === 0 ? ' fim' : ''}${p.preco_normal != null && p.restam !== 0 ? ' promo' : ''}" data-id="${p.id}"${p.restam === 0 ? ' disabled' : ''}><span>${p.preco_normal != null && p.restam !== 0 ? '<small class="selo">🔥 PROMOÇÃO</small><br>' : ''}${esc(p.nome)}${p.restam === 0 ? '<br><small>ESGOTADO</small>' : p.restam != null && p.restam <= 5 ? `<br><small>restam ${p.restam}</small>` : ''}</span><b>${p.preco_normal != null ? `<s style="font-size:14px;color:var(--mut);font-weight:400">${R$(p.preco_normal)}</s> ` : ''}${R$(p.preco)}</b></button>`;
 function desenharCardapio() {
   const q = sem(busca.trim()), cab = $('#cabset');
   if (q) { cab.hidden = true; $('#grade').innerHTML = cardapio.flatMap((c) => c.produtos.map((p) => ({ ...p, _s: c.nome }))).filter((p) => sem(p.nome).includes(q) || sem(p._s).includes(q)).map(prodBtn).join('') || '<p class="mut">Nenhum produto com esse nome.</p>';
