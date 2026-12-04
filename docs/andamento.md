@@ -2,6 +2,18 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-04 — pedir sem cadastro + "Me avisa no WhatsApp" (branch `whats-aviso-pedido`)
+**Feito**
+- Feedback de uso no bar lotado: cadastro obrigatório espanta cliente. O app do cliente abre no cardápio (sem login na primeira vez) e o celular no pedido é opcional (se digitado, tem que ser válido; o limite de pedidos não pagos segue pelo aparelho/rede).
+- `migrations/0045_whats_aviso_pedido.sql`: `pedido.whats_aviso`, tabelas `whats_aviso_codigo` e `contato_whats` (lista de números confirmados; `novidades_em` + texto aceito = consentimento).
+- `src/whats_aviso.js`: `POST/GET /api/cliente/pedidos/:id/whats` (chave do pedido, 503 sem `WHATSAPP_NUMERO`, 5 por hora), `confirmarAvisoPedido` (chamado pelo webhook antes do código de conta), `sairDasNovidades` (mensagem "SAIR"), `enviarWhats` (Meta oficial → izapia → nada).
+- `src/push.js`: `avisarPedido` também manda WhatsApp nas etapas `pronto` e `item`.
+- Tela: cartão no QR do pedido pago (`public/cliente.html`).
+- Testes: `test/whats_aviso.test.js` (4).
+**Em aberto**
+- Ligar em produção: além dos três segredos da confirmação, `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_ID`. Não testado com a Meta real.
+- Tela na gestão para ver/exportar `contato_whats` (lista validada) — ainda não existe.
+
 ## 2026-12-02 — app da sinuca com Diretor (branch `sinuca-app`)
 **Feito**
 - `/sinuca-app` (`public/sinuca-app.html`): entra com Google; início com Campeonato, Fila e Ranking; painel do Diretor e "Passar o cargo".

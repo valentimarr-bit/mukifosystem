@@ -78,10 +78,10 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 <div id="telaDados" class="tela" hidden>
   <div class="card"><b>Seu pedido</b><div id="resumo"></div></div>
   <div id="dadosVisitante"><label>Seu nome</label><input id="nome" autocomplete="name" maxlength="40">
-  <label>Seu celular (com DDD)</label><input id="cel" inputmode="tel" autocomplete="tel" placeholder="(51) 99999-9999">
-  <p class="mut">Com uma conta você não digita isso de novo. <a href="#" id="criarAqui" style="color:var(--acc)">Criar conta</a></p></div>
+  <label>Seu celular (opcional)</label><input id="cel" inputmode="tel" autocomplete="tel" placeholder="(51) 99999-9999">
+  <p class="mut">Não precisa de conta. Depois de pagar, se quiser, a gente te avisa no WhatsApp quando ficar pronto. <a href="#" id="criarAqui" style="color:var(--acc)">Criar conta</a></p></div>
   <p id="dadosConta" class="mut" hidden></p>
-  <p class="mut">Usamos só para avisar sobre o pedido. O pedido só entra na fila depois que o Pix for pago, e vale por alguns minutos.</p>
+  <p class="mut">O pedido só entra na fila depois que o Pix for pago, e vale por alguns minutos.</p>
   <div class="erro" id="erro"></div><button class="grande ok" id="bSaldo" hidden></button><button class="grande" id="bPagar">Pagar com Pix</button><button class="grande sec" id="bVoltar">Voltar</button></div>
 
 <div id="telaPix" class="tela centro" hidden>
@@ -94,7 +94,13 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 
 <div id="telaQr" class="tela centro" hidden>
   <div class="card" id="qFila" hidden style="text-align:center"></div>
-  <div class="card"><h2 class="bom" style="margin-top:0" id="qEtapa">✔ Pago! Aguardando o preparo</h2><button class="grande sec" id="bAviso" hidden>🔔 Avisar no celular quando começar</button><p>Pedido <b id="qNum"></b> · mostre este QR no balcão</p>
+  <div class="card"><h2 class="bom" style="margin-top:0" id="qEtapa">✔ Pago! Aguardando o preparo</h2><button class="grande sec" id="bAviso" hidden>🔔 Avisar no celular quando começar</button>
+    <div id="zAviso" hidden style="margin:10px 0;text-align:left">
+      <div id="zOferta"><button class="grande ok" id="zBtn">📲 Me avisa no WhatsApp quando ficar pronto</button>
+        <label style="display:flex;gap:10px;align-items:flex-start;color:var(--txt);margin-top:8px"><input id="zNovidades" type="checkbox" style="width:26px;min-height:26px;margin:0"> <span style="font-size:15px">(Opcional) Quero receber novidades, promoções e convites do Mukifo. Posso sair quando quiser.</span></label></div>
+      <div id="zPasso" hidden><a class="grande" id="zLink" href="#" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Abrir WhatsApp e enviar</a>
+        <p class="mut" style="text-align:center;margin:6px 0">Só toque em Enviar no WhatsApp, sem mudar a mensagem. <span id="zEsperando">Esperando…</span></p></div>
+      <p id="zOk" class="bom" hidden style="text-align:center;font-weight:700;margin:6px 0"></p><div class="erro" id="zErro"></div></div><p>Pedido <b id="qNum"></b> · mostre este QR no balcão</p>
     <div class="qr"><img id="qrRet" alt="QR de retirada"></div>
     <p class="mut">Vale uma vez só. Não mostre para outras pessoas.</p><div id="qItens" class="mut"></div></div><div id="qOutros"></div><button class="grande sec" data-cardapio>🍸 Ver cardápio / pedir mais</button></div>
 
@@ -204,7 +210,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-pe
 $('#bPedidos').onclick = () => { if (pedidos.length === 1) return abrirPedido(pedidos[0].id); vendo = null; pedido = null; tela('telaPedidos'); botaoPedidos(); };
 function mostrarPix() { $('#pNum').textContent = pedido.numero; $('#pTotal').textContent = R$(pedido.total); $('#pCola').textContent = pedido.pix; $('#qrPix').src = qrImg(pedido.pix); $('#bCopiar').textContent = 'Copiar código Pix'; tela('telaPix'); }
 $('#bCopiar').onclick = async () => { try { await navigator.clipboard.writeText(pedido.pix); $('#bCopiar').textContent = 'Copiado ✓'; } catch { $('#pCola').focus(); } };
-function desenharQr(s) { const p = qual(s.id ?? vendo) ?? pedido; textos = s.textos; filaTela(s); $('#qEtapa').textContent = TEXTO[s.status] ?? TEXTO.recebido; $('#qNum').textContent = s.numero; $('#qrRet').src = qrImg(`MKF1.${p.id}.${p.chave}.${s.remessa || 0}`);
+function desenharQr(s) { const p = qual(s.id ?? vendo) ?? pedido; zapPedido(p, s); textos = s.textos; filaTela(s); $('#qEtapa').textContent = TEXTO[s.status] ?? TEXTO.recebido; $('#qNum').textContent = s.numero; $('#qrRet').src = qrImg(`MKF1.${p.id}.${p.chave}.${s.remessa || 0}`);
   $('#qItens').innerHTML = (s.remessa ? `<b style="color:#f59e0b">REP ${s.remessa}</b> · entrega parcial — mostre este QR NOVO para receber o que falta<br>` : '') + s.itens.map((i) => (i.entregue >= i.quantidade ? `<s style="opacity:.55">${i.quantidade}× ${i.nome}</s> ✓ entregue` : i.entregue > 0 ? `${i.quantidade - i.entregue}× ${i.nome} <small>(falta; ${i.entregue} já entregue)</small>` : `${i.quantidade}× ${i.nome}`)).join('<br>'); tela('telaQr'); botaoPedidos(); }
 async function consultar(p) {
   if (!p) return;
@@ -222,13 +228,30 @@ async function consultar(p) {
 function fim(p, t, x) { pedidos = pedidos.filter((o) => o.id !== p.id); estado.delete(p.id); guardar(); if (!pedidos.length) parar();
   if (vendo === p.id) { vendo = null; pedido = null; $('#fTitulo').textContent = t; $('#fTexto').textContent = x; tela('telaFim'); } else if (!$('#cardapio').hidden || !$('#telaPedidos').hidden) aviso(`Pedido ${p.numero}: ${t}`); }
 $('#bNovo').onclick = () => { irCardapio(); botaoPedidos(); };
+// ---------- "Me avisa no WhatsApp" (sem conta): o cliente manda o código e o número fica confirmado ----------
+const zap = new Map(); let zapTimer = null;   // por pedido: { disponivel, ligado, final }
+const zapCab = (p) => ({ 'content-type': 'application/json', 'X-Chave-Pedido': p.chave });
+function zapDesenhar(p, s) { const z = zap.get(p.id), box = $('#zAviso');
+  if (!z || !z.disponivel || !['recebido', 'preparando'].includes(s?.status) && !z.ligado) { box.hidden = true; return; }
+  box.hidden = false; $('#zOk').hidden = !z.ligado; $('#zOferta').hidden = !!z.ligado || !!z.esperando; $('#zPasso').hidden = !z.esperando || !!z.ligado;
+  if (z.ligado) $('#zOk').textContent = `✅ Vamos te avisar no WhatsApp (final ${z.final}) quando ficar pronto.`; }
+async function zapPedido(p, s) { if (!p) return;
+  if (!zap.has(p.id)) { zap.set(p.id, { disponivel: false }); try { const r = await fetch(`/api/cliente/pedidos/${p.id}/whats`, { headers: zapCab(p) }); if (r.ok) zap.set(p.id, await r.json()); } catch {} }
+  if (vendo === p.id) zapDesenhar(p, s); }
+$('#zBtn').onclick = async () => { const p = pedido; if (!p) return; $('#zErro').textContent = '';
+  try { const r = await fetch(`/api/cliente/pedidos/${p.id}/whats`, { method: 'POST', headers: zapCab(p), body: JSON.stringify({ novidades: $('#zNovidades').checked }) }); const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erro || 'Não deu certo. Tente de novo.');
+    $('#zLink').href = j.link; zap.set(p.id, { ...zap.get(p.id), esperando: true }); zapDesenhar(p, estado.get(p.id)); if (!window.open(j.link, "_blank")) location.href = j.link;   // abre o WhatsApp direto (o botão fica na tela se o aparelho bloquear)
+    clearInterval(zapTimer); let n = 0; zapTimer = setInterval(async () => { if (++n > 100) return clearInterval(zapTimer);
+      try { const z = await (await fetch(`/api/cliente/pedidos/${p.id}/whats`, { headers: zapCab(p) })).json(); if (z.ligado) { clearInterval(zapTimer); zap.set(p.id, z); if (vendo === p.id) zapDesenhar(p, estado.get(p.id)); } } catch {} }, 3000);
+  } catch (e) { $('#zErro').textContent = e.message; } };
 
 (async () => {
   const fotos = Fotos.carregar();   // as fotos vêm do cache do aparelho; a lista nova chega em paralelo e só redesenha depois
   { const d = await (await fetch('/api/venda/cardapio')).json(); cardapio = d.categorias; espera = d.espera; fechado = !!d.fechado; avisoFechado = d.aviso ?? ''; } cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); desenhar();
   fotos.then(() => { if (!$('#cardapio').hidden) desenhar(); });
   try { const g = JSON.parse(localStorage.getItem(CH) || 'null'); pedidos = Array.isArray(g) ? g : g ? [g] : []; } catch {}   // aparelhos antigos guardavam um pedido só
-  botaoPedidos(); if (pedidos.length) { acompanhar(); abrirPedido(pedidos.at(-1).id); } else if (!conta) { primeiroLogin = true; abrirConta(); }
+  botaoPedidos(); if (pedidos.length) { acompanhar(); abrirPedido(pedidos.at(-1).id); }    // sem login obrigatório: abre direto no cardápio (a conta fica no botão Entrar)
 })();
 
 // ---------- conta e níveis (o cliente nunca vê pontos nem valores acumulados) ----------
