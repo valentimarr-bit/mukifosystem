@@ -2,6 +2,16 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-04 — lote A da lista do dono: fornecedor e insumo (branch `lote-a-fornecedor`)
+**Feito**
+- `migrations/0046_fornecedor_confianca.sql` (no plano era 0045; a 0045 virou o aviso por WhatsApp — **lotes B, C e D passam a 0047, 0048 e 0049**): `confianca` e `entrega_dias` em `fornecedor` e `insumo`; tabela `insumo_fornecedor` preenchida com o principal e com os nomes de `outros_fornecedores` (sem acento/maiúscula); folgas por confiança em `configuracao`.
+- `src/dominio/estoque.js`: `FOLGA_CONFIANCA`, `diasExtras`, `estoqueMinimo(..., extras)`; `painelEstoque` aceita `folgaConfianca` e devolve `antecedencia*`. NULL/razoável = igual à planilha (teste intacto).
+- `src/dominio/compras.js` (`historicoCompras`), `src/insumos.js` (`/api/insumos/:id`, `/fornecedores`, `/principal`, `/compras`, `/api/estoque/folgas`), `GET /api/fornecedores/:id/insumos`. Banco montado do zero liga os "outros" na hora (`ligarOutros`), porque lá o seed roda depois das migrações.
+- Telas: `public/insumo.js` (janela do item), linha do Estoque clicável, ⏰ no Recomendado e no cupom, campos e selo em Fornecedores, "Folga extra por confiança".
+- Testes: `test/lote_a.test.js` (6).
+**Próximo**
+- Lote B (atividades da pré-operação), migração 0047.
+
 ## 2026-12-04 — pedir sem cadastro + "Me avisa no WhatsApp" (branch `whats-aviso-pedido`)
 **Feito**
 - Feedback de uso no bar lotado: cadastro obrigatório espanta cliente. O app do cliente abre no cardápio (sem login na primeira vez) e o celular no pedido é opcional (se digitado, tem que ser válido; o limite de pedidos não pagos segue pelo aparelho/rede).

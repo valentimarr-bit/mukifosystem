@@ -201,7 +201,8 @@ window.Cadastros = (() => {
   async function fornecedores() {
     const raiz = $('#fornecedores');
     raiz.innerHTML = `<div class="bar"><button class="btn prim" id="foNovo">＋ Novo fornecedor</button></div><div id="foExcel"></div><div id="foMsg"></div>
-      <table><thead><tr><th>Fornecedor</th><th class="larga">Como pedir</th><th class="larga">Prazo</th><th>Itens</th><th class="larga">Última compra</th></tr></thead><tbody id="foTb"></tbody></table>
+      <table><thead><tr><th>Fornecedor</th><th class="larga">Como pedir</th><th class="larga">Prazo</th><th>Entrega</th><th>Itens</th><th class="larga">Última compra</th></tr></thead><tbody id="foTb"></tbody></table>
+      <details id="foFolgas" style="margin-top:14px"><summary>Folga extra por confiança (recomendado do estoque)</summary><div id="foFolgasCorpo" class="mut">Carregando…</div></details>
       <dialog id="dlgForn" style="${dlgCss}"></dialog>`;
     if (window.Planilhas) Planilhas.botoes($('#foExcel'), ['fornecedores'], fornecedores);
     let lista = [];
@@ -209,18 +210,33 @@ window.Cadastros = (() => {
     function abrir(x) {
       const d = $('#dlgForn'), novo = !x; x = x || {};
       d.innerHTML = `<h3>${novo ? 'Novo fornecedor' : esc(x.nome)}</h3>${f('foNome', 'Nome', x.nome)}${f('foComo', 'Como recebe o pedido (WhatsApp, presencial…)', x.como_recebe)}${f('foContato', 'Contato (telefone, nome do vendedor)', x.contato)}
-        ${f('foCnpj', 'CNPJ', x.cnpj)}${f('foEnd', 'Endereço', x.endereco)}${f('foPrazo', 'Prazo para pagar (dias, 0 = à vista)', x.prazo_dias ?? '', 'inputmode="numeric"')}${f('foMin', 'Pedido mínimo (R$)', x.pedido_minimo ?? '', 'inputmode="decimal"')}${f('foObs', 'Observação', x.observacao)}
+        ${f('foCnpj', 'CNPJ', x.cnpj)}${f('foEnd', 'Endereço', x.endereco)}${f('foPrazo', 'Prazo para pagar (dias, 0 = à vista)', x.prazo_dias ?? '', 'inputmode="numeric"')}${f('foMin', 'Pedido mínimo (R$)', x.pedido_minimo ?? '', 'inputmode="decimal"')}
+        <label>Confiança na entrega<select id="foConf"><option value="" ${!x.confianca ? 'selected' : ''}>🟡 Razoável (padrão)</option><option value="muito" ${x.confianca === 'muito' ? 'selected' : ''}>🟢 Muito confiável</option><option value="pouco" ${x.confianca === 'pouco' ? 'selected' : ''}>🔴 Pouco confiável</option></select></label>
+        ${f('foEntrega', 'Prazo de entrega (dias entre pedir e chegar; vazio = chega a tempo)', x.entrega_dias ?? '', 'inputmode="numeric"')}${f('foObs', 'Observação', x.observacao)}
+        ${novo ? '' : '<div id="foItens" style="margin:8px 0"></div>'}
         <label class="chk"><input type="checkbox" id="foAtivo" ${x.ativo === 0 ? '' : 'checked'}> Fornecedor ativo</label><p class="neg" id="foErr"></p>
         <div class="bar"><button class="btn" id="foFecha" style="flex:1">Cancelar</button>${novo ? '' : '<button class="btn" id="foApaga">🗑</button>'}<button class="btn prim" id="foSalva" style="flex:1">Salvar</button></div>`;
       d.showModal(); $('#foFecha').onclick = () => d.close();
-      $('#foSalva').onclick = async () => { const corpo = { nome: $('#foNome').value, como_recebe: $('#foComo').value, contato: $('#foContato').value, cnpj: $('#foCnpj').value, endereco: $('#foEnd').value, prazo_dias: $('#foPrazo').value, pedido_minimo: String($('#foMin').value).replace(',', '.'), observacao: $('#foObs').value, ativo: $('#foAtivo').checked };
-        try { await api(novo ? '/api/fornecedores' : '/api/fornecedores/' + x.id, corpo, novo ? 'POST' : 'PUT'); d.close(); listar(); } catch (e) { $('#foErr').textContent = e.message; } };
+      $('#foSalva').onclick = async () => { const corpo = { nome: $('#foNome').value, como_recebe: $('#foComo').value, contato: $('#foContato').value, cnpj: $('#foCnpj').value, endereco: $('#foEnd').value, prazo_dias: $('#foPrazo').value, pedido_minimo: String($('#foMin').value).replace(',', '.'), observacao: $('#foObs').value, ativo: $('#foAtivo').checked, confianca: $('#foConf').value, entrega_dias: $('#foEntrega').value.trim() };
+        try { await api(novo ? '/api/fornecedores' : '/api/fornecedores/' + x.id, corpo, novo ? 'POST' : 'PUT'); d.close(); window.Insumo?.esquecerFornecedores(); listar(); } catch (e) { $('#foErr').textContent = e.message; } };
+      if (!novo) api(`/api/fornecedores/${x.id}/insumos`).then((r) => { const box = $('#foItens'); if (!box) return;
+        box.innerHTML = r.insumos.length ? `<b>Itens deste fornecedor</b> <span class="mut">(toque para ver o histórico de compras)</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${r.insumos.map((i) => `<button class="btn" data-ins="${i.id}">${i.principal ? '⭐ ' : ''}${esc(i.nome)}</button>`).join('')}</div>` : '<p class="mut">Nenhum item ligado a este fornecedor.</p>';
+        box.onclick = (e) => { const b = e.target.closest('[data-ins]'); if (b && window.Insumo) { d.close(); Insumo.abrir(Number(b.dataset.ins), listar); } }; }).catch(() => {});
       const ap = $('#foApaga'); if (ap) ap.onclick = async () => { if (!confirm('Apagar esse fornecedor?')) return; try { await api('/api/fornecedores/' + x.id, null, 'DELETE'); d.close(); listar(); } catch (e) { $('#foErr').textContent = e.message; } };
     }
     async function listar() { lista = (await api('/api/fornecedores')).fornecedores;
-      $('#foTb').innerHTML = lista.map((x) => `<tr data-id="${x.id}" style="cursor:pointer${x.ativo ? '' : ';opacity:.5'}"><td>${esc(x.nome)}<div class="mut">${esc(x.contato || '')}</div></td><td class="larga">${esc(x.como_recebe || '—')}</td><td class="larga">${x.prazo_dias == null ? '—' : x.prazo_dias === 0 ? 'à vista' : x.prazo_dias + ' dias'}</td><td>${x.itens}</td><td class="larga">${dBr(x.ultima_compra)}</td></tr>`).join(''); }
+      $('#foTb').innerHTML = lista.map((x) => `<tr data-id="${x.id}" style="cursor:pointer${x.ativo ? '' : ';opacity:.5'}"><td>${esc(x.nome)}<div class="mut">${esc(x.contato || '')}</div></td><td class="larga">${esc(x.como_recebe || '—')}</td><td class="larga">${x.prazo_dias == null ? '—' : x.prazo_dias === 0 ? 'à vista' : x.prazo_dias + ' dias'}</td><td>${({ muito: '🟢', pouco: '🔴' })[x.confianca] ?? '🟡'} ${x.entrega_dias == null ? '' : x.entrega_dias + 'd'}</td><td>${x.itens}${x.itens_outros ? ` <span class="mut">+${x.itens_outros}</span>` : ''}</td><td class="larga">${dBr(x.ultima_compra)}</td></tr>`).join(''); }
     $('#foTb').onclick = (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) abrir(lista.find((x) => String(x.id) === tr.dataset.id)); };
     $('#foNovo').onclick = () => abrir(null);
+    async function folgas() {
+      const box = $('#foFolgasCorpo'), dono = Mukifo.usuario()?.papel === 'superadmin';
+      try { const { folgas: fo } = await api('/api/estoque/folgas'), pp = (v) => Math.round(v * 1000) / 10;
+        box.innerHTML = `<p>Somada à folga geral (20%) no recomendado de cada item, pela confiança no fornecedor.</p>
+          ${[['muito', '🟢 Muito confiável'], ['razoavel', '🟡 Razoável'], ['pouco', '🔴 Pouco confiável']].map(([k, t]) => `<label>${t}: + <input id="foF_${k}" value="${pp(fo[k])}" inputmode="decimal" style="width:80px" ${dono ? '' : 'disabled'}> %</label>`).join('')}
+          ${dono ? '<button class="btn prim" id="foFSalva">Salvar folgas</button>' : '<p>Só o Dono muda.</p>'}<p id="foFMsg"></p>`;
+        const b = $('#foFSalva'); if (b) b.onclick = async () => { try { await api('/api/estoque/folgas', { muito: $('#foF_muito').value, razoavel: $('#foF_razoavel').value, pouco: $('#foF_pouco').value }, 'PUT'); aviso($('#foFMsg'), 'Salvo ✓'); } catch (e) { aviso($('#foFMsg'), e.message, true); } };
+      } catch (e) { box.textContent = e.message; } }
+    folgas();
     listar().catch((e) => aviso($('#foMsg'), e.message, true));
   }
   return { aplicarModulos, carregarPermissoes, clientes, fornecedores, auditoria };

@@ -79,11 +79,27 @@ export function consumoPorDia(insumos, produtos, { diasValidos, medias }) {
   return out;
 }
 
-/** Estoque mínimo para a compra de `dia` ('segunda' | 'quinta'). */
-export function estoqueMinimo(insumo, consumoDia, dia, folga = 0.2) {
+/** Folga extra (somada à folga geral) por confiança no fornecedor. NULL = razoável. Decisão do dono: pouco confiável = +15 p.p. */
+export const FOLGA_CONFIANCA = { muito: 0, razoavel: 0, pouco: 0.15 };
+
+/** Dias além da cobertura da compra que a entrega demora (0 = chega a tempo). Ex.: entrega em 3 dias na compra de segunda (cobre 2) = 1. */
+export function diasExtras(entregaDias, dia) {
+  const e = Number(entregaDias);
+  return Number.isFinite(e) && e > 0 ? Math.max(0, Math.ceil(e) - COBERTURA[dia].length) : 0;
+}
+
+/** Os `n` dias de funcionamento logo depois da cobertura (dão a volta na semana). */
+function diasDepois(dia, n) {
+  const ult = COBERTURA[dia].at(-1), out = [];
+  for (let k = 1; k <= n; k++) out.push((ult + k) % DIAS.length);
+  return out;
+}
+
+/** Estoque mínimo para a compra de `dia` ('segunda' | 'quinta'). `extras` = dias a mais que a entrega demora além da cobertura. */
+export function estoqueMinimo(insumo, consumoDia, dia, folga = 0.2, extras = 0) {
   const meio = insumo.arredondamento === 'meio';
   const passo = meio ? 2 : 1;
-  const soma = COBERTURA[dia].reduce((s, k) => s + consumoDia[k], 0);
+  const soma = [...COBERTURA[dia], ...diasDepois(dia, extras)].reduce((s, k) => s + consumoDia[k], 0);
   return Math.max(meio ? 0.5 : 1, tetoSeguro(soma * (1 + folga) * passo) / passo);
 }
 
@@ -148,12 +164,16 @@ export function produtosSemFicha(produtos, vendidos) {
  * @param {'segunda'|'quinta'} p.dia dia da compra
  * @param {number} [p.folga]
  */
-export function painelEstoque({ insumos, produtos, historico, atual, dia, folga = 0.2 }) {
+export function painelEstoque({ insumos, produtos, historico, atual, dia, folga = 0.2, folgaConfianca = FOLGA_CONFIANCA }) {
   const consumo = consumoPorDia(insumos, produtos, mediasPorDia(historico));
   return insumos.map((i) => {
     const c = consumo.get(i.nome);
-    const auto_segunda = estoqueMinimo(i, c, 'segunda', folga);
-    const auto_quinta = estoqueMinimo(i, c, 'quinta', folga);
+    // confiança e prazo de entrega: do insumo, senão do fornecedor principal (campos _efetiva vêm prontos da consulta)
+    const conf = i.confianca_efetiva ?? i.confianca ?? null, entrega = i.entrega_efetiva ?? i.entrega_dias ?? null;
+    const f = folga + (Number(folgaConfianca?.[conf]) || 0);
+    const ext_seg = diasExtras(entrega, 'segunda'), ext_qui = diasExtras(entrega, 'quinta');
+    const auto_segunda = estoqueMinimo(i, c, 'segunda', f, ext_seg);
+    const auto_quinta = estoqueMinimo(i, c, 'quinta', f, ext_qui);
     // Se o gerente definiu o estoque recomendado do dia, ele manda; senão vale o cálculo pelas vendas.
     const def = (v) => v != null && Number.isFinite(Number(v));
     const manual_segunda = def(i.estoque_recomendado_segunda), manual_quinta = def(i.estoque_recomendado_quinta);
@@ -162,6 +182,7 @@ export function painelEstoque({ insumos, produtos, historico, atual, dia, folga 
     const manual = dia === 'segunda' ? manual_segunda : manual_quinta;
     const a = atual.get(i.nome) ?? 0;
     const sugestao = sugestaoCompra(i, dia === 'segunda' ? minimo_segunda : minimo_quinta, a);
-    return { insumo: i.nome, atual: a, minimo_segunda, minimo_quinta, auto_segunda, auto_quinta, recomendado_manual: manual, manual_segunda, manual_quinta, sugestao, situacao: situacao(a, sugestao), consumo_dia: c };
+    const antecedencia = (dia === 'segunda' ? ext_seg : ext_qui) > 0 ? Number(entrega) : null;   // "pedir com X dias de antecedência"
+    return { insumo: i.nome, confianca: conf, entrega_dias: entrega, antecedencia, antecedencia_segunda: ext_seg > 0 ? Number(entrega) : null, antecedencia_quinta: ext_qui > 0 ? Number(entrega) : null, atual: a, minimo_segunda, minimo_quinta, auto_segunda, auto_quinta, recomendado_manual: manual, manual_segunda, manual_quinta, sugestao, situacao: situacao(a, sugestao), consumo_dia: c };
   });
 }
