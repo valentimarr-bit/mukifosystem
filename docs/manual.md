@@ -10,6 +10,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 - **Quatro cargos:** **Superadmin** (o dono; vê tudo), **Gestor** (o que o superadmin liberar; por padrão quase tudo, menos Desempenho, Financeiro e Excel), **Caixa** (por padrão só **Venda** e **Produção**) e **Operacional** (por padrão só **Produção** e **Tarefas e produções**). O servidor também bloqueia: esconder o botão não é o único cuidado.
 - Depois de entrar, cada um cai na **tela inicial** (`/inicio.html`): saudação ("Bom dia, nome"), uma frase do dia, a **previsão do tempo dos próximos 3 dias** em Porto Alegre, o quanto renderam as **últimas 3 mesmas-dias-da-semana** (só para quem já vê números) e os botões grandes só do que pode usar.
 - **Nomes das telas:** **BALCÃO** (venda; a entrega de pedidos do app é a aba Retirada dele), **KDS** (pedidos para preparar), **Tarefas e produções** e **Impressora**.
+- **Impressora por categoria:** na tela 🖨️ Impressora, no topo, escolha em qual impressora sai cada categoria (Drinks → Bar, Porções → Cozinha…). Também dá para fazer em Gestão → Produtos → 🗂️ Categorias e impressora.
 - **Senha provisória:** login criado pelo dono (ou senha redefinida por ele) obriga a pessoa a criar a própria senha no primeiro acesso. Senhas fáceis como 123456 não são aceitas como senha definitiva.
 - **5 senhas erradas seguidas** bloqueiam aquele nome por 15 minutos.
 - **Esqueci a senha (qualquer pessoa da equipe):** na tela Entrar, toque no botão grande **"Esqueci a senha"**. Digite o **e-mail cadastrado** (o dono cadastra na aba Conta). Chega um código de 6 números, que vale por 10 minutos. Digite o código, crie a senha nova (duas vezes) e toque em **"Trocar senha e entrar"**. Se o código não chegar, espere 60 segundos e toque em "Reenviar código". Só dá para pedir 3 códigos por hora para o mesmo e-mail.
@@ -310,6 +311,8 @@ Link para divulgar aos jogadores: **`/sinuca-app`** (ex.: `https://mukifosystem.
 - **Jogadores:** se inscrevem (Pix como sempre), veem a chave e o placar, entram na fila e informam os próprios resultados.
 - **Módulo desligado:** se o Dono desligar **Campeonato** na aba Conta, o app da sinuca e o Diretor param junto.
 - A equipe continua usando `/torneio.html` e `/mesas.html` com o próprio login, como antes.
+
+**Terminou a partida?** Toque em *Finalizar*: aparece a vitória, a chave já atualizada e os **próximos jogos**. Toque em **📣 Chamar** para avisar os jogadores (quem tem conta e ativou o aviso recebe no celular, com vibração). Dá para chamar de novo pelo cartão do jogo. O jogador vê “É a sua vez!” em `/campeonato.html` e pode tocar em *Avisar quando for minha vez*.
 
 ## 8. Fila da sinuca {modulo=campeonato}
 

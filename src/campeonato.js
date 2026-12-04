@@ -1,5 +1,6 @@
 // Campeonato de sinuca: campeonatos → modalidades → inscrições (Pix/carteira/balcão) → chave de mata-mata → placar ao vivo → ranking.
 import { json } from './api.js';
+import { avisarPedido } from './push.js';
 import { erro, id8, r2 } from './venda.js';
 import { gestorDaSinuca } from './diretor_sinuca.js';
 import { clienteLogado, bloqueioEmail } from './clientes.js';
@@ -62,7 +63,7 @@ export async function detalheModalidade(db, id, equipe = false) {
   const nomes = new Map(ins.map((i) => [i.id, i.nome])), sc = await scoresDasInscricoes(db, ins);
   const { results: ps } = await db.prepare("SELECT * FROM partida WHERE modalidade_id = ? ORDER BY chave DESC, grupo, fase, pos").bind(id).all();
   const jog = (x) => x ? { id: x, nome: nomes.get(x) ?? '?', nivel: sc.get(x)?.nivel, cor: sc.get(x)?.cor } : null;
-  const partidas = ps.map((p) => ({ id: p.id, fase: p.fase, pos: p.pos, chave: p.chave, grupo: p.grupo, status: p.status, mesa: p.mesa, placar_a: p.placar_a, placar_b: p.placar_b, vencedor_id: p.vencedor_id,
+  const partidas = ps.map((p) => ({ id: p.id, fase: p.fase, pos: p.pos, chave: p.chave, grupo: p.grupo, status: p.status, mesa: p.mesa, placar_a: p.placar_a, placar_b: p.placar_b, vencedor_id: p.vencedor_id, chamada_em: p.chamada_em,
     a: jog(p.a_id), b: jog(p.b_id), vaga_a: p.rep_a || null, vaga_b: p.rep_b || null }));
   const c = await contagem(db, id);
   const { results: rec } = await db.prepare('SELECT inscricao_id, valor, forma FROM recompra WHERE modalidade_id = ?').bind(id).all();
@@ -171,7 +172,7 @@ export async function sortear(db, modId) {
 
 const placarOk = (v) => Number.isInteger(v) && v >= 0 && v <= 99;
 
-export async function lancarPlacar(db, partidaId, c) {
+export async function lancarPlacar(db, partidaId, c, env = null) {
   const p = await db.prepare('SELECT p.*, m.rodadas FROM partida p JOIN modalidade m ON m.id = p.modalidade_id WHERE p.id = ?').bind(partidaId).first();
   if (!p) return erro('Partida não encontrada.', 404);
   if (c.reabrir) return reabrir(db, p);
@@ -196,12 +197,36 @@ export async function lancarPlacar(db, partidaId, c) {
   else if (p.chave === 'T') { colocar(venc, 3); colocar(perd, 4); }
   else if (p.fase === R) { colocar(venc, 1); colocar(perd, 2); }
   else colocar(perd, colocacaoDoPerdedor(p.fase, R));
+  const { results: antes } = await db.prepare("SELECT id FROM partida WHERE modalidade_id = ? AND status = 'pronta'").bind(p.modalidade_id).all();
   await db.batch(ops);
   await acertarChave(db, p.modalidade_id);   // W.O. da repescagem, jogos prontos e fim da modalidade
   await recalcularScores(db);
-  return json({ ok: true, vencedor_id: venc });
+  const nomeDe = async (i) => (await db.prepare('SELECT nome FROM inscricao WHERE id = ?').bind(i).first())?.nome ?? '?';
+  const jaEstava = new Set(antes.map((x) => x.id));
+  const { results: novas } = await db.prepare("SELECT id, fase, chave, mesa, a_id, b_id FROM partida WHERE modalidade_id = ? AND status = 'pronta' AND a_id IS NOT NULL AND b_id IS NOT NULL ORDER BY fase, pos").bind(p.modalidade_id).all();
+  const proximos = [];
+  for (const n of novas.filter((x) => !jaEstava.has(x.id) && (x.id === p.prox_id || x.id === p.perc_id))) {
+    proximos.push({ partida_id: n.id, fase: n.fase, chave: n.chave, mesa: n.mesa, a_nome: await nomeDe(n.a_id), b_nome: await nomeDe(n.b_id) });
+    if (env) await chamarJogadores(env, n);   // já avisa no celular de quem tem conta
+  }
+  const m = await db.prepare('SELECT status FROM modalidade WHERE id = ?').bind(p.modalidade_id).first();
+  return json({ ok: true, vencedor_id: venc, vencedor_nome: await nomeDe(venc), perdedor_nome: await nomeDe(perd), placar: [pa, pb], proximos, encerrada: m?.status === 'encerrada' });
 }
 
+
+/** Avisa no celular os dois jogadores (só quem tem conta e ativou o aviso) e marca a hora da chamada. */
+export async function chamarJogadores(env, p) {
+  const { results: js } = await env.DB.prepare('SELECT id, nome, cliente_id FROM inscricao WHERE id IN (?, ?)').bind(p.a_id, p.b_id).all();
+  await env.DB.prepare("UPDATE partida SET chamada_em = datetime('now') WHERE id = ?").bind(p.id).run();
+  let enviados = 0;
+  for (const j of js) {
+    if (!j.cliente_id) continue;
+    const outro = js.find((x) => x.id !== j.id)?.nome ?? 'o adversário';
+    const r = await avisarPedido(env, 'camp-' + j.cliente_id, { titulo: '🎱 É a sua vez!', corpo: `Vá até a mesa${p.mesa ? ' ' + p.mesa : ''}: você joga contra ${outro}.`, etapa: 'campeonato', vibrar: [400, 150, 400, 150, 400] });
+    enviados += r.enviados ?? 0;
+  }
+  return enviados;
+}
 
 /** Corrige um resultado enquanto a rodada seguinte ainda não começou. */
 async function reabrir(db, p) {
@@ -341,6 +366,20 @@ export async function rotearCampeonato(request, env, url) {
     const x = await fecharRepescagem(db, mod); return x.erro ? erro(x.erro, x.status) : json(x);
   }
   if (m === 'POST' && (r = p.match(/^\/api\/campeonato\/gestao\/modalidades\/([\w-]+)\/sortear$/))) return sortear(db, r[1]);
-  if (m === 'POST' && (r = p.match(/^\/api\/campeonato\/gestao\/partidas\/([\w:.%-]+)\/placar$/))) return lancarPlacar(db, decodeURIComponent(r[1]), await corpoDe(request));   // o navegador manda ':' como %3A
+  if (m === 'POST' && (r = p.match(/^\/api\/campeonato\/gestao\/partidas\/([\w:.%-]+)\/placar$/))) return lancarPlacar(db, decodeURIComponent(r[1]), await corpoDe(request), env);   // o navegador manda ':' como %3A
+  if (m === 'POST' && (r = p.match(/^\/api\/campeonato\/gestao\/partidas\/([\w:.%-]+)\/chamar$/))) {
+    const pa = await db.prepare("SELECT id, a_id, b_id, mesa, status FROM partida WHERE id = ?").bind(decodeURIComponent(r[1])).first();
+    if (!pa) return erro('Partida não encontrada.', 404);
+    if (!pa.a_id || !pa.b_id || pa.status === 'finalizada') return erro('Essa partida não pode ser chamada agora.', 409);
+    return json({ ok: true, avisados: await chamarJogadores(env, pa) });
+  }
+  if (m === 'POST' && p === '/api/campeonato/push') {   // o celular do jogador pede para ser avisado quando for a vez dele
+    const cli = await clienteLogado(request, env); if (!cli) return erro('Entre na sua conta.', 401);
+    let c = {}; try { c = await request.json(); } catch { /* vazio */ }
+    const e = String(c?.endpoint ?? ''), a = String(c?.keys?.p256dh ?? ''), t = String(c?.keys?.auth ?? '');
+    if (!/^https:\/\//.test(e) || e.length > 600 || !a || !t || a.length > 200 || t.length > 100) return erro('Assinatura inválida.');
+    await db.prepare('INSERT OR REPLACE INTO push_assinatura (pedido_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)').bind('camp-' + cli.id, e, a, t).run();
+    return json({ ok: true });
+  }
   return null;
 }

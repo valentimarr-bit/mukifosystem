@@ -27,16 +27,33 @@
     }
     .botao:active { transform: scale(.97); }
     .botao .emoji { font-size: 36px; line-height: 1; flex: none; }
+      .boas { padding: 18px 20px; border-radius: 18px; margin: 0 0 18px; background: linear-gradient(135deg, var(--card), var(--input, var(--card))); border: 1px solid var(--line); border-left: 6px solid #f5a623; }
+    .boas b { display: block; font-size: 22px; margin-bottom: 4px; }
+    .boas span { color: var(--mut); font-size: 18px; }
+    .semanas { padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+    .semanas h3 { margin: 0; padding: 14px 16px 10px; font-size: 19px; }
+    .semanas table { width: 100%; border-collapse: collapse; font-size: 17px; }
+    .semanas th { text-align: right; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); font-weight: 600; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+    .semanas td { text-align: right; padding: 11px 12px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    .semanas th:first-child, .semanas td:first-child { text-align: left; padding-left: 16px; }
+    .semanas td:last-child, .semanas th:last-child { padding-right: 16px; }
+    .semanas tr:last-child td { border-bottom: 0; }
+    .semanas .fat { font-weight: 700; }
+    .semanas .barra { display: block; height: 5px; border-radius: 3px; background: #f5a623; margin-top: 4px; margin-left: auto; }
+    .semanas .tot td { background: var(--input, transparent); font-weight: 700; }
+    .semanas .sobe { color: #2e9e5b; } .semanas .desce { color: #d9534f; }
+    @media (max-width: 520px) { .semanas .opc { display: none; } .semanas td, .semanas th { padding: 10px 8px; } }
   </style>
 </head>
 <body>
   <main>
     <h1 id="ola">Carregando…</h1>
     <p class="cargo" id="cargo"></p>
+    <div id="boas" class="boas" hidden><b id="boasT"></b><span id="boasX"></span></div>
     <p id="frase" class="cargo" style="font-style:italic"></p>
     <section id="painel" hidden style="margin-bottom:20px">
       <div id="clima" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
-      <div id="semanas" class="vazio" hidden></div>
+      <div id="semanas" class="semanas" hidden></div>
     </section>
     <div id="aviso" class="aviso" hidden></div>
     <div id="vazio" class="vazio" hidden>Peça ao dono para liberar suas telas.</div>
@@ -73,9 +90,16 @@
         const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         const brl = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         if (d.clima?.length) document.getElementById('clima').innerHTML = d.clima.map((c) => `<div class="vazio" style="flex:1;min-width:150px;color:var(--txt)"><div style="font-size:30px">${c.icone}</div><b>${esc(dow(c.dia))}</b><div>${esc(c.texto)} · ${c.min}° a ${c.max}°</div>${c.chuva != null ? `<div class="cargo" style="margin:0;font-size:15px">chuva: ${c.chuva}%</div>` : ''}</div>`).join('');
-        if (d.semanas) { const t = d.semanas.reduce((s, x) => s + x.faturamento, 0), nome = new Date().toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' });
+        if (d.insight) { document.getElementById('boasT').textContent = d.insight.titulo; document.getElementById('boasX').textContent = d.insight.texto; document.getElementById('boas').hidden = false; document.getElementById('frase').hidden = true; }
+        if (d.semanas) {
+          const nome = new Date().toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' }), n = d.semanas.length;
+          const tot = d.semanas.reduce((s, x) => s + x.faturamento, 0), ped = d.semanas.reduce((s, x) => s + x.pedidos, 0), media = tot / n, maior = Math.max(...d.semanas.map((x) => x.faturamento), 1);
+          const ticket = (f, p) => (p ? brl(f / p) : '—');
           const el = document.getElementById('semanas'); el.hidden = false;
-          el.innerHTML = `<b>Últimas 3 ${esc(nome)}s</b>: ` + d.semanas.map((x) => `${esc(dow(x.dia))} ${brl(x.faturamento)} (${x.pedidos} pedidos)`).join(' · ') + ` — média ${brl(t / 3)}`; }
+          el.innerHTML = `<h3>📊 Últimas ${n} ${esc(nome)}s</h3><table><thead><tr><th>Dia</th><th>Faturamento</th><th class="opc">Pedidos</th><th class="opc">Ticket médio</th><th>vs média</th></tr></thead><tbody>` +
+            d.semanas.map((x) => { const v = media ? Math.round((x.faturamento / media - 1) * 100) : 0;
+              return `<tr><td>${esc(dow(x.dia))}</td><td class="fat">${brl(x.faturamento)}<span class="barra" style="width:${Math.round(x.faturamento / maior * 100)}%"></span></td><td class="opc">${x.pedidos}</td><td class="opc">${ticket(x.faturamento, x.pedidos)}</td><td class="${v > 0 ? 'sobe' : v < 0 ? 'desce' : ''}">${x.faturamento ? (v > 0 ? '▲ +' : v < 0 ? '▼ ' : '') + v + '%' : '—'}</td></tr>`; }).join('') +
+            `<tr class="tot"><td>Média</td><td>${brl(media)}</td><td class="opc">${Math.round(ped / n)}</td><td class="opc">${ticket(tot, ped)}</td><td></td></tr></tbody></table>`; }
         document.getElementById('painel').hidden = !(d.clima?.length || d.semanas);
       }).catch(() => {});
       const cargo = Menu.cargoDe(u);

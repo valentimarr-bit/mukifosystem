@@ -9,7 +9,7 @@ import { setorDe } from '../src/impressao.js';
 import { fatoresDaSemana, percentualValido } from '../src/dominio/previsao.js';
 import { estoqueMinimo } from '../src/dominio/estoque.js';
 import { papelDe, modulosDe, NOME_CARGO, PADRAO_OPERACIONAL } from '../src/dominio/modulos.js';
-import { descreverTempo } from '../src/inicio.js';
+import { descreverTempo, montarInsight } from '../src/inicio.js';
 
 const arq = (p) => fileURLToPath(new URL(p, import.meta.url));
 const migracoes = readdirSync(arq('../migrations/')).filter((f) => f.endsWith('.sql')).sort().map((f) => arq('../migrations/' + f));
@@ -195,4 +195,12 @@ test('salão: trocar de mesa, juntar contas, garçom e conta para imprimir/divid
   assert.equal((await chamar(env, `/api/venda/comandas/${c1}`)).status, 404, 'a conta de origem some');
   mapa = (await chamar(env, '/api/salao/mesas')).corpo.mesas;
   assert.equal(mapa.filter((x) => x.ocupada).length, 1);
+});
+
+test('boas-vindas: comenta a última sexta, o tempo e muda de um dia para o outro', () => {
+  const semanas = [{ dia: '2026-11-27', pedidos: 80, faturamento: 6000 }, { dia: '2026-11-20', pedidos: 60, faturamento: 4000 }, { dia: '2026-11-13', pedidos: 60, faturamento: 4000 }];
+  const a = montarInsight({ hoje: '2026-12-04', semanas, clima: [{ chuva: 80, max: 20 }] });
+  assert.match(a.texto, /sexta/); assert.match(a.texto, /29% acima/); assert.match(a.texto, /[Cc]huva/);
+  const b = montarInsight({ hoje: '2026-12-05', semanas: null, clima: null });
+  assert.ok(b.titulo && b.texto); assert.notEqual(a.titulo, b.titulo);
 });
