@@ -2,6 +2,7 @@
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { diaDoTurno } from './venda.js';
+import { feriadoDe, proximosFeriados } from './dominio/feriados.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
@@ -21,12 +22,14 @@ export function descreverTempo(codigo) {
   return { icone: '🌡️', texto: 'Tempo variável' };
 }
 
-async function clima() {
+/** Previsão dos próximos 3 dias (a partir de `hoje`) e o clima de cada dia passado (`historico[data]`). */
+async function clima(hoje) {
   try {
     const r = await fetch(URL_CLIMA, { cf: { cacheTtl: 1800, cacheEverything: true } });
     if (!r.ok) return null;
     const d = (await r.json()).daily;
-    return d.time.map((dia, i) => ({ dia, ...descreverTempo(d.weather_code[i]), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), chuva: d.precipitation_probability_max?.[i] ?? null }));
+    const todos = d.time.map((dia, i) => ({ dia, ...descreverTempo(d.weather_code[i]), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), chuva: d.precipitation_probability_max?.[i] ?? null, mm: d.precipitation_sum?.[i] ?? null }));
+    return { previsao: todos.filter((x) => x.dia >= hoje).slice(0, 3), historico: Object.fromEntries(todos.filter((x) => x.dia < hoje).map((x) => [x.dia, { icone: x.icone, texto: x.texto, max: x.max, mm: x.mm }])) };
   } catch { return null; }
 }
 
@@ -57,6 +60,12 @@ export function montarInsight({ hoje, semanas, clima: tempo }) {
       else partes.push(`A última ${nome} fechou em ${brl(ultima)}, bem na média de ${brl(media)}. Hoje dá para passar!`);
     }
   }
+  const prox = proximosFeriados(hoje, 1)[0];
+  if (prox) {
+    const dias = Math.round((Date.UTC(...prox.data.split('-').map((v, i) => (i === 1 ? Number(v) - 1 : Number(v)))) - Date.UTC(y, m - 1, d)) / 86400000);
+    if (dias === 0) partes.push(`Hoje é feriado: ${prox.nome}. Casa cheia, prepare o estoque!`);
+    else if (dias <= 7) partes.push(`${prox.nome} ${dias === 1 ? 'é amanhã' : 'é daqui a ' + dias + ' dias'}: dia de movimento diferente, confira o estoque.`);
+  }
   const hojeTempo = tempo?.[0];
   if (hojeTempo) {
     if ((hojeTempo.chuva ?? 0) >= 60) partes.push(pick(['Chuva a caminho: capricha no delivery e no cantinho coberto.', 'Vem chuva por aí. Dia bom para caldo, petisco quente e delivery.']));
@@ -75,6 +84,7 @@ export async function rotearInicio(request, env, url) {
   if (request.method !== 'GET' || url.pathname !== '/api/inicio/resumo') return null;
   const ver = eu.papel === 'superadmin' || ['desempenho', 'financeiro', 'caixa'].some((m) => eu.modulos?.includes(m));   // faturamento só para quem já vê números
   const hoje = diaDoTurno(), n = Math.min(12, Math.max(3, Number(url.searchParams.get('semanas')) || 6));
-  const [tempo, semanas] = await Promise.all([clima(), ver ? ultimasSemanas(env.DB, hoje, n) : null]);
-  return json({ dia: hoje, clima: tempo, semanas, insight: montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo }) });
+  const [tempo, semanas] = await Promise.all([clima(hoje), ver ? ultimasSemanas(env.DB, hoje, n) : null]);
+  const semanasComTempo = semanas?.map((x) => ({ ...x, tempo: tempo?.historico?.[x.dia] ?? null, feriado: feriadoDe(x.dia)?.nome ?? null })) ?? null;
+  return json({ dia: hoje, clima: tempo?.previsao ?? null, semanas: semanasComTempo, insight: montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null }) });
 }
