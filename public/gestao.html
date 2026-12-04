@@ -186,7 +186,7 @@
 
   <section id="produtos" hidden>
     <div class="bar"><button class="btn prim" id="novoProduto">＋ Novo produto</button><input id="pBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><button class="btn" id="verArquivados">Ver arquivados</button></div>
-    <p class="mut">Toque num produto para editar nome, preço e ficha. CMV = custo dos ingredientes pela ficha. Enquanto não houver compra registrada, o custo usa o preço estimado da planilha.</p>
+    <p class="mut">Toque num produto para editar nome, preço, ficha e <b>📦 embalagem</b> (logo abaixo dos ingredientes, no fim da ficha). CMV = custo dos ingredientes pela ficha. Enquanto não houver compra registrada, o custo usa o preço estimado da planilha.</p>
     <table><thead><tr><th>Produto</th><th>Preço</th><th>CMV</th><th class="larga">Lucro</th><th>Lucro %</th><th></th></tr></thead><tbody id="tbProdutos"></tbody></table>
     <details id="catBox" style="margin:10px 0"><summary class="btn" style="display:inline-block">🗂️ Categorias e impressora</summary><p class="mut">Escolha em qual impressora sai cada categoria. O setor escolhido dentro do produto continua valendo mais. “Automático” usa o nome da categoria.</p><div id="catLista"></div></details>
     <div id="arquivadosBox" hidden><h3>Arquivados</h3><p class="mut">Produtos que já foram vendidos e saíram do cardápio. Continuam no histórico e no custo. Toque em Restaurar para voltarem.</p><div id="listaArquivados"></div></div>
@@ -350,7 +350,7 @@
     <h4>Ficha — o que vai em cada um</h4>
     <div id="prodFicha"></div>
     <button class="btn" id="prodAddIng">＋ Ingrediente</button>
-    <h4>Embalagem (opcional)</h4>
+    <h4 style="margin-top:18px;padding-top:12px;border-top:2px dashed var(--line)">📦 Embalagem (opcional) — entra no custo (CMV)</h4>
     <p class="mut">Só entra se você adicionar. A do salão conta nas vendas do balcão e do app; a do delivery conta nas vendas do iFood e do 99Food. O produto é um só no cardápio.</p>
     <b>🍽️ Embalagem do salão</b><div id="prodEmbSalao"></div><button class="btn" id="prodAddEmbSalao">＋ Embalagem do salão</button>
     <br><b>🛵 Embalagem do delivery</b><div id="prodEmbDelivery"></div><button class="btn" id="prodAddEmbDelivery">＋ Embalagem do delivery</button>
