@@ -2,6 +2,7 @@
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { diaDoTurno } from './venda.js';
+import { feriadoDe, proximosFeriados } from './dominio/feriados.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
@@ -21,12 +22,14 @@ export function descreverTempo(codigo) {
   return { icone: '🌡️', texto: 'Tempo variável' };
 }
 
-async function clima() {
+/** Previsão dos próximos 3 dias (a partir de `hoje`) e o clima de cada dia passado (`historico[data]`). */
+async function clima(hoje) {
   try {
     const r = await fetch(URL_CLIMA, { cf: { cacheTtl: 1800, cacheEverything: true } });
     if (!r.ok) return null;
     const d = (await r.json()).daily;
-    return d.time.map((dia, i) => ({ dia, ...descreverTempo(d.weather_code[i]), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), chuva: d.precipitation_probability_max?.[i] ?? null }));
+    const todos = d.time.map((dia, i) => ({ dia, ...descreverTempo(d.weather_code[i]), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), chuva: d.precipitation_probability_max?.[i] ?? null, mm: d.precipitation_sum?.[i] ?? null }));
+    return { previsao: todos.filter((x) => x.dia >= hoje).slice(0, 3), historico: Object.fromEntries(todos.filter((x) => x.dia < hoje).map((x) => [x.dia, { icone: x.icone, texto: x.texto, max: x.max, mm: x.mm }])) };
   } catch { return null; }
 }
 
@@ -41,21 +44,41 @@ export async function ultimasSemanas(db, hoje, n = 3) {
 const brl = (n) => 'R$ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const NOME_DIA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
+
+// Frases por dia da semana (0 = domingo): quanto mais, menos repete. Escolhidas pelo dia do calendário.
+const TITULOS = {
+  0: ['Domingo de fechar com chave de ouro, {nome}!', 'Último dia da semana, {nome}: bora deixar a casa lembrada!', 'Domingo é dia de gratidão e casa organizada. Força, {nome}!', 'Fechar bem a semana começa agora, {nome}.', 'Domingo no Mukifo: sem pressa, mas com capricho!'],
+  1: ['Segunda é dia de arrumar a casa, {nome}!', 'Bar fechado, cabeça aberta: hoje a gente organiza, {nome}.', 'Segunda de bastidor: o que se prepara hoje rende a semana toda!', 'Hora de repor, contar e planejar, {nome}. Quem organiza, voa!', 'Segunda: dia de compra e de pensar grande, {nome}.'],
+  2: ['Terça: abrindo a semana com o pé direito, {nome}!', 'Bora aquecer os motores, {nome}: terça também enche!', 'Terça de casa tranquila e atendimento caprichado, {nome}.', 'Começo de semana é hora de fidelizar cliente, {nome}!', 'Terça no Mukifo: quem vem hoje é freguês de verdade.'],
+  3: ['Quarta: metade do caminho, {nome}. Segura o ritmo!', 'Quarta-feira merece drink bem servido, {nome}!', 'Meio de semana, casa em movimento. Vambora, {nome}!', 'Quarta é dia de mostrar serviço, {nome}.', 'Quem atende bem na quarta, lota na sexta. Bora, {nome}!'],
+  4: ['Quinta: a sexta já está batendo na porta, {nome}!', 'Quinta é a pré-sexta: estoque conferido e casa pronta, {nome}.', 'Hoje é dia de aquecer para o fim de semana, {nome}!', 'Quinta de compras e de preparar o terreno, {nome}.', 'Bora, {nome}: o fim de semana começa na quinta!'],
+  5: ['SEXTOU, {nome}! Hoje o bar é palco!', 'Sexta no Mukifo: casa cheia, sorriso no rosto, {nome}!', 'É sexta, {nome}! Respira fundo e bora fazer história!', 'Dia de ouro, {nome}: capricho em cada copo e em cada prato!', 'Sexta é a nossa final de campeonato, {nome}. Vambora!'],
+  6: ['Sábado é dia de lotar a casa, {nome}!', 'Sábado de casa cheia: equipe afinada e sorriso no rosto, {nome}!', 'Hoje é o grande jogo, {nome}. Bora vencer!', 'Sábado no Mukifo: é hora de brilhar, {nome}!', 'Sábado pede ritmo e carinho com o cliente, {nome}. Força!'],
+};
+const ELOGIOS = ['{nome}, nossa, como o teu trabalho tem sido bom! A casa sente.', 'Quero te dizer, {nome}: o teu capricho aparece em cada pedido. Obrigado!', '{nome}, é um prazer ter você na equipe. Dá para ver a dedicação!', 'Tá de parabéns, {nome}! O cliente percebe quando o time é bom.', '{nome}, o teu esforço faz o Mukifo ser o que é. Valeu demais!', 'Que bom ter você aqui, {nome}! Seu jeito de trabalhar faz diferença.', '{nome}, o teu trabalho está sendo muito bom. Continue assim!', 'Reconhecimento é importante: {nome}, você está mandando muito bem!'];
+const FECHOS = ['Cada pedido certo é um cliente que volta.', 'Quem prepara antes serve melhor depois.', 'Time unido atende rápido e sorrindo.', 'Detalhe cuidado vira fama no bairro.', 'Um bom atendimento vale mais que qualquer promoção.', 'Organização hoje, tranquilidade na hora do aperto.', 'Cliente bem recebido volta e traz amigo.', 'Boteco bom é o que tem história e gente boa.', 'Limpo, rápido e simpático: a receita do sucesso.', 'Respira, sorri e serve. O resto flui.', 'A equipe que se ajuda não passa aperto.', 'Hoje a gente faz melhor do que ontem. Simples assim.'];
+
 /** Mensagem de boas-vindas que muda a cada dia e comenta o que está acontecendo (puro: testável sem banco). */
-export function montarInsight({ hoje, semanas, clima: tempo }) {
+export function montarInsight({ hoje, semanas, clima: tempo, nome: quem = '' }) {
   const [y, m, d] = hoje.split('-').map(Number), dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(), nome = NOME_DIA[dow];
   const n = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
   const pick = (lista) => lista[n % lista.length];
-  const partes = [];
+  const partes = [], masc = dow === 0 || dow === 6, naUlt = masc ? 'no último' : 'na última', aUlt = masc ? 'O último' : 'A última';
   const reais = (semanas ?? []).filter((x) => x.faturamento > 0);
   if (reais.length >= 2) {
     const media = reais.reduce((s, x) => s + x.faturamento, 0) / reais.length, ultima = semanas[0].faturamento;
     if (ultima > 0) {
       const pct = Math.round((ultima / media - 1) * 100);
-      if (pct >= 5) partes.push(pick([`Na última ${nome} o bar fez ${brl(ultima)}, ${pct}% acima da média. Bora repetir!`, `${brl(ultima)} na última ${nome}: ${pct}% acima do normal. A equipe está voando!`]));
-      else if (pct <= -5) partes.push(pick([`A última ${nome} foi ${brl(ultima)}, ${Math.abs(pct)}% abaixo da média. Hoje é dia de virar o jogo!`, `Última ${nome}: ${brl(ultima)}. Dá para passar disso: capricha no atendimento e puxa o combo!`]));
-      else partes.push(`A última ${nome} fechou em ${brl(ultima)}, bem na média de ${brl(media)}. Hoje dá para passar!`);
+      if (pct >= 5) partes.push(pick([`${naUlt[0].toUpperCase() + naUlt.slice(1)} ${nome} o bar fez ${brl(ultima)}, ${pct}% acima da média. Bora repetir!`, `${brl(ultima)} ${naUlt} ${nome}: ${pct}% acima do normal. A equipe está voando!`]));
+      else if (pct <= -5) partes.push(pick([`${aUlt} ${nome} foi ${brl(ultima)}, ${Math.abs(pct)}% abaixo da média. Hoje é dia de virar o jogo!`, `${aUlt.slice(2)[0].toUpperCase() + aUlt.slice(3)} ${nome}: ${brl(ultima)}. Dá para passar disso: capricha no atendimento e puxa o combo!`]));
+      else partes.push(`${aUlt} ${nome} fechou em ${brl(ultima)}, bem na média de ${brl(media)}. Hoje dá para passar!`);
     }
+  }
+  const prox = proximosFeriados(hoje, 1)[0];
+  if (prox) {
+    const dias = Math.round((Date.UTC(...prox.data.split('-').map((v, i) => (i === 1 ? Number(v) - 1 : Number(v)))) - Date.UTC(y, m - 1, d)) / 86400000);
+    if (dias === 0) partes.push(`Hoje é feriado: ${prox.nome}. Casa cheia, prepare o estoque!`);
+    else if (dias <= 7) partes.push(`${prox.nome} ${dias === 1 ? 'é amanhã' : 'é daqui a ' + dias + ' dias'}: dia de movimento diferente, confira o estoque.`);
   }
   const hojeTempo = tempo?.[0];
   if (hojeTempo) {
@@ -64,9 +87,12 @@ export function montarInsight({ hoje, semanas, clima: tempo }) {
     else if (hojeTempo.max <= 14) partes.push(pick(['Frio na rua: sugira o prato quente e a dose para esquentar.', 'Dia frio: a cozinha vai ser a estrela hoje.']));
     else partes.push(pick(['Tempo bom: o povo sai de casa. Bora receber bem!', 'Clima agradável: boa noite para encher a casa.']));
   }
-  const motiva = [['Fala, equipe! Vambora, força!', 'Cada pedido certo é um cliente que volta.'], ['Foco e sorriso: o resto a gente resolve.', 'Quem prepara antes serve melhor depois.'], ['Bora que hoje o bar é nosso!', 'Time unido atende rápido e sorrindo.'], ['Força, galera! Detalhe cuidado vira fama.', 'Organização hoje, tranquilidade na hora do aperto.']][n % 4];
-  if (dow === 0 || dow === 1) partes.push(dow === 1 ? 'Segunda: dia de organizar a casa e fazer as compras para a semana.' : 'Domingo: fechar a semana com chave de ouro!');
-  return { titulo: motiva[0], texto: [...partes.slice(0, 2), motiva[1]].join(' ') };
+  const primeiro = String(quem).trim().split(/\s+/)[0] || 'equipe';
+  const titulo = TITULOS[dow][Math.floor(n / 7) % TITULOS[dow].length].replace('{nome}', primeiro);   // a mesma frase só volta depois de várias semanas
+  const fecho = FECHOS[(n * 5 + dow) % FECHOS.length], elogio = ELOGIOS[(n * 3 + Math.floor(n / 7)) % ELOGIOS.length].replace('{nome}', primeiro);
+  if (dow === 1) partes.push('Dia de organizar a casa e fazer as compras da semana.');
+  if (dow === 0) partes.push('Fechar a semana com chave de ouro!');
+  return { titulo, texto: [elogio, ...partes.slice(0, 2), fecho].join(' ') };
 }
 
 export async function rotearInicio(request, env, url) {
@@ -75,6 +101,7 @@ export async function rotearInicio(request, env, url) {
   if (request.method !== 'GET' || url.pathname !== '/api/inicio/resumo') return null;
   const ver = eu.papel === 'superadmin' || ['desempenho', 'financeiro', 'caixa'].some((m) => eu.modulos?.includes(m));   // faturamento só para quem já vê números
   const hoje = diaDoTurno(), n = Math.min(12, Math.max(3, Number(url.searchParams.get('semanas')) || 6));
-  const [tempo, semanas] = await Promise.all([clima(), ver ? ultimasSemanas(env.DB, hoje, n) : null]);
-  return json({ dia: hoje, clima: tempo, semanas, insight: montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo }) });
+  const [tempo, semanas] = await Promise.all([clima(hoje), ver ? ultimasSemanas(env.DB, hoje, n) : null]);
+  const semanasComTempo = semanas?.map((x) => ({ ...x, tempo: tempo?.historico?.[x.dia] ?? null, feriado: feriadoDe(x.dia)?.nome ?? null })) ?? null;
+  return json({ dia: hoje, clima: tempo?.previsao ?? null, semanas: semanasComTempo, insight: montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null, nome: eu.nome }) });
 }

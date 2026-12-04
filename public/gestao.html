@@ -165,7 +165,8 @@
     <details id="prevBox" style="margin-bottom:10px"><summary class="btn" style="display:inline-block">🌧️ Feriados e dias de chuva</summary>
       <p class="mut">Avise o sistema de um dia que vai vender mais ou menos que o normal. O recomendado daquele dia sobe ou desce na hora de calcular a compra. Escolha de 25% em 25%.</p>
       <div class="bar"><input type="date" id="prevData" aria-label="Data"><select id="prevTipo" aria-label="Motivo"><option value="feriado">Feriado</option><option value="chuva">Chuva</option><option value="outro">Outro</option></select><select id="prevPct" aria-label="Ajuste"></select><button class="btn prim" id="prevAdd" type="button">Adicionar</button></div>
-      <div id="prevLista"></div><div class="mut" id="prevMsg"></div>
+      <h3 style="margin:14px 0 4px">📅 Próximos feriados</h3><p class="mut">Calendário pronto (nacionais, Porto Alegre e RS). Toque em “+25%” para o sistema comprar um pouco mais naquele dia; ajuste depois se precisar.</p><div id="prevFeriados"></div>
+      <h3 style="margin:14px 0 4px">Dias anotados</h3><div id="prevLista"></div><div class="mut" id="prevMsg"></div>
     </details>
     <p class="mut">Aqui fica o que o sistema <b>recomenda comprar</b>: o estoque recomendado de cada item menos o que você tem agora (as vendas já saíram do estoque). A <b>lista de compras</b> de verdade é a que sai daqui para o celular (/compras).</p>
     <div class="bar">
@@ -507,13 +508,20 @@ $('#soAlerta').addEventListener('change', desenharEstoque);
 document.querySelectorAll('[data-ld]').forEach((b) => b.addEventListener('click', () => { $('#dia').value = b.dataset.ld; carregarLista(); }));
 const PREV_PCTS = [-100, -75, -50, -25, 25, 50, 75, 100, 125, 150, 200, 300];
 $('#prevPct').innerHTML = PREV_PCTS.map((n) => `<option value="${n}" ${n === 25 ? 'selected' : ''}>${n > 0 ? '+' : '−'}${Math.abs(n)}%</option>`).join('');
+async function carregarFeriados() {
+  try {
+    const d = await chamar('/api/previsao/feriados', 'GET');
+    $('#prevFeriados').innerHTML = d.feriados.map((f) => `<div class="bar"><span style="flex:1">${new Date(f.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${esc(f.nome)}${f.tipo === 'facultativo' ? ' <span class="mut">(facultativo)</span>' : ''}</span>${f.anotado ? '<span class="mut">✅ anotado</span>' : `<button class="btn" data-feriado="${f.data}" data-nome="${esc(f.nome)}">+25%</button>`}</div>`).join('');
+  } catch (e) { $('#prevFeriados').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
+}
+$('#prevFeriados').addEventListener('click', async (e) => { const b = e.target.closest('[data-feriado]'); if (!b) return; try { await chamar('/api/previsao/ajustes', 'POST', { data: b.dataset.feriado, tipo: 'feriado', percentual: 25, motivo: b.dataset.nome }); carregarFeriados(); carregarPrevisao(); } catch (er) { $('#prevMsg').textContent = er.message; } });
 async function carregarPrevisao() {
   try {
     const d = await chamar('/api/previsao/ajustes', 'GET');
     $('#prevLista').innerHTML = d.ajustes.map((a) => `<div class="bar"><span style="flex:1">${new Date(a.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${esc(a.tipo)}${a.motivo ? ' · ' + esc(a.motivo) : ''} · <b>${a.percentual > 0 ? '+' : '−'}${Math.abs(a.percentual)}%</b></span><button class="btn" data-prevdel="${a.id}" type="button">Tirar</button></div>`).join('') || '<p class="mut">Nenhum ajuste marcado.</p>';
   } catch (e) { $('#prevLista').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
 }
-$('#prevBox').addEventListener('toggle', () => { if ($('#prevBox').open) carregarPrevisao(); });
+$('#prevBox').addEventListener('toggle', () => { if ($('#prevBox').open) { carregarPrevisao(); carregarFeriados(); } });
 $('#prevAdd').addEventListener('click', async () => {
   try { await chamar('/api/previsao/ajustes', 'POST', { data: $('#prevData').value, tipo: $('#prevTipo').value, percentual: Number($('#prevPct').value) }); $('#prevMsg').textContent = 'Anotado. Gere a lista de novo para ver o efeito.'; carregarPrevisao(); }
   catch (e) { $('#prevMsg').textContent = e.message; }
