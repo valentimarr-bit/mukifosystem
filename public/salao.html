@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
+<title>Mukifo · Salão</title><script src="/tema.js"></script>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif}
+header{background:var(--hdr);padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5}header h1{margin:0;font-size:21px;flex:1}
+main{max-width:900px;margin:0 auto;padding:12px 12px 90px}.mut{color:var(--mut);font-size:14px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.mesa{min-height:120px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--txt);font:inherit;padding:12px;text-align:left;cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;justify-content:space-between}
+.mesa b{font-size:22px}.mesa.livre{border-color:var(--ok,#3ecf8e)}.mesa.ocupada{border-color:var(--warn,#ffb347);background:var(--input)}
+.tag{font-size:13px;font-weight:700}.livre .tag{color:var(--ok,#3ecf8e)}.ocupada .tag{color:var(--warn,#ffb347)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:18px}
+.btn{min-height:50px;border-radius:12px;border:0;font-size:17px;font-weight:700;background:var(--acc);color:var(--on-acc);padding:0 16px;cursor:pointer}.btn.sec{background:var(--card);color:var(--txt);border:1px solid var(--line)}
+input{min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);width:100%;max-width:220px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}#msg{position:fixed;left:12px;right:12px;bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:9}
+</style></head><body>
+<header><h1>🪑 Salão</h1></header>
+<main>
+  <p class="mut" id="resumo">Carregando…</p>
+  <div class="grade" id="grade"></div>
+  <details class="card" id="cfg"><summary class="btn sec" style="display:inline-flex;align-items:center">⚙️ Cuidar das mesas</summary>
+    <p class="mut">Crie várias de uma vez (Mesa 1, Mesa 2…) ou uma com nome próprio (ex.: Varanda 1). Só dá para tirar mesa livre.</p>
+    <div class="bar"><input id="qtd" type="number" min="1" max="100" inputmode="numeric" placeholder="Quantas?"><button class="btn" id="criarN" type="button">Criar mesas</button></div>
+    <div class="bar"><input id="nome" maxlength="40" placeholder="Nome da mesa"><button class="btn" id="criar1" type="button">Criar</button></div>
+    <div id="tirar" class="bar"></div>
+  </details>
+</main><div id="msg" hidden></div>
+<script src="/entrar.js"></script><script src="/menu.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = (n) => Number(n ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const aviso = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => (m.hidden = true), 3500); };
+let token = Mukifo.token(), mesas = [];
+async function api(url, metodo = 'GET', corpo) {
+  const r = await fetch(url, { method: metodo, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: corpo ? JSON.stringify(corpo) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { Mukifo.pedir(() => { token = Mukifo.token(); carregar(); }); throw new Error(j.erro || 'Entre de novo'); }
+  if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status);
+  return j;
+}
+const tempo = (iso) => { const min = Math.max(0, Math.round((Date.now() - new Date(iso.replace(' ', 'T') + 'Z').getTime()) / 60000)); return min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + (min % 60) + ' min'; };
+function desenhar() {
+  const ocup = mesas.filter((m) => m.ocupada);
+  $('#resumo').textContent = mesas.length ? `${ocup.length} de ${mesas.length} mesas ocupadas · a abrir: toque na mesa livre; a conta abre no BALCÃO.` : 'Nenhuma mesa ainda. Abra “Cuidar das mesas” e crie as mesas do salão.';
+  $('#grade').innerHTML = mesas.map((m) => `<button class="mesa ${m.ocupada ? 'ocupada' : 'livre'}" data-id="${m.id}" data-comanda="${m.comanda?.id ?? ''}"><b>${esc(m.nome)}</b>
+    ${m.ocupada ? `<span>${brl(m.comanda.total)} · ${m.comanda.itens} itens</span><span class="tag">Ocupada há ${esc(tempo(m.comanda.desde))}</span>` : '<span class="tag">Livre</span>'}</button>`).join('');
+  $('#tirar').innerHTML = mesas.filter((m) => !m.ocupada).map((m) => `<button class="btn sec" data-tirar="${m.id}" type="button">Tirar ${esc(m.nome)}</button>`).join('');
+}
+async function carregar() {
+  if (!token) return Mukifo.pedir(() => { token = Mukifo.token(); carregar(); });
+  window.Menu && Menu.barra();
+  try { mesas = (await api('/api/salao/mesas')).mesas; desenhar(); } catch (e) { if (!mesas.length) $('#resumo').textContent = e.message; }
+}
+$('#grade').addEventListener('click', async (e) => {
+  const b = e.target.closest('.mesa'); if (!b) return;
+  try { const id = b.dataset.comanda || (await api(`/api/salao/mesas/${b.dataset.id}/abrir`, 'POST', {})).comanda_id; location.href = '/venda.html?comanda=' + encodeURIComponent(id); }
+  catch (er) { aviso(er.message); }
+});
+$('#criarN').onclick = async () => { try { await api('/api/salao/mesas', 'POST', { quantidade: Number($('#qtd').value) }); $('#qtd').value = ''; carregar(); } catch (e) { aviso(e.message); } };
+$('#criar1').onclick = async () => { try { await api('/api/salao/mesas', 'POST', { nome: $('#nome').value }); $('#nome').value = ''; carregar(); } catch (e) { aviso(e.message); } };
+$('#tirar').addEventListener('click', async (e) => { const b = e.target.closest('[data-tirar]'); if (!b) return; try { await api('/api/salao/mesas/' + b.dataset.tirar, 'DELETE'); carregar(); } catch (er) { aviso(er.message); } });
+carregar(); setInterval(() => { if (!document.hidden) carregar(); }, 15000);
+</script></body></html>

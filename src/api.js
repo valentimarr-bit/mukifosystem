@@ -18,6 +18,7 @@ import { rotearOpcionais } from './opcionais.js';
 import { rotearImpressao } from './impressao.js';
 import { rotearPrevisao, carregarFatores } from './previsao.js';
 import { rotearInicio } from './inicio.js';
+import { rotearSalao } from './salao.js';
 import { rotearTelao } from './telao.js';
 import { rotearConta, rotearClientes, clienteLogado } from './clientes.js';
 import { rotearWebhookWhats } from './whats_confirmar.js';
@@ -521,6 +522,7 @@ export async function rotearApi(request, env, url) {
   if (p.startsWith('/api/venda/')) return rotearVenda(request, env, url);
   if (p.startsWith('/api/cliente/')) return rotearCliente(request, env, url);
   if (p === '/api/telao') { const r = await rotearTelao(request, env, url); if (r) return r; }   // telão da TV: público, só números
+  if (p.startsWith('/api/salao/')) { const r = await rotearSalao(request, env, url); if (r) return r; }
   if (p.startsWith('/api/inicio/')) { const r = await rotearInicio(request, env, url); if (r) return r; }
   if (p.startsWith('/api/previsao')) { const r = await rotearPrevisao(request, env, url); if (r) return r; }
   if (p.startsWith('/api/impressao')) { const r = await rotearImpressao(request, env, url); if (r) return r; }

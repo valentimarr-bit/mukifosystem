@@ -1,0 +1,71 @@
+// Módulo Salão: mapa de mesas e conta por mesa. A conta é uma comanda do BALCÃO (origem 'balcao') com `mesa` = nome da mesa;
+// o lançamento de itens e a cobrança continuam na tela BALCÃO (/venda.html?comanda=ID). Exige login.
+import { json } from './api.js';
+import { usuarioLogado } from './auth.js';
+import { novaComanda } from './venda.js';
+
+const erro = (m, s = 400) => json({ erro: m }, s);
+const nomeLimpo = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+
+/** Mesas com a conta aberta de cada uma (itens, total e há quanto tempo). */
+export async function mapaDeMesas(db) {
+  const [{ results: mesas }, { results: contas }] = await Promise.all([
+    db.prepare('SELECT id, nome, ordem FROM mesa_salao WHERE ativa = 1 ORDER BY ordem, id').all(),
+    db.prepare(`SELECT p.id, p.numero, p.mesa, p.total, p.criado_em, (SELECT COALESCE(SUM(quantidade), 0) FROM item_pedido WHERE pedido_id = p.id) AS itens
+                FROM pedido p WHERE p.origem = 'balcao' AND p.status = 'aberta' AND p.mesa IS NOT NULL ORDER BY p.criado_em`).all(),
+  ]);
+  const porMesa = new Map(contas.map((c) => [c.mesa, c]));
+  return mesas.map((m) => {
+    const c = porMesa.get(m.nome);
+    return { id: m.id, nome: m.nome, ocupada: !!c, comanda: c ? { id: c.id, numero: c.numero, total: c.total, itens: c.itens, desde: c.criado_em } : null };
+  });
+}
+
+export async function rotearSalao(request, env, url) {
+  const eu = await usuarioLogado(request, env);
+  if (!eu) return erro('Entre com seu nome e senha', 401);
+  const db = env.DB, m = request.method, p = url.pathname; let k;
+  let corpo = {};
+  if (m !== 'GET' && m !== 'DELETE') { try { corpo = await request.json(); } catch { return erro('Corpo da requisição não é JSON'); } }
+
+  if (m === 'GET' && p === '/api/salao/mesas') return json({ mesas: await mapaDeMesas(db) });
+
+  if (m === 'POST' && p === '/api/salao/mesas') {   // uma mesa ({ nome }) ou várias de uma vez ({ quantidade }): "Mesa 1" … "Mesa N"
+    const { results: atuais } = await db.prepare('SELECT nome FROM mesa_salao').all();
+    const tem = new Set(atuais.map((x) => x.nome));
+    const novas = [];
+    if (corpo.quantidade != null) {
+      const n = Number(corpo.quantidade);
+      if (!Number.isInteger(n) || n < 1 || n > 100) return erro('Quantidade de mesas: de 1 a 100.');
+      for (let i = 1; novas.length < n && i < 1000; i++) if (!tem.has(`Mesa ${i}`)) novas.push(`Mesa ${i}`);
+    } else {
+      const nome = nomeLimpo(corpo.nome);
+      if (!nome) return erro('Dê um nome para a mesa.');
+      if (tem.has(nome)) return erro('Já existe uma mesa com esse nome.', 409);
+      novas.push(nome);
+    }
+    const ordem = (await db.prepare('SELECT COALESCE(MAX(ordem), 0) AS o FROM mesa_salao').first()).o;
+    await db.batch(novas.map((n, i) => db.prepare('INSERT INTO mesa_salao (nome, ordem) VALUES (?, ?)').bind(n, ordem + i + 1)));
+    return json({ ok: true, criadas: novas.length }, 201);
+  }
+
+  if (m === 'DELETE' && (k = p.match(/^\/api\/salao\/mesas\/(\d+)$/))) {   // só mesa livre
+    const mesa = await db.prepare('SELECT nome FROM mesa_salao WHERE id = ? AND ativa = 1').bind(Number(k[1])).first();
+    if (!mesa) return erro('Mesa não encontrada.', 404);
+    if (await db.prepare("SELECT 1 AS ok FROM pedido WHERE origem = 'balcao' AND status = 'aberta' AND mesa = ?").bind(mesa.nome).first()) return erro('Essa mesa tem conta aberta. Feche a conta antes de tirar a mesa.', 409);
+    await db.prepare('UPDATE mesa_salao SET ativa = 0, nome = nome || ? WHERE id = ?').bind(' (removida ' + Date.now() + ')', Number(k[1])).run();
+    return json({ ok: true });
+  }
+
+  if (m === 'POST' && (k = p.match(/^\/api\/salao\/mesas\/(\d+)\/abrir$/))) {   // abre a conta da mesa (ou devolve a que já está aberta)
+    const mesa = await db.prepare('SELECT nome FROM mesa_salao WHERE id = ? AND ativa = 1').bind(Number(k[1])).first();
+    if (!mesa) return erro('Mesa não encontrada.', 404);
+    const aberta = await db.prepare("SELECT id FROM pedido WHERE origem = 'balcao' AND status = 'aberta' AND mesa = ? ORDER BY criado_em LIMIT 1").bind(mesa.nome).first();
+    if (aberta) return json({ comanda_id: aberta.id, ja_aberta: true });
+    const r = await novaComanda(db, { mesa: mesa.nome }, eu.nome);
+    const j = await r.json();
+    if (!j.comanda) return erro('Não consegui abrir a conta. Tente de novo.', 500);
+    return json({ comanda_id: j.comanda.id, ja_aberta: false }, 201);
+  }
+  return null;
+}

@@ -1,6 +1,7 @@
 // Módulos do sistema e quem enxerga o quê. O superadmin vê tudo; cada gerente tem a lista escolhida no painel de permissões.
 export const MODULOS = [
   { id: 'venda', nome: 'Venda (balcão)', padrao: true },
+  { id: 'salao', nome: 'Salão (mesas e conta por mesa)', padrao: true },
   { id: 'producao', nome: 'Produção (pedidos e receitas)', padrao: true },
   { id: 'cancelar', nome: 'Cancelar pedidos (com motivo; fica no histórico)', padrao: true },
   { id: 'caixa', nome: 'Caixa do turno (sangria e fechamento)', padrao: true },
@@ -22,7 +23,7 @@ export const MODULOS = [
 export const IDS = MODULOS.map((m) => m.id);
 export const PADRAO_GERENTE = MODULOS.filter((m) => m.padrao).map((m) => m.id);
 
-export const PADRAO_ATENDENTE = ['venda', 'producao'];
+export const PADRAO_ATENDENTE = ['venda', 'salao', 'producao'];
 /** Operacional (cozinha/produção): só prepara e faz as tarefas. */
 export const PADRAO_OPERACIONAL = ['producao', 'atividades'];
 
@@ -67,6 +68,7 @@ function modulosDaPessoa(u) {
 export function moduloDaRota(p, m = 'GET') {
   if (p === '/api/venda/cardapio') return null;
   if (p === '/api/venda/tap/retorno') return null;   // público: o retorno do app InfinitePay leva só o token de uso único
+  if (p.startsWith('/api/salao/')) return 'salao';
   if (p.startsWith('/api/venda/')) return 'venda';
   if (p === '/api/cancelamentos' || /^\/api\/pedidos\/[\w-]+\/cancelar$/.test(p)) return 'cancelar';
   if (p.startsWith('/api/producao') || p === '/api/canais/sincronizar') return 'producao';

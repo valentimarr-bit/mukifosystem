@@ -117,7 +117,8 @@ function desenharComanda() {
     + (c && c.pago ? `<p class="bom">Já pago: ${R$(c.pago)}</p>` : '');
   $('#bCobrar').disabled = !c || c.restante <= 0; $('#bCancelar').style.display = c && !c.pago ? '' : 'none';
 }
-const lerComandas = async () => { comandas = (await api('/api/venda/comandas')).comandas; if (atual && !comandas.find((c) => c.id === atual.id)) atual = null; if (!atual && comandas[0]) atual = (await api('/api/venda/comandas/' + comandas[0].id)).comanda; desenharComanda(); };
+const comandaDoLink = new URLSearchParams(location.search).get('comanda');   // vindo do Salão: abre direto a conta da mesa
+const lerComandas = async () => { comandas = (await api('/api/venda/comandas')).comandas; if (comandaDoLink && !atual && comandas.find((c) => c.id === comandaDoLink)) atual = (await api('/api/venda/comandas/' + comandaDoLink)).comanda; if (atual && !comandas.find((c) => c.id === atual.id)) atual = null; if (!atual && comandas[0]) atual = (await api('/api/venda/comandas/' + comandas[0].id)).comanda; desenharComanda(); };
 const atualizarResumo = async () => { try { const r = await api('/api/venda/resumo'); $('#resumo').textContent = `Hoje: ${r.vendas} vendas · ${R$(r.total)}`; } catch {} };
 async function abrir(id) { atual = (await api('/api/venda/comandas/' + id)).comanda; desenharComanda(); }
 function depois(r) { recarregarCardapio(); if (r.comanda) { atual = r.comanda; if (['entregue', 'recebido', 'cancelado'].includes(atual.status)) { msg(`Venda fechada ✓ ${R$(atual.total)} · Pedido ${atual.numero}${atual.estimado_min ? ` · fica pronto em ~${atual.estimado_min} min` : ''}`); if (window.Rawbt && atual.status !== 'cancelado') Rawbt.oferecer(atual); atual = null; } } lerComandas(); atualizarResumo(); }

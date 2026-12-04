@@ -4,6 +4,7 @@ window.Menu = (() => {
   // modulos vazio = todos. Se a tela pede mais de um módulo, basta ter um deles.
   const ITENS = [
     { rotulo: '🍸 BALCÃO', emoji: '🍸', href: '/venda.html', modulos: ['venda'] },
+    { rotulo: '🪑 Salão (mesas)', emoji: '🪑', href: '/salao.html', modulos: ['salao'] },
     { rotulo: '👨‍🍳 KDS', emoji: '👨‍🍳', href: '/producao.html', modulos: ['producao'] },
     { rotulo: '🖨️ Impressora', emoji: '🖨️', href: '/impressao.html', modulos: ['producao', 'venda'] },
     { rotulo: '📺 Telão (TV)', emoji: '📺', href: '/telao.html', modulos: ['producao', 'venda'] },
