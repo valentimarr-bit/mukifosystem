@@ -32,10 +32,30 @@ Atualizado em 29/11/2026.
 6. **Eu:** modo offline (fase 10); CMV real e cobertura (fase 5); Pix automático (fase 11); nota automática (fase 12).
 7. **Piloto** em duas noites; depois desligar a planilha.
 
+## Módulo Entrega: mesa marcada pelo QR do cliente — proposta (aguarda aprovação)
+- **Objetivo:** saber para onde levar o pedido. O cliente escaneia o QR colado na mesa ou no balcão e o pedido já sai marcado com o local.
+- **Quem escaneia:** o cliente, com o app do cliente (fase 7, `cliente.html`). Não é o garçom.
+- **Como fica:** cada local tem um QR com o código dele (ex.: `MESA 7`, `BALCAO`). Ao escanear, o app abre já com esse local preenchido e grava em `pedido.mesa` do pedido do app. Quem não tiver mesa pode escolher balcão.
+- **Onde aparece:** a fila do balcão e a tela de entrega mostram o local em destaque, para o garçom ou quem entrega levar o pedido certo.
+- **Módulo:** `Entrega` em `src/dominio/modulos.js`, ligável e desligável só pelo Dono, como os demais.
+- **Planta do salão:** tela para desenhar as mesas do restaurante (arrastar, redimensionar, dar nome ou número a cada mesa e balcão). A planta fica salva no banco e o cliente a vê no app para escolher o local.
+- **QR por mesa:** cada mesa desenhada recebe um QR próprio, vinculado a ela. A tela mostra o QR de cada mesa para impressão, e o código não muda ao redesenhar a planta.
+- **Pré-requisitos:** nova migração com as tabelas de mesa (posição, tamanho, nome) e de layout; campo de local no app do cliente; fila mostrando o local.
+- **Perguntas abertas:** o cliente pode trocar de mesa depois de pedir? Entrega em outro endereço (delivery) entra nesse módulo ou fica para depois? Quantos locais o salão tem (para dimensionar a planta)?
+
 ## Ideias fora do roteiro (a decidir)
 - **Compras:** previsão do tempo ajustando a lista (Open-Meteo); pedido aos fornecedores por WhatsApp; carrinho montado no Zaffari/Bourbon (link VTEX); nota da compra dando entrada no estoque.
 - **Bar:** taxa de serviço e comissão do garçom; couvert/consumação mínima; bloqueio na saída; fiado com limite.
 - **Para vender a outros bares:** várias lojas; modo evento; saldo pré-pago.
+- **Serviço de QR gravado a laser (a decidir):** gravar o QR da mesa em madeira, acrílico ou metal, para durar mais que papel plastificado. Pode ser vendido como serviço à parte para outros bares que usarem o módulo Entrega, ou ficar como opção de compra dentro do próprio módulo. Precisa de definir o material, o prazo de entrega e o preço antes de decidir.
+
+### Proposta comercial: QR gravado a laser (rascunho, valores a definir)
+- **O que o cliente recebe:** QR da mesa gravado a laser no material escolhido, com o código da mesa, pronto para colar ou fixar.
+- **Materiais e preço:** madeira, acrílico ou metal, com preço por unidade e pacote por quantidade. Valores a definir.
+- **Prazo de entrega:** a definir, com data a partir do pedido e da confirmação da planta.
+- **Como pede:** pela tela de Entrega, a partir da planta do salão, com a quantidade de mesas e o material.
+- **Quem atende:** a definir (fornecedor próprio ou terceirizado).
+- **Condições de pagamento e garantia:** a definir.
 
 ### Upgrade: celular verificado por WhatsApp (grátis) — feito (falta ligar)
 - Feito em 2026-11-30 (`src/whats_confirmar.js`, migração 0042): ver o manual, seção 13. Falta ligar: número dedicado, app na Meta e os três segredos (`WHATSAPP_NUMERO`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`).
