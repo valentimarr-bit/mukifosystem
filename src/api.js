@@ -12,6 +12,7 @@ import { rotearFinanceiro } from './financeiro.js';
 import { rotearPlanilhas } from './planilhas.js';
 import { rotearFornecedores } from './fornecedores.js';
 import { rotearInsumos, lerFolgasConfianca } from './insumos.js';
+import { rotearAtividades } from './atividades.js';
 import { rotearConta, rotearClientes, clienteLogado } from './clientes.js';
 import { rotearWebhookWhats } from './whats_confirmar.js';
 import { rotearCarteira } from './carteira.js';
@@ -115,7 +116,7 @@ async function getEstoque(db, url) {
 }
 
 /** Calcula a lista de compras sugerida para o dia, agrupada por fornecedor. */
-async function calcularLista(db, dia) {
+export async function calcularLista(db, dia) {
   const [insumos, produtos, historico, atual, f, fc] = await Promise.all([
     carregarInsumos(db), carregarProdutos(db), carregarHistorico(db), estoqueAtual(db), folga(db), lerFolgasConfianca(db)]);
   const porEstoque = dia === 'estoque';
@@ -524,6 +525,7 @@ export async function rotearApi(request, env, url) {
   if (p === '/api/producao' || p.startsWith('/api/producao/')) return rotearProducao(request, env, url);
   if (p === '/api/cancelamentos' || /^\/api\/pedidos\/[\w-]+\/cancelar$/.test(p)) return rotearCancelamento(request, env, url);
   if (p === '/api/fornecedores' || p.startsWith('/api/fornecedores/')) return rotearFornecedores(request, env, url);
+  if (p.startsWith('/api/atividades') || p.startsWith('/api/equipe')) { const r = await rotearAtividades(request, env, url); if (r) return r; }
   if (p.startsWith('/api/insumos/') || p === '/api/estoque/folgas') { const r = await rotearInsumos(request, env, url); if (r) return r; }
   if (p === '/api/planilhas' || p.startsWith('/api/planilhas/')) return rotearPlanilhas(request, env, url);
   if (p === '/api/desempenho' && request.method === 'GET') return getDesempenho(request, env, url);

@@ -34,6 +34,10 @@ window.Financeiro = (() => {
       <div class="bar"><select id="cxTipo"><option value="sangria">Sangria (tirei dinheiro)</option><option value="suprimento">Suprimento (coloquei troco)</option></select><input id="cxValor" inputmode="decimal" placeholder="Valor"><input id="cxMotivo" placeholder="Motivo" style="flex:1"><button class="btn" id="cxMov">Lançar</button></div>
       <h4>Fechar o caixa</h4>
       <div class="bar"><input id="cxFundo" inputmode="decimal" placeholder="Fundo de troco do início" value="${String(f?.fundo_inicial ?? c.fundo_inicial ?? c.sugestao_fundo ?? 0).replace('.', ',')}"><input id="cxContado" inputmode="decimal" placeholder="Dinheiro contado agora"><button class="btn prim" id="cxFechar">Fechar caixa</button></div>`;
+    // horário de chegada da equipe para amanhã (atividades da casa); quem não tem o módulo só não vê
+    fetch('/api/atividades/chegada', { headers: { authorization: 'Bearer ' + Mukifo.token() } }).then((r) => (r.ok ? r.json() : null)).then((ch) => {
+      if (!ch?.pessoas?.length) return; const p = document.createElement('p'); p.innerHTML = `⏰ <b>Amanhã:</b> ${esc(ch.texto)} · <a href="/atividades.html">ver atividades</a>`;
+      $('#fnCorpo').insertBefore(p, $('#fnCorpo').children[1] ?? null); }).catch(() => {});
     $('#cxMov').onclick = async () => { try { await api('/api/financeiro/caixa/mov', { tipo: $('#cxTipo').value, valor: num($('#cxValor').value), motivo: $('#cxMotivo').value }); caixa(); } catch (e) { msg(e.message, true); } };
     $('#cxFechar').onclick = async () => { try { await api('/api/financeiro/caixa/fechar', { fundo_inicial: num($('#cxFundo').value || 0), contado_dinheiro: num($('#cxContado').value) }); caixa(); } catch (e) { msg(e.message, true); } };
   }

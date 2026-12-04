@@ -2,6 +2,15 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-04 — lote B: atividades da casa (branch `lote-b-atividades`)
+**Feito**
+- `migrations/0047_atividades.sql`: `equipe_pessoa`, `atividade`, `atividade_pessoa`, `atividade_feita` (única por atividade e dia).
+- `src/dominio/atividades.js` (`horarioDeChegada`, `minutosDoDia`, `valeNoDia`), `src/atividades.js` (rotas `/api/atividades*`, `/api/equipe*`), `src/producao_insumo.js` (entrada da produção e desfazer por lançamento contrário; já lê `ficha_producao` do lote C quando existir).
+- Módulo `atividades`; rota liberada também para quem tem `producao` (marcar FEITO), cadastro só com `atividades`.
+- Tela `public/atividades.html`; resumo "Amanhã" no Caixa do dia (`public/financeiro.js`).
+- Desvio do plano: o cadastro ficou dentro da própria tela de Atividades (aba ⚙️), não numa aba da gestão — tudo num lugar só no celular.
+- Testes: `test/atividades.test.js` (5).
+
 ## 2026-12-04 — lote A da lista do dono: fornecedor e insumo (branch `lote-a-fornecedor`)
 **Feito**
 - `migrations/0046_fornecedor_confianca.sql` (no plano era 0045; a 0045 virou o aviso por WhatsApp — **lotes B, C e D passam a 0047, 0048 e 0049**): `confianca` e `entrega_dias` em `fornecedor` e `insumo`; tabela `insumo_fornecedor` preenchida com o principal e com os nomes de `outros_fornecedores` (sem acento/maiúscula); folgas por confiança em `configuracao`.
