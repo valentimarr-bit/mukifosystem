@@ -203,8 +203,8 @@ test('salão: trocar de mesa, juntar contas, garçom e conta para imprimir/divid
 
 test('boas-vindas: comenta a última sexta, o tempo e muda de um dia para o outro', () => {
   const semanas = [{ dia: '2026-11-27', pedidos: 80, faturamento: 6000 }, { dia: '2026-11-20', pedidos: 60, faturamento: 4000 }, { dia: '2026-11-13', pedidos: 60, faturamento: 4000 }];
-  const a = montarInsight({ hoje: '2026-12-04', semanas, clima: [{ chuva: 80, max: 20 }] });
-  assert.match(a.texto, /sexta/); assert.match(a.texto, /29% acima/); assert.match(a.texto, /[Cc]huva/);
+  const a = montarInsight({ hoje: '2026-12-04', semanas, clima: [{ chuva: 80, max: 20 }], nome: 'Ana Souza' });
+  assert.match(a.texto, /sexta/); assert.match(a.titulo, /Ana/); assert.match(a.texto, /29% acima/); assert.match(a.texto, /[Cc]huva/);
   const b = montarInsight({ hoje: '2026-12-05', semanas: null, clima: null });
   assert.ok(b.titulo && b.texto); assert.notEqual(a.titulo, b.titulo);
 });
