@@ -106,6 +106,8 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 
 <div id="telaPedidos" class="tela centro" hidden><div class="card"><h2 style="margin-top:0">🧾 Meus pedidos</h2><div id="listaPedidos"></div></div><button class="grande sec" data-cardapio>🍸 Ver cardápio</button></div>
 
+<dialog id="dOpc" style="background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(94vw,520px);max-height:90vh;overflow:auto"><h2 style="margin-top:0" id="oTitulo"></h2><div id="oGrupos"></div><div class="erro" id="oErro"></div>
+  <button class="grande" id="oOk">Adicionar</button><button class="grande sec" id="oFechar">Voltar</button></dialog>
 <div id="telaFim" class="tela centro" hidden><div class="card"><h2 id="fTitulo"></h2><p id="fTexto" class="mut"></p><button class="grande" id="bNovo">Fazer outro pedido</button></div></div>
 
 <script src="/qrcode.js"></script><script src="/espera.js"></script><script src="/fotos.js"></script>
@@ -153,35 +155,52 @@ function desenhar() {
   } else { cat = -1; cab.hidden = true; $('#lista').innerHTML = cardapio.map((c, i) => `<button class="setor" data-i="${i}"><span>${EMOJI[c.nome] ?? '🍽️'}</span>${esc(c.nome)}<small>${c.produtos.length} ${c.produtos.length === 1 ? 'item' : 'itens'}</small></button>`).join(''); }
   barra();
 }
-const esperaTxt = () => Espera.texto(Espera.estimar(espera, [...cart].map(([id, q]) => ({ tempo: prods.get(id)?.tempo, q }))));
-function barra() { const n = [...cart.values()].reduce((a, b) => a + b, 0), t = [...cart].reduce((s, [id, q]) => s + q * prods.get(id).preco, 0);
+// linha do carrinho: número = produto sem opções; texto "id|o1,o2" = produto com opcionais escolhidos
+const PID = (k) => (typeof k === 'number' ? k : +String(k).split('|')[0]), OPS = (k) => (typeof k === 'number' ? [] : String(k).split('|')[1].split(',').filter(Boolean).map(Number));
+const opcaoDe = (k, o) => (prods.get(PID(k))?.grupos ?? []).flatMap((g) => g.opcoes).find((x) => x.produto_id === o);
+const PRECO = (k) => (prods.get(PID(k))?.preco ?? 0) + OPS(k).reduce((s, o) => s + (opcaoDe(k, o)?.preco ?? 0), 0);
+const NOME = (k) => prods.get(PID(k))?.nome + (OPS(k).length ? ` (${OPS(k).map((o) => opcaoDe(k, o)?.nome ?? '?').join(', ')})` : '');
+const chaveK = (v) => (/^\d+$/.test(v) ? +v : v);
+const esperaTxt = () => Espera.texto(Espera.estimar(espera, [...cart].map(([id, q]) => ({ tempo: prods.get(PID(id))?.tempo, q }))));
+function barra() { const n = [...cart.values()].reduce((a, b) => a + b, 0), t = [...cart].reduce((s, [id, q]) => s + q * PRECO(id), 0);
   $('#bCarrinho').disabled = !n; $('#bCarrinho').textContent = n ? `🛒 Ver pedido · ${n} ${n > 1 ? 'itens' : 'item'} · ${R$(t)}` : 'Toque nos produtos para pedir'; $('#esperaBarra').textContent = n ? esperaTxt() : '';
   $('#avisoFechado').hidden = !fechado; $('#avisoFechado').textContent = avisoFechado;   // venda desligada pelo Dono: avisa e não deixa pedir
   if (fechado) { $('#bCarrinho').disabled = true; $('#bCarrinho').textContent = 'Pedidos desligados'; $('#esperaBarra').textContent = ''; } }
 $('#cabset').onclick = (e) => { if (e.target.closest('#bSetores')) { if (degraus) history.back(); else { cat = -1; desenhar(); scrollTo(0, 0); } } };
 $('#busca').oninput = (e) => { busca = e.target.value; desenhar(); };
-$('#lista').onclick = (e) => { const st = e.target.closest('.setor'); if (st) { if (cat < 0) descer(); cat = +st.dataset.i; desenhar(); scrollTo(0, 0); return; } const b = e.target.closest('.p'); if (!b || b.disabled) return; const id = +b.dataset.id, lim = Math.min(prods.get(id).restam ?? 20, 20), q = cart.get(id) ?? 0;
+$('#lista').onclick = (e) => { const st = e.target.closest('.setor'); if (st) { if (cat < 0) descer(); cat = +st.dataset.i; desenhar(); scrollTo(0, 0); return; } const b = e.target.closest('.p'); if (!b || b.disabled) return; if (prods.get(+b.dataset.id)?.grupos?.length) return escolher(+b.dataset.id); const id = +b.dataset.id, lim = Math.min(prods.get(id).restam ?? 20, 20), q = cart.get(id) ?? 0;
   if (q >= lim) { b.classList.add('fim'); setTimeout(() => b.classList.remove('fim'), 400); return aviso(lim >= 20 ? 'Máximo de 20 por item.' : `Só temos mais ${lim} desse.`); }
   cart.set(id, q + 1); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 180); if (navigator.vibrate) navigator.vibrate(15); barra(); };
+// janela de opcionais: o cliente escolhe (obrigatório = mínimo; até o máximo de cada grupo) e a linha entra no carrinho
+function escolher(id) { const p = prods.get(id); $('#oTitulo').textContent = p.nome; $('#oErro').textContent = '';
+  $('#oGrupos').innerHTML = p.grupos.map((g) => `<div class="card" data-g="${g.id}" data-min="${g.minimo}" data-max="${g.maximo}"><b>${esc(g.nome)}</b> <span class="mut">${g.minimo ? (g.minimo === g.maximo ? `escolha ${g.minimo}` : `escolha de ${g.minimo} a ${g.maximo}`) : `opcional, até ${g.maximo}`}</span>
+    ${g.opcoes.map((o) => `<label style="display:flex;gap:10px;align-items:center;min-height:52px;color:var(--txt);font-size:17px"><input type="${g.maximo === 1 ? 'radio' : 'checkbox'}" name="g${g.id}" value="${o.produto_id}" style="width:26px;min-height:26px;margin:0"> <span style="flex:1">${esc(o.nome)}</span><span class="mut">${o.preco > 0 ? '+ ' + R$(o.preco) : 'incluso'}</span></label>`).join('')}</div>`).join('');
+  $('#oGrupos').onchange = (e) => { const g = e.target.closest('[data-g]'), max = +g.dataset.max, sel = g.querySelectorAll('input:checked'); if (sel.length > max) { e.target.checked = false; aviso(`Até ${max} em ${g.querySelector('b').textContent}.`); } };
+  $('#oOk').onclick = () => { const esc2 = []; for (const g of $('#oGrupos').querySelectorAll('[data-g]')) { const sel = [...g.querySelectorAll('input:checked')].map((i) => +i.value); if (sel.length < +g.dataset.min) return ($('#oErro').textContent = `Escolha em "${g.querySelector('b').textContent}".`); esc2.push(...sel); }
+    const k = esc2.length ? `${id}|${esc2.sort((a, b) => a - b).join(',')}` : id, lim = Math.min(p.restam ?? 20, 20), q = cart.get(k) ?? 0;
+    if (q >= lim) return ($('#oErro').textContent = lim >= 20 ? 'Máximo de 20 por item.' : `Só temos mais ${lim} desse.`);
+    cart.set(k, q + 1); $('#dOpc').close(); if (navigator.vibrate) navigator.vibrate(15); barra(); };
+  $('#dOpc').showModal(); }
+$('#oFechar').onclick = () => $('#dOpc').close();
 function aviso(t) { const a = $('#aviso'); a.textContent = t; a.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.hidden = true, 2200); }
 function desenharCarrinho() {
   if (!cart.size) { irCardapio(); return; }
-  $('#resumo').innerHTML = [...cart].map(([id, q]) => `<div class="cl"><span class="cn">${esc(prods.get(id).nome)}<br><span class="mut">${R$(prods.get(id).preco)}</span></span>
-    <span class="q"><button data-id="${id}" data-d="-1" aria-label="Tirar um">−</button><span>${q}</span><button data-id="${id}" data-d="1" aria-label="Pôr mais um">+</button></span></div>`).join('')
-    + `<h3>Total ${R$([...cart].reduce((s, [id, q]) => s + q * prods.get(id).preco, 0))}</h3>`; }
-$('#resumo').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const id = +b.dataset.id, lim = Math.min(prods.get(id).restam ?? 20, 20), q = (cart.get(id) ?? 0) + +b.dataset.d;
+  $('#resumo').innerHTML = [...cart].map(([id, q]) => `<div class="cl"><span class="cn">${esc(NOME(id))}<br><span class="mut">${R$(PRECO(id))}</span></span>
+    <span class="q"><button data-id="${esc(String(id))}" data-d="-1" aria-label="Tirar um">−</button><span>${q}</span><button data-id="${esc(String(id))}" data-d="1" aria-label="Pôr mais um">+</button></span></div>`).join('')
+    + `<h3>Total ${R$([...cart].reduce((s, [id, q]) => s + q * PRECO(id), 0))}</h3>`; }
+$('#resumo').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const id = chaveK(b.dataset.id), lim = Math.min(prods.get(PID(id)).restam ?? 20, 20), q = (cart.get(id) ?? 0) + +b.dataset.d;
   if (q > lim) return aviso(lim >= 20 ? 'Máximo de 20 por item.' : `Só temos mais ${lim} desse.`); q > 0 ? cart.set(id, q) : cart.delete(id); desenharCarrinho(); };
 $('#bCarrinho').onclick = async () => { $('#erro').textContent = ''; desenharCarrinho(); tela('telaDados'); $('#bSaldo').hidden = true;
-  if (!conta) return; try { const w = await api('/api/conta/carteira'), t = [...cart].reduce((s, [id, q]) => s + q * prods.get(id).preco, 0); saldoAtual = w.saldo;
+  if (!conta) return; try { const w = await api('/api/conta/carteira'), t = [...cart].reduce((s, [id, q]) => s + q * PRECO(id), 0); saldoAtual = w.saldo;
     if (w.saldo >= t - 0.001 && cart.size) { $('#bSaldo').hidden = false; $('#bSaldo').textContent = `💳 Pagar com saldo (${R$(w.saldo)})`; } else if (w.saldo > 0) { $('#erro').textContent = `Seu saldo (${R$(w.saldo)}) não cobre este pedido. Adicione saldo na sua conta ou pague com Pix.`; } } catch {} };
 $('#bVoltar').onclick = irCardapio;
 
 const pagar = async (comSaldo) => { $('#bPagar').disabled = true; $('#bSaldo').disabled = true; $('#erro').textContent = ''; pedirAviso();
-  try { const r = await fetch('/api/cliente/pedidos', { method: 'POST', headers: { 'content-type': 'application/json', ...cabConta() }, body: JSON.stringify({ nome: $('#nome').value, celular: $('#cel').value, pagar_com_saldo: comSaldo, itens: [...cart].map(([produto_id, quantidade]) => ({ produto_id, quantidade })) }) });
+  try { const r = await fetch('/api/cliente/pedidos', { method: 'POST', headers: { 'content-type': 'application/json', ...cabConta() }, body: JSON.stringify({ nome: $('#nome').value, celular: $('#cel').value, pagar_com_saldo: comSaldo, itens: [...cart].map(([k, quantidade]) => ({ produto_id: PID(k), quantidade, ...(OPS(k).length ? { opcionais: OPS(k) } : {}) })) }) });
     const j = await r.json(); if (!r.ok) throw new Error(j.erro); pedido = { id: j.id, numero: j.numero, total: j.total, chave: j.chave_qr, pix: j.pix, ate: Date.now() + j.validade_min * 60000 };
     pedidos.push(pedido); guardar(); cart.clear(); abrirPedido(pedido.id); assinarPush(); } catch (e) { $('#erro').textContent = e.message; recarregar(); } $('#bPagar').disabled = false; $('#bSaldo').disabled = false; };
 $('#bPagar').onclick = () => pagar(false); $('#bSaldo').onclick = () => pagar(true);
-async function recarregar() { try { { const d = await (await fetch('/api/venda/cardapio')).json(); cardapio = d.categorias; espera = d.espera; fechado = !!d.fechado; avisoFechado = d.aviso ?? ''; } prods.clear(); cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); [...cart.keys()].forEach((id) => { if (!prods.has(id) || prods.get(id).restam === 0) cart.delete(id); else if (prods.get(id).restam != null) cart.set(id, Math.min(cart.get(id), prods.get(id).restam)); }); desenhar(); } catch {} }
+async function recarregar() { try { { const d = await (await fetch('/api/venda/cardapio')).json(); cardapio = d.categorias; espera = d.espera; fechado = !!d.fechado; avisoFechado = d.aviso ?? ''; } prods.clear(); cardapio.forEach((c) => c.produtos.forEach((p) => prods.set(p.id, p))); [...cart.keys()].forEach((id) => { const p = prods.get(PID(id)); if (!p || p.restam === 0 || OPS(id).some((o) => !opcaoDe(id, o))) cart.delete(id); else if (p.restam != null) cart.set(id, Math.min(cart.get(id), p.restam)); }); desenhar(); } catch {} }
 
 // Acompanha todos os pedidos abertos; só desenha o que está na tela. Com a aba escondida, consulta 1 a cada 5 ticks.
 // Uma consulta de cada vez: o próximo tique só é agendado depois que a consulta anterior terminou (setTimeout encadeado).

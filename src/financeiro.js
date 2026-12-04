@@ -216,17 +216,20 @@ async function resumo(db, url) {
     db.prepare('SELECT categoria, tipo, status, SUM(valor) AS v FROM despesa WHERE vencimento BETWEEN ? AND ? GROUP BY categoria, tipo, status').bind(de, ate).all(),
     db.prepare(`SELECT COUNT(DISTINCT dia) AS n FROM pedido p WHERE ${VENDA} AND dia BETWEEN ? AND ?`).bind(de, ate).first(),
     db.prepare("SELECT COALESCE(SUM(valor), 0) AS v FROM despesa WHERE status = 'aberta' AND vencimento < ?").bind(diaDoTurno()).first()]);
+  // comida da equipe (lote C3): custo dos insumos que saíram como consumo interno no mês
+  const interno = await db.prepare("SELECT COALESCE(SUM(COALESCE(custo, 0)), 0) AS v FROM movimento_estoque WHERE tipo = 'interno' AND substr(criado_em, 1, 7) = ?").bind(mes).first().catch(() => ({ v: 0 }));
+  const consumoInterno = r2(Number(interno?.v) || 0);
   const taxas = r2(cob.results.reduce((s, c) => { const t = taxaDe(tx, c.forma); return s + c.v * t.percentual / 100 + c.n * t.fixo; }, 0));
   const porCat = new Map(); let fixas = 0, variaveis = 0, pagas = 0, abertas = 0;
   for (const d of desp.results) {
     const c = porCat.get(d.categoria) ?? { categoria: d.categoria, tipo: d.tipo, valor: 0 }; c.valor += d.v; porCat.set(d.categoria, c);
     if (d.tipo === 'fixa') fixas += d.v; else variaveis += d.v; if (d.status === 'paga') pagas += d.v; else abertas += d.v;
   }
-  const fat = per.fat, despesas = r2(fixas + variaveis), resultado = r2(fat - taxas - per.cmv - despesas);
+  const fat = per.fat, despesas = r2(fixas + variaveis), resultado = r2(fat - taxas - per.cmv - consumoInterno - despesas);
   const mc = fat > 0 ? (fat - taxas - per.cmv - variaveis) / fat : null;                    // margem de contribuição
   const equilibrio = mc && mc > 0 ? r2(fixas / mc) : null, diasAbertos = dias.n || null;
   return json({
-    mes, de, ate, faturamento: r2(fat), taxas, cmv: per.cmv, cobertura_ficha_pct: per.cobertura_ficha_pct, lucro_bruto: r2(fat - taxas - per.cmv),
+    mes, de, ate, faturamento: r2(fat), taxas, cmv: per.cmv, consumo_interno: consumoInterno, cobertura_ficha_pct: per.cobertura_ficha_pct, lucro_bruto: r2(fat - taxas - per.cmv),
     despesas: { total: despesas, fixas: r2(fixas), variaveis: r2(variaveis), pagas: r2(pagas), em_aberto: r2(abertas), por_categoria: [...porCat.values()].map((c) => ({ ...c, valor: r2(c.valor) })).sort((x, y) => y.valor - x.valor) },
     resultado, margem_liquida_pct: fat > 0 ? Math.round((resultado / fat) * 1000) / 10 : null, margem_contribuicao_pct: mc == null ? null : Math.round(mc * 1000) / 10,
     equilibrio_mensal: equilibrio, dias_com_venda: dias.n, equilibrio_por_dia: equilibrio && diasAbertos ? r2(equilibrio / diasAbertos) : null, vencidas: r2(ate_pagar.v),

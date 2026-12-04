@@ -14,7 +14,7 @@ window.Cadastros = (() => {
   const dlgCss = 'max-width:94vw;width:480px;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:18px';
 
   // ---- o que cada login enxerga ----
-  const ABA_MODULO = { estoque: 'estoque', lista: 'recomendado', produtos: 'produtos', combos: 'combos', desempenho: 'desempenho', alertas: 'niveis', fotos: 'fotos', registrar: 'registrar', financeiro: 'financeiro', planilhas: 'excel', clientes: 'clientes', fornecedores: 'fornecedores' };
+  const ABA_MODULO = { estoque: 'estoque', lista: 'recomendado', produtos: 'produtos', combos: 'combos', adicionais: 'produtos', desempenho: 'desempenho', alertas: 'niveis', fotos: 'fotos', registrar: 'registrar', financeiro: 'financeiro', planilhas: 'excel', clientes: 'clientes', fornecedores: 'fornecedores' };
   function aplicarModulos(mods) {
     const ok = (id) => mods.includes(id);
     document.querySelectorAll('nav button[data-aba]').forEach((b) => { const m = ABA_MODULO[b.dataset.aba]; if (m) b.hidden = !(ok(m) || (m === 'financeiro' && ok('caixa'))); });

@@ -13,6 +13,8 @@ import { rotearPlanilhas } from './planilhas.js';
 import { rotearFornecedores } from './fornecedores.js';
 import { rotearInsumos, lerFolgasConfianca } from './insumos.js';
 import { rotearAtividades } from './atividades.js';
+import { comandosProducao } from './producao_insumo.js';
+import { rotearOpcionais } from './opcionais.js';
 import { rotearConta, rotearClientes, clienteLogado } from './clientes.js';
 import { rotearWebhookWhats } from './whats_confirmar.js';
 import { rotearCarteira } from './carteira.js';
@@ -268,8 +270,9 @@ export async function registrarCompra(db, { fornecedor, data, usuario, itens }) 
     const q = Number(it.quantidade);
     const valor = Number(it.valor_pago) || null;
     stmts.push(db.prepare('INSERT INTO item_compra (compra_id, insumo_id, quantidade, valor_pago) VALUES (?, ?, ?, ?)').bind(compra.id, i.id, q, valor));
-    stmts.push(db.prepare('INSERT INTO movimento_estoque (insumo_id, tipo, quantidade, custo, referencia, usuario) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(i.id, i.producao_propria ? 'producao' : 'compra', q, valor, `compra-${compra.id}`, usuario ?? null));
+    if (i.producao_propria) stmts.push(...(await comandosProducao(db, i.id, q, `compra-${compra.id}`, usuario)));   // produção da casa: os ingredientes saem pela ficha de produção
+    else stmts.push(db.prepare('INSERT INTO movimento_estoque (insumo_id, tipo, quantidade, custo, referencia, usuario) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(i.id, 'compra', q, valor, `compra-${compra.id}`, usuario ?? null));
     if (valor) stmts.push(db.prepare('UPDATE insumo SET preco_unidade = ? WHERE id = ?').bind(r2(valor / q), i.id));
   }
   await db.batch(stmts);
@@ -525,6 +528,7 @@ export async function rotearApi(request, env, url) {
   if (p === '/api/producao' || p.startsWith('/api/producao/')) return rotearProducao(request, env, url);
   if (p === '/api/cancelamentos' || /^\/api\/pedidos\/[\w-]+\/cancelar$/.test(p)) return rotearCancelamento(request, env, url);
   if (p === '/api/fornecedores' || p.startsWith('/api/fornecedores/')) return rotearFornecedores(request, env, url);
+  if (p === '/api/opcionais' || p.startsWith('/api/opcionais/')) { const r = await rotearOpcionais(request, env, url); if (r) return r; }
   if (p.startsWith('/api/atividades') || p.startsWith('/api/equipe')) { const r = await rotearAtividades(request, env, url); if (r) return r; }
   if (p.startsWith('/api/insumos/') || p === '/api/estoque/folgas') { const r = await rotearInsumos(request, env, url); if (r) return r; }
   if (p === '/api/planilhas' || p.startsWith('/api/planilhas/')) return rotearPlanilhas(request, env, url);

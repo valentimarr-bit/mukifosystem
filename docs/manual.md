@@ -71,6 +71,7 @@ O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, per
 - **Toque no item** para abrir a janela dele:
   - **Confiança na entrega** (🟢 muito, 🟡 razoável, 🔴 pouco) e **prazo de entrega** (dias entre pedir e chegar). Vazio = herda do fornecedor principal.
   - **Fornecedores deste item:** o ⭐ é o principal (é o que vale na lista de compras). Toque em ⭐ para trocar o principal, em ✕ para tirar, e em "＋ Adicionar fornecedor" para ligar outro.
+  - **🧪 Receita de produção** (só itens de produção da casa, como xarope): quanto uma receita rende e os ingredientes (na unidade da ficha: g, ml…). Quando a produção é registrada (na lista de compras ou no ✅ FEITO das Atividades), os ingredientes saem do estoque na mesma proporção.
   - **📈 Histórico de compras:** compras de 3, 6, 12 ou 24 meses, com o preço por embalagem, a variação de cada compra contra a anterior (▲ subiu, ▼ caiu), a variação do período e o preço médio. Com mais de 12 compras, mostra por mês; o botão "Ver todas as compras" abre uma por uma.
 - Item 🔴 = fornecedor pouco confiável. "⏰ pedir com X dias de antecedência" = a entrega demora mais que a compra cobre.
 
@@ -119,6 +120,14 @@ A foto original fica guardada. Para mudar o recorte depois, toque no item (ou no
 ### Registrar {modulo=registrar}
 Registro de compras, contagem de estoque e importação do relatório de vendas.
 
+### Adicionais e opcionais {modulo=produtos}
+- Aba **Adicionais** (grupo Cardápio). Um **grupo** é uma escolha que aparece ao tocar no produto, na venda e no app. Ex.: "Acompanhamento" (mínimo 1, máximo 1: Feijão, Batata, Arroz) ou "Adicionais" (mínimo 0, máximo 3: Ovo frito + R$ 4,00).
+- Cada **opção** é um produto que já existe, com preço próprio no grupo (0 = incluso). O estoque sai pela ficha desse produto.
+- Em "Produtos que oferecem este grupo", marque os produtos e toque em **Salvar produtos**.
+- Opção arquivada ou esgotada some sozinha. Grupo obrigatório (mínimo 1 ou mais) sem nenhuma opção disponível tira o produto do cardápio.
+- No pedido, o opcional aparece embaixo do item ("+ Ovo frito"); na Produção, aparece no nome do item e a receita dele vem junto. O −/+ da venda mexe na linha inteira.
+- **Comida da equipe:** em Produtos, marque "Comida da equipe (interno)" para o prato sumir do cardápio, da venda e do app.
+
 ### Fornecedores e Clientes {modulo=fornecedores,clientes}
 - **Fornecedores:** cadastro e contatos, **confiança na entrega** (🟢 muito, 🟡 razoável, 🔴 pouco) e **prazo de entrega** em dias. A coluna Itens mostra quantos itens ele fornece como principal (+ os em que ele é opção). Dentro do fornecedor, "Itens deste fornecedor" abre a janela do item com o histórico de compras. No fim da aba, **Folga extra por confiança** (só o Dono muda).
 - **Clientes:** lista de quem tem conta no app, pontos e nível, saldo da carteira e ajuste de saldo. O cliente enxerga só o **nível** (de Caramelo a Nota de 200), nunca os pontos nem quanto gastou.
@@ -164,7 +173,11 @@ Tela `/atividades.html` (menu **✅ Atividades da casa**), feita para o celular.
 - **Hoje:** as atividades do dia em ordem de prioridade e horário limite, com o tempo e quem pode fazer. Produção mostra quanto fazer (a mesma quantidade da lista de produção). Toque em **✅ FEITO**, escolha quem fez (e, na produção, quanto saiu): fica gravada a hora e a pessoa. Atividade que passou do horário e não foi feita fica **vermelha**.
 - **Produção feita entra no estoque** (e, se o item tiver ficha de produção, os ingredientes saem). Marcar FEITO de novo não duplica; **Desfazer** devolve o estoque com um lançamento contrário (nada é apagado).
 - **Amanhã: quem chega:** o sistema soma o tempo de cada atividade, divide entre quem pode fazer (maior prioridade primeiro, quem está mais livre pega) e conta para trás a partir do horário limite. Mostra a hora de chegada de cada pessoa e o que cada um faz. O mesmo resumo aparece no **Caixa do dia** (Fechar o caixa): "Amanhã: Vinícius 16:40, Alemão 17:20 (2 h 10 de pré-produção)".
+- **🍽️ Comida da equipe:** escolha o prato e quantos. O estoque sai pela ficha, sem venda; o custo aparece no Financeiro → Resultado do mês como "Comida da equipe (consumo interno)".
 - **⚙️ Cadastro** (módulo Atividades; o Dono sempre): **Equipe** é só uma lista de nomes, sem login. **Atividades**: nome, tipo (tarefa com tempo fixo, ou produção com minutos por unidade do item), horário limite, prioridade (1 = primeiro), dias da semana e quem pode fazer (nenhum marcado = qualquer um). Desativar tira da lista sem apagar o histórico.
+
+### Ajustes da Produção
+No topo de `/producao.html`: **👥 − / +** = quantas pessoas estão preparando agora, e a **margem do tempo** (tempo exato, +5, +10 ou +15 min). Com margem, o tempo aparece como faixa no app e na venda: "5 a 15 min".
 
 ## 6. App do cliente
 - **A primeira tela é o cardápio.** Não precisa de conta para pedir: o cliente digita só o nome (o celular é opcional). A conta é opcional, no botão **Entrar** do topo; ela fica salva no aparelho. Para criar a conta, o cliente digita **nome, e-mail, senha** e aceita os termos; o celular é opcional. Para entrar, digita o **e-mail** e a senha (e pode usar o Google, quando configurado). Quem já tinha conta só com celular entra tocando em "Conta antiga, sem e-mail? Entre com o celular"; depois disso aparece a tela **"Cadastre seu e-mail"**, que só deixa seguir depois de salvar o e-mail.

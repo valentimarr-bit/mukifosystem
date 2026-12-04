@@ -16,7 +16,9 @@ window.Insumo = (() => {
   const pp = (x) => Math.round(Number(x || 0) * 1000) / 10;   // 0,15 → 15
   const var$ = (v) => (v == null ? '' : `<b style="color:${v > 0 ? 'var(--bad,#c33)' : v < 0 ? 'var(--ok,#2a2)' : 'inherit'}">${v > 0 ? '▲' : v < 0 ? '▼' : '='} ${Math.abs(v).toLocaleString('pt-BR')}%</b>`);
   const css = 'max-width:96vw;width:560px;max-height:92vh;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:18px';
-  let dlg = null, depois = null, fornecedores = null;
+  let dlg = null, depois = null, fornecedores = null, insumos = null;
+  const opcoesIns = (sel) => (insumos ?? (sel ? [{ id: sel, nome: '…', unidade_ficha: '' }] : [])).map((i) => `<option value="${i.id}" ${i.id === sel ? 'selected' : ''}>${esc(i.nome)}${i.unidade_ficha ? ` (${esc(i.unidade_ficha)})` : ''}</option>`).join('');
+  const linhaIng = (g) => `<div class="ing bar" data-id="${g.insumo_id ?? ''}" style="align-items:center"><select style="flex:2"><option value="">Ingrediente…</option>${opcoesIns(g.insumo_id)}</select><input inputmode="decimal" placeholder="Qtd${g.unidade ? ' (' + esc(g.unidade) + ')' : ''}" value="${g.quantidade ?? ''}" style="flex:1"><button class="btn" data-tira-ing>✕</button></div>`;
 
   function caixa() {
     if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'dlgInsumo'; dlg.style.cssText = css; document.body.appendChild(dlg); dlg.addEventListener('close', () => depois?.()); }
@@ -47,6 +49,11 @@ window.Insumo = (() => {
           ${f.principal ? '' : `<button class="btn" data-principal="${f.id}" title="Virar principal">⭐</button><button class="btn" data-tira="${f.id}" title="Tirar">✕</button>`}</div>`).join('') || '<p class="mut">Nenhum fornecedor ainda.</p>'}</div>
       ${x.outros_texto.length ? `<p class="mut">Anotado na planilha, sem fornecedor cadastrado com esse nome: ${x.outros_texto.map(esc).join(', ')}</p>` : ''}
       <div class="bar" style="margin-top:8px"><select id="inAdd" style="flex:1"><option value="">＋ Adicionar fornecedor…</option>${fornecedores.filter((f) => f.ativo && !jaTem.has(f.id)).map((f) => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select></div>
+      ${x.producao?.propria ? `<h4 style="margin:14px 0 6px">🧪 Receita de produção</h4>
+      <p class="mut" style="margin:0 0 6px">Quando a produção é registrada (lista de compras ou ✅ FEITO nas Atividades), os ingredientes saem do estoque na mesma proporção.</p>
+      <label>Uma receita rende (em ${esc(x.embalagem)})<input id="inRend" inputmode="decimal" value="${x.producao.rendimento ?? ''}" placeholder="1"></label>
+      <div id="inIngs">${x.producao.ingredientes.map((g) => linhaIng(g)).join('')}</div>
+      <div class="bar"><button class="btn" id="inIngAdd">＋ Ingrediente</button><button class="btn prim" id="inRecSalva" style="flex:1">Salvar receita</button></div><p id="inRecMsg"></p>` : ''}
       <h4 style="margin:14px 0 6px">📈 Histórico de compras</h4>
       <div class="bar"><select id="inMeses"><option value="3">3 meses</option><option value="6" selected>6 meses</option><option value="12">12 meses</option><option value="24">24 meses</option></select></div>
       <div id="inHist"><p class="mut">Carregando…</p></div>
@@ -63,6 +70,14 @@ window.Insumo = (() => {
       } catch (er) { $('#inMsg', d).innerHTML = `<span class="neg">${esc(er.message)}</span>`; } };
     $('#inAdd', d).onchange = async (e) => { if (!e.target.value) return;
       try { desenhar(await api(`/api/insumos/${x.id}/fornecedores`, { fornecedor_id: Number(e.target.value) })); } catch (er) { $('#inMsg', d).innerHTML = `<span class="neg">${esc(er.message)}</span>`; } };
+    if (x.producao?.propria) {
+      $('#inIngAdd', d).onclick = async () => { insumos ??= await api('/api/insumos'); $('#inIngs', d).insertAdjacentHTML('beforeend', linhaIng({})); };
+      $('#inIngs', d).onclick = (e) => { const b = e.target.closest('[data-tira-ing]'); if (b) b.closest('.ing').remove(); };
+      $('#inRecSalva', d).onclick = async () => {
+        const ingredientes = [...d.querySelectorAll('#inIngs .ing')].map((l) => ({ insumo_id: Number($('select', l).value), quantidade: $('input', l).value })).filter((g) => g.insumo_id);
+        try { desenhar(await api(`/api/insumos/${x.id}/producao`, { rendimento: $('#inRend', d).value.trim(), ingredientes }, 'PUT')); } catch (e) { $('#inRecMsg', d).innerHTML = `<span class="neg">${esc(e.message)}</span>`; } };
+      if (!insumos) api('/api/insumos').then((l) => { insumos = l; d.querySelectorAll('#inIngs .ing').forEach((el) => { const v = el.dataset.id; $('select', el).innerHTML = opcoesIns(Number(v)); }); }).catch(() => {});
+    }
     const hist = (todas) => historico(x.id, $('#inMeses', d).value, todas);
     $('#inMeses', d).onchange = () => hist(false); hist(false);
   }

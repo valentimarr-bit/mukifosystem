@@ -11,6 +11,7 @@
 <script src="/financeiro.js" defer></script>
 <script src="/cadastros.js" defer></script>
 <script src="/insumo.js" defer></script>
+<script src="/adicionais.js" defer></script>
 <style>
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
@@ -136,6 +137,7 @@
     <button data-aba="lista">Recomendado</button>
     <button data-aba="produtos">Produtos e lucro</button>
     <button data-aba="combos">Combos</button>
+    <button data-aba="adicionais">Adicionais</button>
     <button data-aba="desempenho">Desempenho</button>
     <button data-aba="alertas">Níveis</button>
     <button data-aba="fotos">Fotos</button>
@@ -194,6 +196,7 @@
     <div id="auResumo"></div><div id="auCorpo"><p class="mut">Carregando…</p></div>
   </section>
 
+  <section id="adicionais" hidden></section>
   <section id="combos" hidden>
     <div class="bar"><button class="btn prim" id="novoCombo">＋ Novo combo</button></div>
     <p class="mut">Combo = vários produtos vendidos juntos por um preço só. Ao vender, o estoque baixa de cada produto do combo. Custo = soma do custo dos produtos.</p>
@@ -330,6 +333,7 @@
     <input type="file" id="prodCamera" accept="image/*" capture="environment" hidden>
     <label for="prodNome">Nome (igual ao do sistema de vendas)</label><input id="prodNome" autocomplete="off">
     <label class="chk"><input type="checkbox" id="prodPronta"> Pronta entrega (não passa pela produção — o cliente só busca no balcão)</label>
+    <label class="chk"><input type="checkbox" id="prodInterno"> Comida da equipe (interno: não aparece no cardápio, na venda nem no app)</label>
     <label for="prodTempo">Tempo de preparo (min) — vazio usa o padrão</label><input id="prodTempo" inputmode="decimal" placeholder="ex.: 4">
     <label for="prodPreco">Preço de venda (R$)</label><input id="prodPreco" inputmode="decimal" placeholder="ex.: 18,00">
     <label class="chk"><input type="checkbox" id="prodBaixa"> Dá baixa no estoque quando vende</label>
@@ -391,7 +395,7 @@ $('#dia').value = [5, 6, 0, 1].includes(hoje) ? 'segunda' : 'quinta';
 $('#relDia').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 
 // ---- menu em grupos (as abas reais continuam no <nav id="navAbas">, escondido) ----
-const GRUPOS = [['📦 Estoque', ['estoque', 'lista', 'registrar', 'fornecedores']], ['🍹 Cardápio', ['produtos', 'combos', 'fotos']], ['💰 Resultado', ['desempenho', 'financeiro']], ['👥 Clientes', ['clientes', 'alertas']], ['⚙️ Sistema', ['planilhas', 'auditoria', 'conta']]];
+const GRUPOS = [['📦 Estoque', ['estoque', 'lista', 'registrar', 'fornecedores']], ['🍹 Cardápio', ['produtos', 'combos', 'adicionais', 'fotos']], ['💰 Resultado', ['desempenho', 'financeiro']], ['👥 Clientes', ['clientes', 'alertas']], ['⚙️ Sistema', ['planilhas', 'auditoria', 'conta']]];
 const botaoAba = (a) => document.querySelector(`#navAbas button[data-aba="${a}"]`);
 const ultimaDoGrupo = {};
 function desenharGrupos() {
@@ -421,6 +425,7 @@ document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('
   if (b.dataset.aba === 'fotos') carregarFotos();
   if (b.dataset.aba === 'alertas') desenharAlertas();
   if (b.dataset.aba === 'combos') carregarCombos();
+  if (b.dataset.aba === 'adicionais' && window.Adicionais) Adicionais.abrir();
   if (b.dataset.aba === 'desempenho') carregarDesempenho();
 }));
 
@@ -563,7 +568,7 @@ async function abrirProduto(id) {
   } catch (e) { return alertar(e.message, 'neg'); }
   $('#prodTitulo').textContent = id ? 'Editar produto' : 'Novo produto';
   $('#prodNome').value = pEdit.nome;
-  $('#prodPronta').checked = !!pEdit.pronta_entrega;
+  $('#prodPronta').checked = !!pEdit.pronta_entrega; $('#prodInterno').checked = !!pEdit.interno;
   $('#prodTempo').value = pEdit.tempo_preparo_min == null ? '' : String(pEdit.tempo_preparo_min).replace('.', ',');
   $('#prodPreco').value = pEdit.preco_venda == null ? '' : String(pEdit.preco_venda).replace('.', ',');
   $('#prodCategoria').value = pEdit.categoria ?? '';
@@ -661,7 +666,7 @@ $('#prodSalvar').addEventListener('click', async () => {
   const ruim = campos.find((l) => l.querySelector('.fi-insumo').value.trim() && !insumoPorNome(l.querySelector('.fi-insumo').value));
   if (ruim) { $('#prodMsg').textContent = `Não achei o ingrediente “${ruim.querySelector('.fi-insumo').value}”. Escolha um da lista que aparece ao digitar.`; return; }
   const ficha = campos.map((l) => ({ insumo_id: insumoPorNome(l.querySelector('.fi-insumo').value)?.id ?? null, quantidade: lerNumero(l.querySelector('.fi-qtd').value) }));
-  const corpo = { nome: $('#prodNome').value, categoria: $('#prodCategoria').value.trim() || null, preco_venda: lerNumero($('#prodPreco').value), tempo_preparo_min: lerNumero($('#prodTempo').value), pronta_entrega: $('#prodPronta').checked, baixa_estoque: $('#prodBaixa').checked, ativo: pEdit.id ? $('#prodAtivo').checked : true, ficha };
+  const corpo = { nome: $('#prodNome').value, categoria: $('#prodCategoria').value.trim() || null, preco_venda: lerNumero($('#prodPreco').value), tempo_preparo_min: lerNumero($('#prodTempo').value), pronta_entrega: $('#prodPronta').checked, interno: $('#prodInterno').checked, baixa_estoque: $('#prodBaixa').checked, ativo: pEdit.id ? $('#prodAtivo').checked : true, ficha };
   $('#prodSalvar').disabled = true;
   try {
     await chamar(pEdit.id ? '/api/produtos/' + pEdit.id : '/api/produtos', pEdit.id ? 'PUT' : 'POST', corpo);

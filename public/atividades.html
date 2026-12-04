@@ -21,7 +21,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <header><h1>✅ Atividades da casa</h1></header>
 <div class="abas"><button data-aba="hoje" aria-pressed="true">Hoje</button><button data-aba="amanha">Amanhã: quem chega</button><button data-aba="cadastro" id="abaCad">⚙️ Cadastro</button></div>
 <main>
-  <section id="hoje"><p class="mut" id="hojeTopo"></p><div id="hojeLista"><p class="mut">Carregando…</p></div></section>
+  <section id="hoje"><button class="btn sec" id="bComida" style="margin-bottom:10px">🍽️ Comida da equipe</button><p class="mut" id="hojeTopo"></p><div id="hojeLista"><p class="mut">Carregando…</p></div></section>
   <section id="amanha" hidden><div id="amanhaCorpo"><p class="mut">Carregando…</p></div></section>
   <section id="cadastro" hidden>
     <h2>Equipe</h2><p class="mut">Só os nomes (sem login). Quem marca FEITO é quem está logado; quem fez é escolhido aqui.</p>
@@ -43,6 +43,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   <label>Quem pode fazer (nenhum marcado = qualquer um)</label><div class="dias" id="aPessoas"></div>
   <div class="erro" id="aErro"></div>
   <button class="btn prim" id="aSalvar">Salvar</button><button class="btn sec" id="aDesativar" style="margin-top:8px">Desativar</button><button class="btn sec" id="aFechar" style="margin-top:8px">Cancelar</button></dialog>
+<dialog id="dComida"><h2 style="margin-top:0">🍽️ Comida da equipe</h2><p class="mut">Baixa o estoque pela ficha do prato, sem venda. Entra no financeiro como consumo interno.</p>
+  <label>Prato</label><select id="cPrato"></select><label>Quantos pratos</label><input id="cQtd" inputmode="numeric" value="1">
+  <div class="erro" id="cErro"></div><button class="btn prim" id="cOk">Registrar</button><button class="btn sec" id="cFechar" style="margin-top:8px">Voltar</button></dialog>
 <div id="msg" hidden></div>
 <script src="/entrar.js"></script>
 <script src="/menu.js"></script>
@@ -133,6 +136,10 @@ $('#aFechar').onclick = () => $('#dAt').close();
 document.querySelectorAll('[data-aba]').forEach((b) => b.onclick = () => {
   document.querySelectorAll('[data-aba]').forEach((x) => x.setAttribute('aria-pressed', x === b)); ['hoje', 'amanha', 'cadastro'].forEach((s) => ($('#' + s).hidden = s !== b.dataset.aba));
   if (b.dataset.aba === 'hoje') carregarHoje(); if (b.dataset.aba === 'amanha') carregarAmanha(); if (b.dataset.aba === 'cadastro') carregarCadastro(); });
+$('#bComida').onclick = async () => { $('#cErro').textContent = '';
+  try { const r = await api('/api/atividades/comida'); $('#cPrato').innerHTML = r.pratos.map((p) => `<option value="${p.id}">${p.interno ? '🍽️ ' : ''}${esc(p.nome)}</option>`).join(''); $('#dComida').showModal(); } catch (e) { aviso(e.message); } };
+$('#cOk').onclick = async () => { try { const r = await api('/api/atividades/comida', { produto_id: Number($('#cPrato').value), quantidade: Number($('#cQtd').value) }); $('#dComida').close(); aviso(`Registrado ✓ (custo R$ ${r.custo.toFixed(2).replace('.', ',')})`); } catch (e) { $('#cErro').textContent = e.message; } };
+$('#cFechar').onclick = () => $('#dComida').close();
 function iniciar() { const u = Mukifo.usuario(); $('#abaCad').hidden = !(u?.papel === 'superadmin' || u?.modulos?.includes('atividades')); carregarHoje(); }
 iniciar(); setInterval(() => { if (!document.hidden && !$('#hoje').hidden && !$('#dFeito').open) carregarHoje(); }, 60000);
 </script></body></html>

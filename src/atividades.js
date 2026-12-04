@@ -107,6 +107,26 @@ async function salvar(db, id, c) {
   return json({ ok: true, id: aid }, id ? 200 : 201);
 }
 
+/** Comida da equipe (lote C3): baixa o estoque pela ficha do prato, sem faturamento; o custo entra como consumo interno. */
+async function comidaEquipe(db, eu, m, request) {
+  if (m === 'GET') {
+    const { results } = await db.prepare(`SELECT p.id, p.nome, p.interno FROM produto p WHERE p.ativo = 1 AND EXISTS (SELECT 1 FROM ficha_tecnica ft WHERE ft.produto_id = p.id)
+      ORDER BY p.interno DESC, p.nome`).all();
+    return json({ pratos: results.map((r) => ({ ...r, interno: !!r.interno })) });
+  }
+  if (m !== 'POST') return erro('Método não aceito.', 405);
+  const c = await corpo(request); if (!c) return erro('Corpo da requisição não é JSON');
+  const q = Number(c.quantidade ?? 1); if (!Number.isInteger(q) || q < 1 || q > 50) return erro('Quantidade de 1 a 50.');
+  const p = await db.prepare('SELECT id, nome FROM produto WHERE id = ? AND ativo = 1').bind(Number(c.produto_id)).first(); if (!p) return erro('Prato não encontrado.', 404);
+  const { results: ficha } = await db.prepare(`SELECT ft.insumo_id, ft.quantidade * ? / i.conteudo AS q, COALESCE(i.preco_unidade, i.preco_referencia, 0) AS preco
+    FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = ?`).bind(q, p.id).all();
+  if (!ficha.length) return erro('Esse prato não tem ficha técnica: não dá para baixar o estoque.', 409);
+  const ref = `interno-${Date.now().toString(36)}`, motivo = `comida da equipe: ${q}× ${p.nome}`.slice(0, 120);
+  await db.batch(ficha.filter((f) => f.q > 0).map((f) => db.prepare("INSERT INTO movimento_estoque (insumo_id, tipo, quantidade, custo, motivo, referencia, usuario) VALUES (?, 'interno', ?, ?, ?, ?, ?)")
+    .bind(f.insumo_id, -f.q, Math.round(f.q * f.preco * 100) / 100, motivo, ref, eu.nome ?? null)));
+  return json({ ok: true, custo: Math.round(ficha.reduce((s, f) => s + f.q * f.preco, 0) * 100) / 100 });
+}
+
 export async function rotearAtividades(request, env, url) {
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha', 401);
@@ -119,6 +139,7 @@ export async function rotearAtividades(request, env, url) {
     const c = await corpo(request); if (!c) return erro('Corpo da requisição não é JSON');
     return k[2] === 'feito' ? marcarFeito(db, eu, Number(k[1]), c) : desfazer(db, eu, Number(k[1]), c);
   }
+  if (p === '/api/atividades/comida') return comidaEquipe(db, eu, m, request);
   // cadastro: só quem tem o módulo Atividades (o Dono sempre)
   if (!podeCadastrar(eu)) return erro('Seu login não pode mudar o cadastro de atividades. Peça ao dono.', 403);
   if (m === 'GET' && p === '/api/atividades/cadastro') {
