@@ -7,6 +7,7 @@ Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 - 2026-12-05 — **Boas-vindas**: mensagem pessoal com o nome da pessoa e um elogio (“como o teu trabalho tem sido bom”), título diferente por dia da semana e mais comentários (feriado chegando, chuva, calor, última sexta). A frase muda todo dia.
 - 2026-12-05 — **Feriados**: calendário pronto (nacionais, móveis pela Páscoa, Porto Alegre e RS). A tabela das semanas no Início marca “🎉 Feriado”; a boas-vindas avisa feriado chegando; em Estoque recomendado → Feriados há a lista de próximos com botão +25%.
 - 2026-12-05 — **KDS**: o − / + de pessoas preparando muda o número na hora (antes esperava o servidor e parecia travado) e o bonequinho virou o texto “Pessoas preparando:”.
+- 2026-12-05 — **Embalagem**: o caminho ficou explícito (Gestão → Produtos e lucro → toque no produto → 📦 Embalagem, abaixo dos ingredientes) e o bloco ganhou destaque.
 - 2026-12-05 — **Início**: a tabela das últimas semanas mostra 6 por padrão e tem botões 3 / 6 / 8 / 12 para ver mais sextas (o aparelho lembra a escolha).
 - 2026-12-05 — **Impressora**: a escolha “qual impressora imprime cada categoria” agora também aparece direto na tela 🖨️ Impressora (`/impressao.html`), além da Gestão.
 - 2026-12-05 — **Início**: mensagem de boas-vindas motivacional que muda por dia e comenta a última sexta e o tempo; tabela das últimas semanas redesenhada (faturamento, pedidos, ticket médio, variação contra a média).
