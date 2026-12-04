@@ -126,3 +126,28 @@ test('embalagem por canal: um produto só, CMV e baixa do estoque diferentes no 
   assert.deepEqual(await pedido('P-SALAO'), [carne, emb_salao].sort((x, y) => x - y));
   assert.deepEqual(await pedido('P-DELIV', true), [carne, emb_deliv].sort((x, y) => x - y));
 });
+
+test('salão: criar mesas, abrir conta por mesa, mapa e remoção só de mesa livre', async () => {
+  const env = novoEnv();
+  assert.equal((await chamar(env, '/api/salao/mesas', { quantidade: 0 })).status, 400);
+  assert.equal((await chamar(env, '/api/salao/mesas', { quantidade: 3 })).status, 201);
+  assert.equal((await chamar(env, '/api/salao/mesas', { nome: 'Varanda 1' })).status, 201);
+  assert.equal((await chamar(env, '/api/salao/mesas', { nome: 'Varanda 1' })).status, 409, 'nome repetido');
+  let { corpo } = await chamar(env, '/api/salao/mesas');
+  assert.deepEqual(corpo.mesas.map((m) => m.nome), ['Mesa 1', 'Mesa 2', 'Mesa 3', 'Varanda 1']);
+  assert.ok(corpo.mesas.every((m) => !m.ocupada));
+  const m2 = corpo.mesas[1];
+  const a = await chamar(env, `/api/salao/mesas/${m2.id}/abrir`, {});
+  assert.equal(a.status, 201); assert.equal(a.corpo.ja_aberta, false);
+  const b = await chamar(env, `/api/salao/mesas/${m2.id}/abrir`, {});
+  assert.equal(b.corpo.comanda_id, a.corpo.comanda_id, 'abrir de novo devolve a mesma conta');
+  corpo = (await chamar(env, '/api/salao/mesas')).corpo;
+  assert.equal(corpo.mesas.filter((m) => m.ocupada).length, 1);
+  assert.equal(corpo.mesas[1].comanda.id, a.corpo.comanda_id);
+  const c = (await chamar(env, `/api/venda/comandas/${a.corpo.comanda_id}`)).corpo.comanda;
+  assert.equal(c.mesa, 'Mesa 2'); assert.equal(c.status, 'aberta');
+  assert.equal((await chamar(env, `/api/salao/mesas/${m2.id}`, null, 'DELETE')).status, 409, 'mesa ocupada não sai');
+  assert.equal((await chamar(env, `/api/salao/mesas/${corpo.mesas[0].id}`, null, 'DELETE')).status, 200);
+  assert.deepEqual((await chamar(env, '/api/salao/mesas')).corpo.mesas.map((x) => x.nome), ['Mesa 2', 'Mesa 3', 'Varanda 1']);
+  assert.equal((await chamar(env, '/api/salao/mesas', { nome: 'Mesa 1' })).status, 201, 'nome de mesa removida pode voltar');
+});

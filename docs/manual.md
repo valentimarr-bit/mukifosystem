@@ -171,6 +171,15 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 - A **trava de estoque** impede vender o que não tem (pode ser desligada).
 - **Cobrar no celular** (aproximação do cartão): o celular de quem está logado vira a maquininha, pelo app InfinitePay. Toque em **📱 Cobrar no celular (aproximação)** no cobrar, escolha **Débito** ou **Crédito** e aproxime o cartão do celular. Quando o pagamento volta, a venda fecha sozinha; se o app não abrir, aparece o aviso para instalar. Se a cobrança ficar pendente, use **📱 Abrir no celular de novo**. Só aparece com a maquininha no celular ligada (ver abaixo).
 
+## 4.1. Salão (mesas) {modulo=salao}
+Tela `/salao.html` (menu **🪑 Salão (mesas)**), feita para o celular do garçom.
+- Mostra todas as mesas: **verde = livre**, **laranja = ocupada** (com total, quantidade de itens e há quanto tempo está aberta). Atualiza sozinha a cada 15 segundos.
+- **Mesa livre:** toque nela. O sistema abre a conta da mesa e leva para o **BALCÃO** já na conta dela, para lançar os itens.
+- **Mesa ocupada:** toque nela para voltar à conta (lançar mais itens, **cobrar** e fechar). Quando a conta é paga, a mesa volta a ficar livre.
+- Cada mesa tem **uma conta aberta por vez**; tocar de novo não cria conta repetida.
+- **⚙️ Cuidar das mesas:** crie várias de uma vez (Mesa 1, Mesa 2…) ou uma com nome próprio (Varanda 1). Só dá para **tirar mesa livre**.
+- Venda de mesa conta como **salão** no CMV (embalagem do salão). O **superadmin** liga ou desliga o módulo Salão em Pessoas e permissões; por padrão vale para Gestor e Caixa.
+
 ## 5. Produção {modulo=producao}
 - **Cancelar pedido:** botão "✖ Cancelar pedido" no fim de cada cartão (para quem tem a permissão **Cancelar pedidos**; vem ligada para gerentes). O motivo é obrigatório. Se o pedido já foi pago, escolha como o dinheiro volta: no **saldo do cliente** (só quem tem conta; pago com saldo volta sozinho), **devolvido no balcão** ou **sem devolução**. Marque se os itens voltam para o estoque (vem marcado quando ainda não começou o preparo). Os pontos do cliente daquele pedido saem. O cliente vê "Pedido cancelado pelo bar".
 - **📜 Cancelados:** histórico dos últimos 30 dias — número, itens, cliente, motivo, quem cancelou, quando, quanto tinha entrado e como voltou. Não dá para apagar.

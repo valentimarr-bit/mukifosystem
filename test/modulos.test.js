@@ -5,13 +5,13 @@ import {
 } from '../src/dominio/modulos.js';
 
 test('padrão do atendente é venda e produção', () => {
-  assert.deepEqual(PADRAO_ATENDENTE, ['venda', 'producao']);
-  assert.deepEqual(modulosDe({ papel: 'gerente', cargo: 'atendente', modulos: null }), ['venda', 'producao']);
+  assert.deepEqual(PADRAO_ATENDENTE, ['venda', 'salao', 'producao']);
+  assert.deepEqual(modulosDe({ papel: 'gerente', cargo: 'atendente', modulos: null }), ['venda', 'salao', 'producao']);
 });
 
 test('atendente com modulos JSON inválido cai no padrão do atendente', () => {
-  assert.deepEqual(modulosDe({ papel: 'gerente', cargo: 'atendente', modulos: '{quebrado' }), ['venda', 'producao']);
-  assert.deepEqual(modulosDe({ papel: 'gerente', cargo: 'atendente', modulos: '"nada"' }), ['venda', 'producao']);
+  assert.deepEqual(modulosDe({ papel: 'gerente', cargo: 'atendente', modulos: '{quebrado' }), ['venda', 'salao', 'producao']);
+  assert.deepEqual(modulosDe({ papel: 'gerente', cargo: 'atendente', modulos: '"nada"' }), ['venda', 'salao', 'producao']);
 });
 
 test('atendente com lista escolhida usa a lista', () => {

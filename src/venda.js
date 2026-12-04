@@ -169,7 +169,7 @@ async function maquininhasEModo(db) {
   return { maquininhas: results.map((m) => ({ ...m, ativa: !!m.ativa, padrao: !!m.padrao })), modo: cfg?.valor === 'equilibrar' ? 'equilibrar' : 'padrao', celular };
 }
 
-async function novaComanda(db, corpo, operador) {
+export async function novaComanda(db, corpo, operador) {
   const mesa = String(corpo?.mesa ?? '').trim().slice(0, 40) || null;
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     const dia = diaDoTurno();

@@ -2,6 +2,10 @@
 
 Atualize no fim de cada sessão. Mais recente em cima.
 
+## 2026-12-05 — módulo Salão (branch `salao-mesas`, empilhada em `embalagem-cmv`)
+**Feito:** `migrations/0054` `mesa_salao`; `src/salao.js` (`/api/salao/mesas`, `/abrir`, DELETE só de mesa livre); módulo `salao` em `modulos.js` (padrão Gestor e Caixa); `public/salao.html`; `venda.html?comanda=ID` abre a conta da mesa. A conta da mesa é comanda do BALCÃO com `mesa` = nome (nada de venda duplicado).
+**Em aberto:** transferir/juntar mesas, dividir a conta, garçom por mesa, imprimir a conta da mesa.
+
 ## 2026-12-05 — embalagem por canal no CMV (branch `embalagem-cmv`, parte da branch `upgrade-mukifo`)
 **Feito:** `migrations/0053` (`ficha_tecnica.canal`: todos | salao | delivery); `darBaixa` filtra pelo canal do pedido (tem linha em `pedido_externo` = delivery); `cmv()` e o CMV do Desempenho aceitam canal; bloco "Embalagem" no cadastro do produto; `cmv_delivery` em `/api/produtos`.
 **Decisão:** previsão de compras e estoque partem do salão (a embalagem do delivery fica de fora até haver volume de delivery). Importação por planilha de fichas continua gravando canal `todos`.
