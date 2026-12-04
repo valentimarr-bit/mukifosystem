@@ -54,3 +54,8 @@
 | 2026-11-30 | Clientes entram só por e-mail (senha); celular vira contato opcional. Recuperação de senha do cliente só por e-mail. WhatsApp invertido (cliente manda a mensagem, sem custo de envio) anotado para upgrade. Contas antigas só com celular cadastram o e-mail na primeira entrada. |
 | 2026-11-30 | Cobrança no celular (InfiniteTap): o retorno do app é aceito só com token de uso único criado por alguém logado para aquela cobrança (order_id conferido). Valor diferente ou venda já fechada não fecha sozinho: vai para conferência. Cada NSU fica registrado para o Dono conferir com o extrato do InfinitePay. |
 | 2026-12-02 | App da sinuca (`/sinuca-app`): entra com Google (conta de cliente); o primeiro a entrar vira Diretor da sinuca (`configuracao.sinuca_diretor`) e usa a gestão da sinuca (campeonato e mesas) sem ver o resto; passa o cargo a qualquer cliente; WhatsApp em massa e local do bar ficam só com a equipe. |
+
+## 2026-12-04 — Lote A
+- Folga extra por confiança somada à folga geral: muito/razoável +0, pouco +15 p.p. (35%); NULL = razoável. Editável só pelo Dono.
+- Prazo de entrega além da cobertura soma o consumo dos dias seguintes (dando a volta na semana) e mostra "pedir com X dias de antecedência".
+- `insumo.fornecedor_id` continua sendo o principal; trocar o principal atualiza ele e `insumo_fornecedor` juntos.

@@ -11,6 +11,7 @@ import { getDesempenho } from './desempenho.js';
 import { rotearFinanceiro } from './financeiro.js';
 import { rotearPlanilhas } from './planilhas.js';
 import { rotearFornecedores } from './fornecedores.js';
+import { rotearInsumos, lerFolgasConfianca } from './insumos.js';
 import { rotearConta, rotearClientes, clienteLogado } from './clientes.js';
 import { rotearWebhookWhats } from './whats_confirmar.js';
 import { rotearCarteira } from './carteira.js';
@@ -40,7 +41,8 @@ const r2 = (x) => Math.round(x * 100) / 100;
 
 async function carregarInsumos(db) {
   const { results } = await db.prepare(
-    `SELECT i.*, f.nome AS fornecedor FROM insumo i LEFT JOIN fornecedor f ON f.id = i.fornecedor_id WHERE i.ativo = 1 ORDER BY i.id`).all();
+    `SELECT i.*, f.nome AS fornecedor, COALESCE(i.confianca, f.confianca) AS confianca_efetiva, COALESCE(i.entrega_dias, f.entrega_dias) AS entrega_efetiva
+     FROM insumo i LEFT JOIN fornecedor f ON f.id = i.fornecedor_id WHERE i.ativo = 1 ORDER BY i.id`).all();
   return results.map((i) => ({ ...i, consumo_inteiro: !!i.consumo_inteiro, producao_propria: !!i.producao_propria }));
 }
 
@@ -92,12 +94,12 @@ const precoDe = (i) => i.preco_unidade ?? i.preco_referencia ?? null;
 
 async function getEstoque(db, url) {
   const dia = diaCompra(url);
-  const [insumos, produtos, historico, atual, f] = await Promise.all([
-    carregarInsumos(db), carregarProdutos(db), carregarHistorico(db), estoqueAtual(db), folga(db)]);
-  const painel = painelEstoque({ insumos, produtos, historico, atual, dia, folga: f });
+  const [insumos, produtos, historico, atual, f, fc] = await Promise.all([
+    carregarInsumos(db), carregarProdutos(db), carregarHistorico(db), estoqueAtual(db), folga(db), lerFolgasConfianca(db)]);
+  const painel = painelEstoque({ insumos, produtos, historico, atual, dia, folga: f, folgaConfianca: fc });
   const porNome = new Map(insumos.map((i) => [i.nome, i]));
   return json({
-    dia, folga: f,
+    dia, folga: f, folga_confianca: fc,
     itens: painel.map((l) => {
       const i = porNome.get(l.insumo);
       return {
@@ -106,6 +108,7 @@ async function getEstoque(db, url) {
         minimo_segunda: l.minimo_segunda, minimo_quinta: l.minimo_quinta, auto_segunda: l.auto_segunda, auto_quinta: l.auto_quinta,
         estoque_recomendado_segunda: i.estoque_recomendado_segunda ?? null, estoque_recomendado_quinta: i.estoque_recomendado_quinta ?? null, sugestao: l.sugestao, situacao: l.situacao,
         fornecedor: i.fornecedor, producao_propria: i.producao_propria,
+        confianca: l.confianca, entrega_dias: l.entrega_dias, antecedencia_segunda: l.antecedencia_segunda, antecedencia_quinta: l.antecedencia_quinta,
       };
     }),
   });
@@ -113,10 +116,10 @@ async function getEstoque(db, url) {
 
 /** Calcula a lista de compras sugerida para o dia, agrupada por fornecedor. */
 async function calcularLista(db, dia) {
-  const [insumos, produtos, historico, atual, f] = await Promise.all([
-    carregarInsumos(db), carregarProdutos(db), carregarHistorico(db), estoqueAtual(db), folga(db)]);
+  const [insumos, produtos, historico, atual, f, fc] = await Promise.all([
+    carregarInsumos(db), carregarProdutos(db), carregarHistorico(db), estoqueAtual(db), folga(db), lerFolgasConfianca(db)]);
   const porEstoque = dia === 'estoque';
-  const painel = painelEstoque({ insumos, produtos, historico, atual, dia: porEstoque ? 'quinta' : dia, folga: f });
+  const painel = painelEstoque({ insumos, produtos, historico, atual, dia: porEstoque ? 'quinta' : dia, folga: f, folgaConfianca: fc });
   const porNome = new Map(insumos.map((i) => [i.nome, i]));
   const grupos = new Map();
   const producao = [];
@@ -134,7 +137,8 @@ async function calcularLista(db, dia) {
     const g = grupos.get(fo);
     const preco = precoDe(i);
     g.itens.push({ insumo_id: i.id, insumo: l.insumo, quantidade: qtd, embalagem: i.embalagem, preco_unidade: preco,
-      tem: r2(l.atual), recomendado: porEstoque ? alvo : dia === 'segunda' ? l.minimo_segunda : l.minimo_quinta, recomendado_manual: l.recomendado_manual });
+      tem: r2(l.atual), recomendado: porEstoque ? alvo : dia === 'segunda' ? l.minimo_segunda : l.minimo_quinta, recomendado_manual: l.recomendado_manual,
+      antecedencia: porEstoque ? (l.entrega_dias > 0 ? Number(l.entrega_dias) : null) : l.antecedencia, confianca: l.confianca });
     if (preco != null) g.total_estimado = r2(g.total_estimado + preco * qtd);
     if (i.preco_unidade == null) g.tem_preco_estimado = true;
   }
@@ -520,6 +524,7 @@ export async function rotearApi(request, env, url) {
   if (p === '/api/producao' || p.startsWith('/api/producao/')) return rotearProducao(request, env, url);
   if (p === '/api/cancelamentos' || /^\/api\/pedidos\/[\w-]+\/cancelar$/.test(p)) return rotearCancelamento(request, env, url);
   if (p === '/api/fornecedores' || p.startsWith('/api/fornecedores/')) return rotearFornecedores(request, env, url);
+  if (p.startsWith('/api/insumos/') || p === '/api/estoque/folgas') { const r = await rotearInsumos(request, env, url); if (r) return r; }
   if (p === '/api/planilhas' || p.startsWith('/api/planilhas/')) return rotearPlanilhas(request, env, url);
   if (p === '/api/desempenho' && request.method === 'GET') return getDesempenho(request, env, url);
   if (p === '/api/combos' || p.startsWith('/api/combos/')) return rotearCombos(request, env, url);

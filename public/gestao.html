@@ -10,6 +10,7 @@
 <script src="/planilhas.js" defer></script>
 <script src="/financeiro.js" defer></script>
 <script src="/cadastros.js" defer></script>
+<script src="/insumo.js" defer></script>
 <style>
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
@@ -477,12 +478,13 @@ function desenharEstoque() {
   $('#faixaAlerta').hidden = !emAlerta.length;
   $('#faixaAlerta').innerHTML = emAlerta.length ? `⚠ <b>${emAlerta.length} ${emAlerta.length === 1 ? 'item em alerta' : 'itens em alerta'}</b>: ${emAlerta.slice(0, 6).map((i) => esc(i.insumo)).join(', ')}${emAlerta.length > 6 ? '…' : ''}` : '';
   $('#tbEstoque').innerHTML = ordenarEstoque(estoque.filter((i) => i.insumo.toLowerCase().includes(b) && (!so || i.alerta)), dia).map((i) => `
-    <tr class="${i.alerta ? 'em-alerta' : ''}"><td><div class="linha-foto">${Fotos.miniatura('insumos', i.insumo_id, 40)}<div>${esc(i.insumo)}<div class="mut">${esc(i.embalagem)}${i.minimo_alerta != null ? ` · avisa em ${fmt(i.minimo_alerta, 2)}` : ''}</div></div></div></td>
+    <tr class="${i.alerta ? 'em-alerta' : ''}" data-insumo="${i.insumo_id}" style="cursor:pointer" title="Toque para ver fornecedores, confiança e histórico de compras"><td><div class="linha-foto">${Fotos.miniatura('insumos', i.insumo_id, 40)}<div>${esc(i.insumo)}${i.confianca === 'pouco' ? ' 🔴' : ''}<div class="mut">${esc(i.embalagem)}${i.minimo_alerta != null ? ` · avisa em ${fmt(i.minimo_alerta, 2)}` : ''}${(dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta) ? ` · ⏰ pedir com ${dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta} dias de antecedência` : ''}</div></div></div></td>
     <td data-l="Tem">${fmt(i.atual, 2)}</td><td data-l="Recomendado">${fmt(dia === 'segunda' ? i.minimo_segunda : i.minimo_quinta)}</td>
     <td data-l="Comprar"><b>${i.sugestao > 0 ? fmt(i.sugestao) : ''}</b></td>
     <td class="${i.situacao.split(' ')[0]}">${esc(i.situacao)}${i.alerta ? '<div class="selo-alerta">⚠ em alerta</div>' : ''}</td></tr>`).join('');
 }
 $('#dia').addEventListener('change', () => { carregarEstoque(); lista = null; });
+$('#tbEstoque').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-insumo]'); if (tr && window.Insumo) Insumo.abrir(Number(tr.dataset.insumo), carregarEstoque); });
 $('#busca').addEventListener('input', desenharEstoque);
 $('#soAlerta').addEventListener('change', desenharEstoque);
 
@@ -493,7 +495,7 @@ async function carregarLista() {
   $('#listaDia').textContent = `${lista.dia === 'estoque' ? 'Compra pelo estoque (o que acabou ou está faltando agora)' : 'Compra recomendada de ' + (lista.dia === 'segunda' ? 'segunda' : 'quinta')} · total estimado ${brl(lista.total_estimado)}`;
   $('#listaCorpo').innerHTML = lista.fornecedores.map((f) => `
     <div class="forn"><h3>${esc(f.fornecedor)} <span class="mut">${esc(f.como_recebe || '')}</span></h3>
-    ${f.itens.map((i) => `<div>☐ ${fmt(i.quantidade)} × ${esc(i.insumo)} <span class="mut">(${esc(i.embalagem)}) · tem ${fmt(i.tem, 2)}, recomendado ${fmt(i.recomendado, 2)}${i.recomendado_manual ? '' : ' (auto)'}</span></div>`).join('')}
+    ${f.itens.map((i) => `<div>☐ ${fmt(i.quantidade)} × ${esc(i.insumo)} <span class="mut">(${esc(i.embalagem)}) · tem ${fmt(i.tem, 2)}, recomendado ${fmt(i.recomendado, 2)}${i.recomendado_manual ? '' : ' (auto)'}</span>${i.antecedencia ? ` <b style="color:var(--warn,#b70)">⏰ pedir com ${i.antecedencia} dias de antecedência</b>` : ''}</div>`).join('')}
     <div class="mut">Estimado: ${brl(f.total_estimado)}${f.tem_preco_estimado ? ' (preços estimados)' : ''}</div></div>`).join('')
     + (lista.producao.length ? `<div class="forn"><h3>Produção da casa (não comprar)</h3>${lista.producao.map((i) => `<div>☐ ${fmt(i.quantidade)} × ${esc(i.insumo)}</div>`).join('')}</div>` : '');
   $('#cupom').textContent = cupom(lista);
@@ -506,7 +508,7 @@ function cupom(l) {
   let t = `${centro('MUKIFO')}\n${centro('COMPRA RECOMENDADA')}\n${centro((l.dia === 'segunda' ? 'SEGUNDA' : 'QUINTA') + ' ' + d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR').slice(0, 5))}\n${linha}\n`;
   for (const f of l.fornecedores) {
     t += `${f.fornecedor.toUpperCase()}\n`;
-    for (const i of f.itens) t += quebra(`[ ] ${fmt(i.quantidade)} ${i.insumo}`, 6) + '\n';
+    for (const i of f.itens) t += quebra(`[ ] ${fmt(i.quantidade)} ${i.insumo}${i.antecedencia ? ` (pedir ${i.antecedencia}d antes)` : ''}`, 6) + '\n';
     t += `${('~ ' + brl(f.total_estimado)).padStart(L)}\n${linha}\n`;
   }
   return t + `TOTAL ESTIMADO ${brl(l.total_estimado).padStart(L - 15)}\n`;

@@ -68,10 +68,15 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 
 ### Estoque {modulo=estoque}
 O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, perdas). Nunca é sobrescrito. As colunas são clicáveis para ordenar: um toque ordena, o segundo inverte, o terceiro volta ao normal.
+- **Toque no item** para abrir a janela dele:
+  - **Confiança na entrega** (🟢 muito, 🟡 razoável, 🔴 pouco) e **prazo de entrega** (dias entre pedir e chegar). Vazio = herda do fornecedor principal.
+  - **Fornecedores deste item:** o ⭐ é o principal (é o que vale na lista de compras). Toque em ⭐ para trocar o principal, em ✕ para tirar, e em "＋ Adicionar fornecedor" para ligar outro.
+  - **📈 Histórico de compras:** compras de 3, 6, 12 ou 24 meses, com o preço por embalagem, a variação de cada compra contra a anterior (▲ subiu, ▼ caiu), a variação do período e o preço médio. Com mais de 12 compras, mostra por mês; o botão "Ver todas as compras" abre uma por uma.
+- Item 🔴 = fornecedor pouco confiável. "⏰ pedir com X dias de antecedência" = a entrega demora mais que a compra cobre.
 
 ### Recomendado (lista de compras) {modulo=recomendado}
 - Mostra o que comprar na **segunda** (cobre terça e quarta) e na **quinta** (cobre quinta a domingo).
-- O mínimo de cada item é a média de consumo dos dias cobertos mais 20% de folga. A sugestão é o mínimo menos o que há em estoque, com arredondamentos (inteiros para cima; destilados pela garrafa mais próxima; limão e produção de 0,5 em 0,5).
+- O mínimo de cada item é a média de consumo dos dias cobertos mais 20% de folga. **Fornecedor pouco confiável** soma +15% (35% no total); o Dono muda esses números em Fornecedores → "Folga extra por confiança". Se o **prazo de entrega** passa dos dias que a compra cobre, o mínimo soma o consumo dos dias a mais e a lista mostra "⏰ pedir com X dias de antecedência". A sugestão é o mínimo menos o que há em estoque, com arredondamentos (inteiros para cima; destilados pela garrafa mais próxima; limão e produção de 0,5 em 0,5).
 - Botões de gerar: **Segunda**, **Quinta** e **Pelo estoque**. "Pelo estoque" monta a lista só com o que está abaixo do mínimo ou do nível de alerta, sem depender do dia da semana.
 - No celular (`/compras/`) marca-se cada item com um toque. Funciona sem internet e envia quando a conexão volta. Ao finalizar, o sistema cria a compra por fornecedor, dá entrada no estoque e atualiza o preço real.
 
@@ -115,7 +120,7 @@ A foto original fica guardada. Para mudar o recorte depois, toque no item (ou no
 Registro de compras, contagem de estoque e importação do relatório de vendas.
 
 ### Fornecedores e Clientes {modulo=fornecedores,clientes}
-- **Fornecedores:** cadastro e contatos.
+- **Fornecedores:** cadastro e contatos, **confiança na entrega** (🟢 muito, 🟡 razoável, 🔴 pouco) e **prazo de entrega** em dias. A coluna Itens mostra quantos itens ele fornece como principal (+ os em que ele é opção). Dentro do fornecedor, "Itens deste fornecedor" abre a janela do item com o histórico de compras. No fim da aba, **Folga extra por confiança** (só o Dono muda).
 - **Clientes:** lista de quem tem conta no app, pontos e nível, saldo da carteira e ajuste de saldo. O cliente enxerga só o **nível** (de Caramelo a Nota de 200), nunca os pontos nem quanto gastou.
 
 ### Desempenho {modulo=desempenho}
