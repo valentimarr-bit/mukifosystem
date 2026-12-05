@@ -33,7 +33,7 @@ h1{margin:6px 0 2px;text-align:center;font-size:clamp(20px,5.5vw,38px);color:var
 body.tv{font-size:22px}body.tv main{max-width:1500px}body.tv .abas.ord{display:none}body.tv .th,body.tv .lin{grid-template-columns:90px 1fr 120px 120px 120px 140px;padding:14px 22px}
 body.tv .lin{font-size:clamp(22px,2.6vw,40px)}body.tv .th{font-size:20px}body.tv h1{font-size:clamp(34px,5vw,72px)}
 @media (max-width:440px){.th,.lin{grid-template-columns:36px 1fr 38px 38px 42px 54px;padding:9px 8px;gap:2px}.th{font-size:10px}.lin{font-size:14px}}
-</style></head><body>
+</style><link rel="stylesheet" href="/ui.css"></head><body>
 <main>
   <h1><span class="pisca">★</span> HALL DA FAMA <span class="pisca">★</span></h1>
   <div class="sub">SINUCA MUKIFO · QUEM MANDA NA MESA</div>
@@ -44,6 +44,7 @@ body.tv .lin{font-size:clamp(22px,2.6vw,40px)}body.tv .th{font-size:20px}body.tv
   <div class="rot" id="rot"></div>
 </main>
 <div class="rodape"><a href="/sinuca.html" class="pisca">▶ INSERT COIN · ENTRE NA FILA ◀</a></div>
+<script src="/ui.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const Q = new URLSearchParams(location.search), TV = Q.get('tv') === '1';

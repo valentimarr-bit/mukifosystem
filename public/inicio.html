@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111111">
   <title>Início · Mukifo</title>
-  <script src="/tema.js"></script>
+  <script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -67,7 +67,7 @@
     <nav class="botoes" id="botoes" aria-label="Telas"></nav>
   </main>
   <script src="/entrar.js"></script>
-  <script src="/menu.js"></script>
+  <script src="/menu.js"></script><script src="/ui.js"></script>
   <script>
     (async () => {
       const params = new URLSearchParams(location.search);
@@ -107,7 +107,7 @@
           const tot = d.semanas.reduce((s, x) => s + x.faturamento, 0), ped = d.semanas.reduce((s, x) => s + x.pedidos, 0), media = tot / n, maior = Math.max(...d.semanas.map((x) => x.faturamento), 1);
           const ticket = (f, p) => (p ? brl(f / p) : '—');
           const el = document.getElementById('semanas'); el.hidden = false;
-          el.innerHTML = `<h3 style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">📊 Últimas ${n} ${esc(nome)}s</span>${[3, 6, 8, 12].map((k) => `<button data-sem="${k}" style="min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:${k === n ? '#f5a623' : 'var(--input)'};color:${k === n ? '#000' : 'var(--txt)'};font:inherit;font-size:15px">${k}</button>`).join('')}</h3><table><thead><tr><th>Dia</th><th style="text-align:center">Clima</th><th>Faturamento</th><th class="opc">Pedidos</th><th class="opc">Ticket médio</th><th>vs média</th></tr></thead><tbody>` +
+          el.innerHTML = `<h3 style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">📊 Últimas ${n} ${esc(nome)}s</span>${[3, 6, 8, 12].map((k) => `<button data-sem="${k}" style="min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:${k === n ? '#f5a623' : 'var(--input)'};color:${k === n ? '#000' : 'var(--txt)'};font:inherit;font-size:15px">${k}</button>`).join('')}</h3><table><thead><tr><th>Dia</th><th style="text-align:center">Clima</th><th>Faturamento</th><th class="opc">Pedidos</th><th class="opc">Ticket médio</th><th>vs média</th></tr></thead><tbody>` +
             d.semanas.map((x) => { const v = media ? Math.round((x.faturamento / media - 1) * 100) : 0;
               return `<tr><td>${esc(dow(x.dia))}${x.feriado ? `<div style="font-size:14px;color:#f5a623;font-weight:600">🎉 Feriado: ${esc(x.feriado)}</div>` : ''}</td><td style="text-align:center;white-space:nowrap">${x.tempo ? `<span title="${esc(x.tempo.texto)}${x.tempo.mm ? ' · ' + x.tempo.mm + ' mm de chuva' : ''}" style="font-size:26px">${x.tempo.icone}</span><div style="font-size:13px;color:var(--mut)">${x.tempo.max != null ? x.tempo.max + '°' : ''}${x.tempo.mm >= 1 ? ' · ' + Math.round(x.tempo.mm) + 'mm' : ''}</div>` : '<span class="mut">—</span>'}</td><td class="fat">${brl(x.faturamento)}<span class="barra" style="width:${Math.round(x.faturamento / maior * 100)}%"></span></td><td class="opc">${x.pedidos}</td><td class="opc">${ticket(x.faturamento, x.pedidos)}</td><td class="${v > 0 ? 'sobe' : v < 0 ? 'desce' : ''}">${x.faturamento ? (v > 0 ? '▲ +' : v < 0 ? '▼ ' : '') + v + '%' : '—'}</td></tr>`; }).join('') +
             `<tr class="tot"><td>Média</td><td></td><td>${brl(media)}</td><td class="opc">${Math.round(ped / n)}</td><td class="opc">${ticket(tot, ped)}</td><td></td></tr></tbody></table>`; }

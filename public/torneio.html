@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
-<title>Mukifo · Mesa do campeonato</title><script src="/tema.js"></script>
+<title>Mukifo · Mesa do campeonato</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif}
 header{background:var(--hdr);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}header h1{margin:0;font-size:21px;flex:1}
@@ -9,13 +9,13 @@ main{max-width:860px;margin:0 auto;padding:12px 12px 90px}.card{background:var(-
 .mut{color:var(--mut);font-size:14px}.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;background:var(--input);border:1px solid var(--line);margin-right:6px}
 label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}input,select{width:100%;min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt)}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}.row>.fixo{flex:0 0 auto}
-.btn{min-height:50px;border-radius:12px;border:0;font-size:17px;font-weight:700;background:var(--acc);color:var(--on-acc);cursor:pointer;padding:0 16px;width:100%;margin-top:8px}.btn.sec{background:var(--input);color:var(--txt);border:1px solid var(--line);font-weight:500}.btn.ok{background:var(--ok);color:var(--on-ok)}.btn.mini{width:auto;min-height:42px;margin:0;font-size:15px;padding:0 12px}.btn:disabled{opacity:.5}
+.btn{min-height:50px;border-radius:12px;border:0;font-size:17px;font-weight:700;background:var(--acc);color:var(--on-acc);cursor:pointer;padding:0 16px;width:100%;margin-top:8px}.btn.sec{background:var(--input);color:var(--txt);border:1px solid var(--line);font-weight:500}.btn.ok{background:var(--ok);color:var(--on-ok)}.btn.mini{width:auto;min-height:44px;margin:0;font-size:15px;padding:0 12px}.btn:disabled{opacity:.5}
 .mod{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:12px 0;cursor:pointer}
 .ins{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}.ins .n{flex:1;min-width:140px;overflow-wrap:anywhere}
 .jg{border:2px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;background:var(--input)}.jg.em_jogo{border-color:var(--warn)}.jg.pronta{border-color:var(--acc)}.jg.finalizada{opacity:.75}
 .jg .j{display:flex;align-items:center;gap:8px;padding:6px 0}.jg .j .nm{flex:1;min-width:0;font-size:19px;font-weight:700;overflow-wrap:anywhere}.jg .j .pl{font-size:34px;font-weight:900;min-width:44px;text-align:center}.jg .j.v .nm{color:var(--ok)}
 .jg .t{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-bottom:4px}.passo{width:56px;height:56px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:28px;font-weight:800;cursor:pointer}
-#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:9}.erro{color:var(--bad)}
+#msg{position:fixed;left:12px;right:12px;top:calc(var(--hh,64px) + 8px);background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:9}.erro{color:var(--bad)}
 .ag{display:block;width:100%;text-align:left;font:inherit;color:var(--txt);background:var(--input);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px;cursor:pointer}.ag.em_jogo{border-color:var(--bad,#e5484d)}.ag.pronta{border-color:var(--acc)}
 .ag .st{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}.ag .li{display:flex;align-items:center;gap:10px}.ag .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ag .nm.d{text-align:right}.ag b{font-size:22px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #folha{position:fixed;inset:0;z-index:20}#folha .fundo{position:absolute;inset:0;background:rgba(0,0,0,.55)}
@@ -27,9 +27,9 @@ label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}input,sele
 <header><h1>🎱 Mesa do campeonato</h1><a href="/campeonato.html" target="_blank">Ver como jogador</a></header>
 <main id="m"><div class="card mut">Carregando…</div></main>
 <div id="folha" hidden><div class="fundo" data-fechar></div><div class="painel" role="dialog" aria-modal="true" aria-label="Placar do jogo"><div class="pega"></div><div id="folhaC"></div><button class="btn sec" data-fechar>Fechar</button></div></div>
-<div id="msg" hidden></div><div id="vit" hidden></div>
+<div id="msg" role="status" aria-live="polite" hidden></div><div id="vit" hidden></div>
 <script src="/chave.js"></script>
-<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/sinucaapp.js"></script>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ui.js"></script><script src="/sinucaapp.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const R$ = (n) => Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -150,11 +150,11 @@ document.addEventListener('click', async (e) => {
     else if (a === 'novaMod') { const premio = pega(t, 'premio').split(',').map((x) => Number(x.trim().replace(',', '.'))).filter((x) => !Number.isNaN(x)); await api(`${G}/campeonatos/${t.dataset.camp}/modalidades`, { nome: pega(t, 'nome'), taxa: Number(pega(t, 'taxa').replace(',', '.')) || 0, vagas: pega(t, 'vagas') || null, premio, ...lerFormato(t) }); aviso('Modalidade criada.'); }
     else if (a === 'encerrarCamp' || a === 'reabrirCamp') await api(`${G}/campeonatos/${t.dataset.camp}/${a === 'encerrarCamp' ? 'encerrar' : 'reabrir'}`, {});
     else if (a === 'conf') { await api(`${G}/inscricoes/${t.dataset.i}/confirmar`, {}); aviso('Inscrição paga ✅'); }
-    else if (a === 'canc') { if (!confirm('Tirar esse jogador da modalidade?')) { t.disabled = false; return; } const r = await api(`${G}/inscricoes/${t.dataset.i}/cancelar`, {}); aviso(r.reembolso === 'saldo' ? 'Tirado. O valor voltou para a carteira dele.' : r.reembolso === 'manual' ? 'Tirado. Devolva o valor pago a ele (Pix ou dinheiro).' : 'Tirado.'); }
+    else if (a === 'canc') { if (!await Ui.perguntar('Tirar esse jogador da modalidade?')) { t.disabled = false; return; } const r = await api(`${G}/inscricoes/${t.dataset.i}/cancelar`, {}); aviso(r.reembolso === 'saldo' ? 'Tirado. O valor voltou para a carteira dele.' : r.reembolso === 'manual' ? 'Tirado. Devolva o valor pago a ele (Pix ou dinheiro).' : 'Tirado.'); }
     else if (a === 'salvarFormato') { await api(`${G}/modalidades/${modId}/config`, lerFormato(t), 'PUT'); aviso('Formato salvo.'); }
-    else if (a === 'dividir') { const n = Number($('#nSeries').value); if (!confirm(`Dividir em ${n} séries pelo nível? Cada série vira uma modalidade própria.`)) return; const r = await api(`${G}/modalidades/${modId}/dividir`, { series: n }); aviso(`Pronto: ${r.series.map((x) => `Série ${x.serie} com ${x.inscritos}`).join(', ')}.`); }
-    else if (a === 'recomprar') { if (!confirm(`Confirmar que ${t.dataset.nome} pagou a recompra?`)) return; await api(`${G}/inscricoes/${t.dataset.i}/recomprar`, {}); aviso(`${t.dataset.nome} está na repescagem.`); }
-    else if (a === 'fecharRep') { if (!confirm('Fechar a repescagem? Depois disso ninguém mais recompra.')) return; const r = await api(`${G}/modalidades/${modId}/repescagem/fechar`, {}); aviso(r.recompras ? `Repescagem montada com ${r.recompras} jogador${r.recompras > 1 ? 'es' : ''}.` : 'Ninguém recomprou: a vaga virou W.O.'); }
+    else if (a === 'dividir') { const n = Number($('#nSeries').value); if (!await Ui.perguntar(`Dividir em ${n} séries pelo nível? Cada série vira uma modalidade própria.`)) return; const r = await api(`${G}/modalidades/${modId}/dividir`, { series: n }); aviso(`Pronto: ${r.series.map((x) => `Série ${x.serie} com ${x.inscritos}`).join(', ')}.`); }
+    else if (a === 'recomprar') { if (!await Ui.perguntar(`Confirmar que ${t.dataset.nome} pagou a recompra?`)) return; await api(`${G}/inscricoes/${t.dataset.i}/recomprar`, {}); aviso(`${t.dataset.nome} está na repescagem.`); }
+    else if (a === 'fecharRep') { if (!await Ui.perguntar('Fechar a repescagem? Depois disso ninguém mais recompra.')) return; const r = await api(`${G}/modalidades/${modId}/repescagem/fechar`, {}); aviso(r.recompras ? `Repescagem montada com ${r.recompras} jogador${r.recompras > 1 ? 'es' : ''}.` : 'Ninguém recomprou: a vaga virou W.O.'); }
     else if (a === 'convidarTodos') { const r = await api(`${G}/modalidades/${modId}/convidar`, {}); aviso(r.na_fila ? `${r.na_fila} convite(s) na fila. Saem aos poucos, todo minuto.` : 'Todo mundo já foi convidado.'); }
     else if (a === 'whatsOn' || a === 'whatsOff') { await api(`${G}/whats`, { ativo: a === 'whatsOn' }, 'PUT'); aviso(a === 'whatsOn' ? 'WhatsApp automático ligado.' : 'WhatsApp automático desligado.'); }
     else if (a === 'titulo') {
@@ -167,7 +167,7 @@ document.addEventListener('click', async (e) => {
     else if (a === 'recusa') { await api(`${G}/whats/recusa`, { celular: $('#wRec').value }); aviso('Pronto: esse cliente não recebe mais convites.'); }
     else if (a === 'convidar') { const n = ($('#wNum')?.value || '').replace(/\D/g, ''); const tel = n.length >= 10 ? (n.startsWith('55') ? n : '55' + n) : ''; const msg = `🎱 Você está convidado para o ${modNome} no Mukifo! ${modInfo}Inscreva-se aqui: ${location.origin}/campeonato.html`; window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener'); }
     else if (a === 'balcao') { await api(`${G}/modalidades/${modId}/inscrever`, { nome: $('#bNome').value }); aviso('Inscrito ✅'); }
-    else if (a === 'sortear') { if (!confirm('Sortear a chave agora? Isso fecha as inscrições.')) { t.disabled = false; return; } await api(`${G}/modalidades/${modId}/sortear`, {}); aviso('Chave sorteada 🎲'); }
+    else if (a === 'sortear') { if (!await Ui.perguntar('Sortear a chave agora? Isso fecha as inscrições.')) { t.disabled = false; return; } await api(`${G}/modalidades/${modId}/sortear`, {}); aviso('Chave sorteada 🎲'); }
     else if (a === 'pt') {
       const card = t.closest('.jg'), pl = [...card.querySelectorAll('.pl')].map((x) => Number(x.textContent)), i = t.dataset.lado === 'a' ? 0 : 1;
       pl[i] = Math.max(0, Math.min(99, pl[i] + Number(t.dataset.d))); card.querySelectorAll('.pl')[i].textContent = pl[i];   // mostra na hora
@@ -175,7 +175,7 @@ document.addEventListener('click', async (e) => {
     } else if (a === 'fim') {
       const card = t.closest('.jg'), pl = [...card.querySelectorAll('.pl')].map((x) => Number(x.textContent));
       if (pl[0] === pl[1]) { aviso('Sinuca não empata: ajuste o placar.'); t.disabled = false; return; }
-      if (!confirm(`Finalizar ${pl[0]} × ${pl[1]}?`)) { t.disabled = false; return; }
+      if (!await Ui.perguntar(`Finalizar ${pl[0]} × ${pl[1]}?`)) { t.disabled = false; return; }
       const r = await api(`${G}/partidas/${encodeURIComponent(t.dataset.p)}/placar`, { placar_a: pl[0], placar_b: pl[1], mesa: card.querySelector('[data-mesa]')?.value ?? undefined, finalizar: true }); fecharJogo(); mostrarVitoria(r);
     } else if (a === 'chamar') { const r = await api(`${G}/partidas/${encodeURIComponent(t.dataset.p)}/chamar`, {}); aviso(r.avisados ? `Chamados no celular (${r.avisados}).` : 'Chamada registrada. Avise no balcão: ninguém ativou o aviso no celular.');
     } else if (a === 'chamar-v') { const r = await api(`${G}/partidas/${encodeURIComponent(t.dataset.p)}/chamar`, {}); t.textContent = '✅ Chamado'; aviso(r.avisados ? `Chamados no celular (${r.avisados}).` : 'Chamada registrada. Avise no balcão.'); t.disabled = false; return;

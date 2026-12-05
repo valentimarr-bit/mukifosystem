@@ -67,3 +67,30 @@ test('ui.js e ui.css existem e o CSS cobre foco, movimento reduzido e aviso', ()
   for (const t of [':focus-visible', 'prefers-reduced-motion', '.aviso-topo', 'dialog.confirma', '.filtro']) assert.ok(c.includes(t), t);
   assert.match(ler('ui.js'), /confirmar/);
 });
+
+const EQUIPE = ['atividades', 'canais', 'fiscal', 'gestao', 'impressao', 'inicio', 'mesas', 'pagamentos', 'pix', 'torneio', 'placar', 'sinuca', 'sinuca-app', 'campeonato', 'cliente'].map((n) => n + '.html');
+
+test('todas as telas usam ui.css; as da equipe também ui.js', () => {
+  for (const t of EQUIPE) assert.match(ler(t), /href="\/ui\.css"/, t);
+  for (const t of EQUIPE.filter((x) => !['cliente.html', 'placar.html', 'campeonato.html'].includes(x))) assert.match(ler(t), /src="\/ui\.js"/, t);
+});
+
+test('nenhuma tela usa o confirm() do navegador (só o quadro do sistema), salvo o que tem prompt()', () => {
+  for (const t of EQUIPE) for (const l of ler(t).split('\n')) if (/(?<![.\w])confirm\(/.test(l)) assert.ok(l.includes('prompt('), t + ': ' + l.slice(0, 80));
+});
+
+test('avisos das telas não ficam fixos embaixo (cobrem os botões)', () => {
+  for (const t of EQUIPE) assert.doesNotMatch(ler(t), /#msg\{position:fixed;left:12px;right:12px;bottom:/, t);
+});
+
+test('o JavaScript de todas as telas continua válido (sem await fora de função assíncrona)', () => {
+  for (const t of [...EQUIPE, ...TELAS, 'entrar.html', 'telao.html']) {
+    for (const m of ler(t).matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new Function(m[1]), t);
+  }
+});
+
+test('Ui.perguntar: título na 1ª linha e texto nas seguintes', () => {
+  const u = ler('ui.js');
+  assert.match(u, /const perguntar =/);
+  assert.match(u, /PERIGO = \/apagar\|excluir/);
+});

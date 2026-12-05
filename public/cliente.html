@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
-<title>Mukifo · Peça aqui</title><script src="/tema.js"></script>
+<title>Mukifo · Peça aqui</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
 <style>
 [hidden]{display:none!important}::-webkit-scrollbar{display:none}*{box-sizing:border-box}img,video{max-width:100%}.tela,#cardapio{max-width:640px;margin:0 auto}.barra{padding-bottom:max(12px,env(safe-area-inset-bottom))}.barra .grande{max-width:616px;display:block;margin:0 auto}body{margin:0;background:var(--bg);color:var(--txt);font:17px system-ui,sans-serif;padding-bottom:110px}
 header{background:var(--hdr);padding:14px;position:sticky;top:0;z-index:5}header h1{margin:0;font-size:22px}header p{margin:2px 0 0;color:var(--mut);font-size:14px}
@@ -111,6 +111,7 @@ button,.setor,.p{touch-action:manipulation;-webkit-tap-highlight-color:transpare
 <div id="telaFim" class="tela centro" hidden><div class="card"><h2 id="fTitulo"></h2><p id="fTexto" class="mut"></p><button class="grande" id="bNovo">Fazer outro pedido</button></div></div>
 
 <script src="/qrcode.js"></script><script src="/espera.js"></script><script src="/fotos.js"></script>
+<script src="/ui.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), R$ = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 const CH = 'mukifo_pedido_app';

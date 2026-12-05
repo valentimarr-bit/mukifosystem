@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
-<title>Mukifo · Pagamentos</title><script src="/tema.js"></script>
+<title>Mukifo · Pagamentos</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:17px system-ui,sans-serif}
 header{background:var(--hdr);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}header h1{margin:0;font-size:21px;flex:1}
@@ -11,7 +11,7 @@ label{display:block;margin:8px 0 4px;color:var(--mut);font-size:14px}input,selec
 .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.btn{min-height:48px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc);font-weight:700;font-size:16px;padding:0 16px;cursor:pointer;margin-top:8px}.btn:disabled{opacity:.5}
 .rolar{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;font-size:15px;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal;position:sticky;left:0;background:var(--card)}th{color:var(--mut);font-weight:600;cursor:pointer}tr.melhor td{color:var(--ok);font-weight:700}
 .gw{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}.gw:first-of-type{border-top:0}.gw .n{flex:1;min-width:180px}.gw code{font-size:12px;color:var(--mut)}
-#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:9}
+#msg{position:fixed;left:12px;right:12px;top:calc(var(--hh,64px) + 8px);background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:9}
 </style></head><body data-sem-botao-visual>
 <header><h1>💳 Pagamentos</h1></header>
 <main>
@@ -30,8 +30,8 @@ label{display:block;margin:8px 0 4px;color:var(--mut);font-size:14px}input,selec
     <p class="mut">Cobranças pagas no celular, do dia. Confira com o extrato do app InfinitePay (mesmo NSU e mesmo valor). Quem cobrou fica na coluna Operador.</p>
     <label>Dia</label><input type="date" id="tDia" style="max-width:220px">
     <div class="rolar"><table id="tConf"></table></div><p class="mut" id="tTot"></p></div>
-</main><div id="msg" hidden></div>
-<script src="/entrar.js"></script><script src="/menu.js"></script>
+</main><div id="msg" role="status" aria-live="polite" hidden></div>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ui.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const R$ = (n) => n == null ? '—' : Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

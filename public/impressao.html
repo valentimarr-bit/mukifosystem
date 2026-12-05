@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
-<title>Mukifo · Impressora</title><script src="/tema.js"></script>
+<title>Mukifo · Impressora</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif}
 header{background:var(--hdr);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}header h1{font-size:22px;margin:0;flex:1}
@@ -18,7 +18,7 @@ select,button{min-height:56px;font:inherit;border-radius:12px;border:1px solid v
   <div class="card"><div class="estado" id="estado">Parado</div><p class="mut" id="info"></p><button id="teste">Imprimir um teste</button></div>
   <div class="card"><b>Último cupom</b><div class="cupom" id="ultimo">—</div></div>
 </main>
-<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/rawbt.js"></script>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ui.js"></script><script src="/rawbt.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 let setores = [], timer = null, ocupado = false, total = 0;

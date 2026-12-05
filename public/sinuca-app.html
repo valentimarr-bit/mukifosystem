@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="icon" href="/icone.svg">
-<title>Sinuca do Mukifo</title><script src="/tema.js"></script><script src="/sinucaapp.js"></script>
+<title>Sinuca do Mukifo</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css"><script src="/sinucaapp.js"></script>
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif}
 main{max-width:640px;margin:0 auto;padding:14px 12px 90px}h1{font-size:26px;margin:6px 0 4px}
@@ -10,7 +10,7 @@ main{max-width:640px;margin:0 auto;padding:14px 12px 90px}h1{font-size:26px;marg
 input{width:100%;min-height:52px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt)}
 .pessoa{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}.pessoa:first-child{border-top:0}.pessoa div{flex:1;min-width:0;overflow-wrap:anywhere}.pessoa button{flex:none;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--acc);color:var(--on-acc);font:700 15px system-ui;padding:0 14px;cursor:pointer}
 .coroa{display:inline-block;background:var(--acc);color:var(--on-acc);border-radius:999px;padding:4px 12px;font-weight:700;font-size:15px}
-.erro{color:var(--bad)}#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:30}
+.erro{color:var(--bad)}#msg{position:fixed;left:12px;right:12px;top:calc(var(--hh,64px) + 8px);background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:30}
 </style></head><body data-sem-botao-visual>
 <main>
   <h1>🎱 Sinuca do Mukifo</h1>
@@ -46,7 +46,8 @@ input{width:100%;min-height:52px;font-size:18px;padding:8px 12px;border-radius:1
     <button class="btn sec" id="sair">Sair</button>
   </section>
 </main>
-<div id="msg" hidden></div>
+<div id="msg" role="status" aria-live="polite" hidden></div>
+<script src="/ui.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const aviso = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => (m.hidden = true), 3500); };
@@ -102,7 +103,7 @@ $('#busca').addEventListener('input', () => {
 });
 $('#pessoas').addEventListener('click', async (ev) => {
   const b = ev.target.closest('button[data-id]'); if (!b) return;
-  if (!confirm(`Passar o cargo de Diretor da sinuca para ${b.dataset.nome}?\n\nVocê deixa de ser diretor na hora.`)) return;
+  if (!await Ui.perguntar(`Passar o cargo de Diretor da sinuca para ${b.dataset.nome}?\n\nVocê deixa de ser diretor na hora.`)) return;
   b.disabled = true;
   try { const r = await api('/api/sinuca-app/diretor', { cliente_id: b.dataset.id }); aviso(`Pronto: ${r.diretor_nome} é o novo diretor.`); $('#busca').value = ''; $('#pessoas').innerHTML = ''; await carregar(); }
   catch (e) { aviso(e.message); b.disabled = false; }
