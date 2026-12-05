@@ -1,7 +1,7 @@
 // Regras de UX das telas de operação (KDS, BALCÃO, Salão) e do menu flutuante. Leem os arquivos de public/ como texto.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const ler = (f) => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8');
 const TELAS = ['producao.html', 'venda.html', 'salao.html'];
@@ -93,4 +93,16 @@ test('Ui.perguntar: título na 1ª linha e texto nas seguintes', () => {
   const u = ler('ui.js');
   assert.match(u, /const perguntar =/);
   assert.match(u, /PERIGO = \/apagar\|excluir/);
+});
+
+test('toda tela tem <style> fechado, </head> e <body> antes do conteúdo (senão a página abre em branco)', () => {
+  const todas = readdirSync(new URL('../public/', import.meta.url)).filter((f) => f.endsWith('.html'));
+  for (const t of todas) {
+    const h = ler(t);
+    assert.equal((h.match(/<style[ >]/g) || []).length, (h.match(/<\/style>/g) || []).length, t + ': <style> sem </style>');
+    assert.ok(/<body[ >]/.test(h) && h.indexOf('<body') > h.lastIndexOf('</style>', h.indexOf('<body')) - 1, t + ': falta <body>');
+    const corpo = h.slice(h.indexOf('<body'));
+    assert.doesNotMatch(h.slice(0, h.indexOf('<body')), /<header[ >]|<main[ >]/, t + ': conteúdo dentro do <head>');
+    assert.ok(corpo.length > 20, t);
+  }
 });
