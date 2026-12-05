@@ -80,3 +80,11 @@ test('API: cadastro, FEITO de produção entra no estoque uma vez só, desfazer 
   assert.match(ch.corpo.texto, /de pré-produção/);
   assert.equal((await chamar(env, '/api/atividades', undefined, undefined, {})).status, 401);
 });
+
+test('horário limite é opcional: vazio vira "sem limite" (não conta como meia-noite)', async () => {
+  const { minutos } = await import('../src/dominio/atividades.js');
+  assert.equal(minutos(''), null);
+  assert.equal(minutos(null), null);
+  assert.equal(minutos('18:30'), 18 * 60 + 30);
+  assert.equal(minutos('00:00'), 0);
+});

@@ -7,16 +7,16 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 ### Entrar e quem vê o quê
 - **Sem login, ninguém entra na gestão.** Abrindo o endereço do sistema, aparece a tela **Entrar** (`/entrar.html`): nome e senha. Quem é cliente toca em **"📱 Sou cliente: fazer pedido"** e vai para o app do cliente.
 - **Entrar com Google (equipe):** na tela Entrar, o botão oficial **"Entrar com Google"** (embaixo de "ou") entra com a conta Google. Só entra quem **já está cadastrado** com esse e-mail (o dono cadastra na aba Conta) e com o login ativo; o sistema **não cria login** sozinho. Se o e-mail não estiver cadastrado, aparece: "Esse e-mail Google não está cadastrado na equipe. Peça ao dono para cadastrar." Quem entra com Google não precisa trocar a senha provisória. O botão só aparece quando o Google está ligado (veja "Como ligar o Google" abaixo) e não aparece no primeiro acesso.
-- **Quatro cargos:** **Superadmin** (o dono; vê tudo), **Gestor** (o que o superadmin liberar; por padrão quase tudo, menos Desempenho, Financeiro e Excel), **Caixa** (por padrão só **Venda** e **Produção**) e **Operacional** (por padrão só **Produção** e **Tarefas e produções**). O servidor também bloqueia: esconder o botão não é o único cuidado.
+- **Quatro cargos:** **Superadmin** (o dono; vê tudo), **Gestor** (o que o superadmin liberar; por padrão quase tudo, menos Desempenho, Financeiro e Excel), **Caixa** (por padrão só **Venda** e **Produção**) e **Operacional** (por padrão só **Produção** e **Tarefas e Produções**). O servidor também bloqueia: esconder o botão não é o único cuidado.
 - Depois de entrar, cada um cai na **tela inicial** (`/inicio.html`): saudação ("Bom dia, nome"), uma frase do dia, a **previsão do tempo dos próximos 3 dias** em Porto Alegre, o quanto renderam as **últimas 3 mesmas-dias-da-semana** (só para quem já vê números) e os botões grandes só do que pode usar.
-- **Nomes das telas:** **BALCÃO** (venda; a entrega de pedidos do app é a aba Retirada dele), **KDS** (pedidos para preparar), **Tarefas e produções** e **Impressora**.
+- **Nomes das telas:** **BALCÃO** (venda; a entrega de pedidos do app é a aba Retirada dele), **KANBAN** (pedidos para preparar), **KDS** (a TV do bar), **Tarefas e Produções** e **Impressora**.
 - **Mensagem de boas-vindas (Início):** cada pessoa vê o próprio nome, um elogio e um comentário do dia (como foi a última sexta, feriado chegando, chuva ou calor). Muda todos os dias.
 - **Meta do dia (Início, só para quem vê números):** barra com quanto já vendeu hoje contra a meta (média das últimas semanas do mesmo dia). Medalhas: 🥉 metade da meta, 🥈 meta batida, 🥇 20% acima. Aparece 🔥 quando as vendas crescem semana após semana.
 - **Clima:** vem da Open-Meteo, no endereço do bar (Rua Mariante 627). Se precisar ajustar o ponto, o superadmin cadastra os segredos CLIMA_LAT e CLIMA_LON na Cloudflare.
 - **Promoção no BALCÃO:** produtos em promoção aparecem com selo 🔥 PROMOÇÃO, borda laranja e o preço normal riscado.
 - **Fechar o caixa (Financeiro → Caixa):** depois de fechar, o sistema pergunta se quer imprimir as tarefas de amanhã.
 - **Calendário de feriados:** o sistema já traz os feriados (nacionais, Carnaval, Sexta-feira Santa, Corpus Christi, Navegantes e Farroupilha). No Início, a tabela das semanas marca “🎉 Feriado” nos dias que foram feriado. Na Gestão, em 🌧️ Feriados e dias de chuva, há a lista dos próximos feriados com o botão +25% para comprar mais naquele dia.
-- **Pessoas preparando (KDS):** no topo do KDS, use − e + para dizer quantas pessoas estão preparando agora; o número muda na hora e o tempo mostrado ao cliente se ajusta.
+- **Pessoas preparando (KANBAN):** no topo do KANBAN, use − e + para dizer quantas pessoas estão preparando agora; o número muda na hora e o tempo mostrado ao cliente se ajusta.
 - **Últimas semanas (Início):** a tabela mostra as últimas 6 vezes do mesmo dia da semana (ex.: sextas). Toque em 3, 6, 8 ou 12 para ver mais ou menos; o aparelho lembra. Cada dia mostra um ícone do clima que fez naquele dia (☀️, 🌧️…), para você comparar o faturamento com o tempo.
 - **Impressora por categoria:** na tela 🖨️ Impressora, no topo, escolha em qual impressora sai cada categoria (Drinks → Bar, Porções → Cozinha…). Também dá para fazer em Gestão → Produtos → 🗂️ Categorias e impressora.
 - **Senha provisória:** login criado pelo dono (ou senha redefinida por ele) obriga a pessoa a criar a própria senha no primeiro acesso. Senhas fáceis como 123456 não são aceitas como senha definitiva.
@@ -203,13 +203,13 @@ Tela `/salao.html` (menu **🪑 Salão (mesas)**), feita para o celular do garç
 - O cliente é avisado quando o pedido fica pronto: vibração e som na tela, e notificação no celular quando os avisos push estão configurados.
 - No balcão, a entrega confere o **QR** do cliente. Pedido do app que ainda não foi pago aparece como **não pago**: não entregue.
 
-## 5.1. Tarefas e produções {modulo=atividades,producao}
-Tela `/atividades.html` (menu **✅ Tarefas e produções**), feita para o celular.
+## 5.1. Tarefas e Produções {modulo=atividades,producao}
+Tela `/atividades.html` (menu **✅ Tarefas e Produções**), feita para o celular.
 - **Hoje:** as atividades do dia em ordem de prioridade e horário limite, com o tempo e quem pode fazer. Produção mostra quanto fazer (a mesma quantidade da lista de produção). Toque em **✅ FEITO**, escolha quem fez (e, na produção, quanto saiu): fica gravada a hora e a pessoa. Atividade que passou do horário e não foi feita fica **vermelha**.
 - **Produção feita entra no estoque** (e, se o item tiver ficha de produção, os ingredientes saem). Marcar FEITO de novo não duplica; **Desfazer** devolve o estoque com um lançamento contrário (nada é apagado).
 - **Amanhã: quem chega:** o sistema soma o tempo de cada atividade, divide entre quem pode fazer (maior prioridade primeiro, quem está mais livre pega) e conta para trás a partir do horário limite. Mostra a hora de chegada de cada pessoa e o que cada um faz. O mesmo resumo aparece no **Caixa do dia** (Fechar o caixa): "Amanhã: Vinícius 16:40, Alemão 17:20 (2 h 10 de pré-produção)".
 - **🍽️ Comida da equipe:** escolha o prato e quantos. O estoque sai pela ficha, sem venda; o custo aparece no Financeiro → Resultado do mês como "Comida da equipe (consumo interno)".
-- **⚙️ Cadastro** (módulo Atividades; o Dono sempre): **Equipe** é só uma lista de nomes, sem login. **Atividades**: nome, tipo (tarefa com tempo fixo, ou produção com minutos por unidade do item), horário limite, prioridade (1 = primeiro), dias da semana e quem pode fazer (nenhum marcado = qualquer um). Desativar tira da lista sem apagar o histórico.
+- **⚙️ Cadastro** (módulo Atividades; o Dono sempre): **Equipe** é só uma lista de nomes, sem login. **Atividades**: nome, tipo (tarefa com tempo fixo, ou produção com minutos por unidade do item), horário limite (opcional: sem ele a atividade nunca fica atrasada e, para calcular quem chega, conta como 18:00), prioridade (1 = primeiro), dias da semana e quem pode fazer (nenhum marcado = qualquer um). Desativar tira da lista sem apagar o histórico.
 
 - **Opcional e foto (cadastro da tarefa):** marque **Tarefa opcional** para ela não ficar atrasada nem mexer no horário de chegada. Em **Foto ao concluir** escolha sem foto, opcional ou **obrigatória** (a tarefa só conclui com foto, tirada na hora pelo celular). A foto fica no FEITO do dia: toque em **📷 Ver foto**. O gestor pode ver as tarefas realizadas de outros dias em **Ver outro dia**.
 - **Imprimir as tarefas de amanhã:** na aba **Amanhã: quem chega**, o botão **🖨️ Imprimir tarefas de amanhã** abre a impressão do celular ou do computador.
@@ -221,7 +221,7 @@ No topo de `/producao.html`: **👥 − / +** = quantas pessoas estão preparand
 - A estimativa olha a **fila do dia**: o tempo dos itens ainda não prontos dos pedidos pagos antes, mais o do pedido, dividido pelas **pessoas preparando** (👥 no topo da Produção) e multiplicado pelo **fator do dia** (tempo real ÷ estimado dos últimos 10 pedidos prontos, entre 0,5 e 2). Assim, atraso ou adiantamento corrige os próximos sem virar bola de neve.
 - No app, antes de pedir: "⏱ Fica pronto em X min". Depois de pagar: "Fica pronto por volta de 21:40" (a estimativa fica gravada no pedido). No balcão, a mensagem de venda fechada mostra o número e o tempo.
 
-### Telão (TV) — `/telao.html`
+### KDS (TV) — `/telao.html`
 Página pública para a TV do bar: colunas **Preparando** e **Pronto — retire!** só com os números dos pedidos (nada de nome ou valor). Um bipe curto quando um número fica pronto (toque uma vez em "Tocar som"); o número some 3 minutos depois de retirado.
 
 ### Impressão por setor — `/impressao.html`
@@ -238,7 +238,7 @@ Página pública para a TV do bar: colunas **Preparando** e **Pronto — retire!
 - **Me avisa no WhatsApp (sem conta):** depois de pagar, a tela do QR mostra o botão verde **📲 Me avisa no WhatsApp quando ficar pronto** e uma caixa opcional "Quero receber novidades, promoções e convites". O WhatsApp abre com `MUKIFO <código>`; o cliente só toca em Enviar. O bar responde "Fechado! Te aviso aqui quando o pedido ficar pronto" e, quando a Produção marca o pedido (ou um item) como pronto, manda o aviso. Com isso o número fica **confirmado** e entra na lista de contatos (tabela `contato_whats`); só quem marcou a caixa entra nas novidades. Quem responder **SAIR** sai das novidades. Sem o WhatsApp ligado (`WHATSAPP_NUMERO`), o botão não aparece.
 - **Pedidos desligados:** quando o Dono desliga o módulo **Venda**, o app mostra a faixa "Os pedidos pelo celular estão desligados agora. Peça no balcão." e o botão fica como "Pedidos desligados". Pedido novo, pagar com saldo e recarga são recusados. Pedido que já foi pago continua valendo (status, QR e retirada).
 - **Vários pedidos:** com um pedido feito, o cliente continua no cardápio e pode fazer outros. O botão 🧾 no topo mostra os pedidos abertos (fica verde quando algum está pronto); tocando, volta para o QR. O aviso de "pronto" toca mesmo com o cliente olhando o cardápio.
-- **Botão voltar do celular:** volta um passo (do carrinho ou do pedido para o cardápio, do setor para a lista de setores). Só sai do app quando já está no começo do cardápio.
+- **Botão voltar do celular:** volta um passo (do carrinho ou do pedido para o cardápio, da categoria para a lista de categorias). Só sai do app quando já está no começo do cardápio.
 - **Carteira:** saldo pré-pago por recarga via Pix. O saldo pode ser usado nos pedidos e na inscrição de campeonatos.
 - **Níveis de cliente:** não aparecem mais no app do cliente (cartão de convite, nível no botão e tela de níveis). O cálculo continua por trás e o painel Clientes ainda mostra. Nunca aparecem pontos ou valores gastos.
 - Atalhos no topo: 🏆 campeonato e 🎱 fila da sinuca.

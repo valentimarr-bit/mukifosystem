@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-04 — **Nomes**: Pedidos para preparar agora é **KANBAN** (antes estava como KDS); a TV é o **KDS**; "Setores" do cardápio (Balcão e app do cliente) virou **Categorias**; **horário limite das tarefas é opcional**.
 - 2026-12-05 — **Início**: cada dia da tabela das últimas semanas mostra o ícone do clima daquele dia (tempo e temperatura máxima).
 - 2026-12-05 — **Clima no endereço do bar**: a previsão e o histórico agora usam a localização da Rua Mariante 627 (Rio Branco), não mais o centro da cidade. Fonte: Open-Meteo (grátis, tem histórico); ajuste fino pelos segredos CLIMA_LAT e CLIMA_LON.
 - 2026-12-05 — **Meta do dia (Início)**: barra de progresso com a meta (média das últimas semanas), medalhas 🥉🥈🥇 e “🔥 N semanas seguidas crescendo”.

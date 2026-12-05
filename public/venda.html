@@ -100,7 +100,7 @@ const prodBtn = (p) => `<button class="prod${p.restam === 0 ? ' fim' : ''}${p.pr
 function desenharCardapio() {
   const q = sem(busca.trim()), cab = $('#cabset');
   if (q) { cab.hidden = true; $('#grade').innerHTML = cardapio.flatMap((c) => c.produtos.map((p) => ({ ...p, _s: c.nome }))).filter((p) => sem(p.nome).includes(q) || sem(p._s).includes(q)).map(prodBtn).join('') || '<p class="mut">Nenhum produto com esse nome.</p>';
-  } else if (cat >= 0 && cardapio[cat]) { cab.hidden = false; cab.innerHTML = `<button class="volta" id="bSetores">← Setores</button><b>${EMOJI[cardapio[cat].nome] ?? '🍽️'} ${esc(cardapio[cat].nome)}</b>`; $('#grade').innerHTML = cardapio[cat].produtos.map(prodBtn).join('');
+  } else if (cat >= 0 && cardapio[cat]) { cab.hidden = false; cab.innerHTML = `<button class="volta" id="bSetores">← Categorias</button><b>${EMOJI[cardapio[cat].nome] ?? '🍽️'} ${esc(cardapio[cat].nome)}</b>`; $('#grade').innerHTML = cardapio[cat].produtos.map(prodBtn).join('');
   } else { cat = -1; cab.hidden = true; $('#grade').innerHTML = cardapio.map((c, i) => `<button class="setor" data-i="${i}"><span>${EMOJI[c.nome] ?? '🍽️'}</span>${esc(c.nome)}<small>${c.produtos.length} ${c.produtos.length === 1 ? 'item' : 'itens'}</small></button>`).join(''); }
 }
 function desenharComanda() {

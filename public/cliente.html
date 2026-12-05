@@ -151,7 +151,7 @@ function desenhar() {
   const q = sem(busca.trim()), cab = $('#cabset');
   if (q) { const ach = cardapio.flatMap((c) => c.produtos).filter((p) => sem(p.nome).includes(q) || sem(setorDe.get(p.id)).includes(q)); cab.hidden = true;
     $('#lista').innerHTML = ach.map(prodCard).join('') || '<p class="mut" style="grid-column:1/-1;padding:20px 0">Nenhum produto com esse nome.</p>';
-  } else if (cat >= 0 && cardapio[cat]) { cab.hidden = false; cab.innerHTML = `<button class="volta" id="bSetores">← Setores</button><b>${EMOJI[cardapio[cat].nome] ?? '🍽️'} ${esc(cardapio[cat].nome)}</b>`; $('#lista').innerHTML = cardapio[cat].produtos.map(prodCard).join('');
+  } else if (cat >= 0 && cardapio[cat]) { cab.hidden = false; cab.innerHTML = `<button class="volta" id="bSetores">← Categorias</button><b>${EMOJI[cardapio[cat].nome] ?? '🍽️'} ${esc(cardapio[cat].nome)}</b>`; $('#lista').innerHTML = cardapio[cat].produtos.map(prodCard).join('');
   } else { cat = -1; cab.hidden = true; $('#lista').innerHTML = cardapio.map((c, i) => `<button class="setor" data-i="${i}"><span>${EMOJI[c.nome] ?? '🍽️'}</span>${esc(c.nome)}<small>${c.produtos.length} ${c.produtos.length === 1 ? 'item' : 'itens'}</small></button>`).join(''); }
   barra();
 }
