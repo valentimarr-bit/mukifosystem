@@ -1,5 +1,8 @@
 # Andamento
 
+## 2026-12-05 — correção do torneio.html
+- Feito: a Mesa do campeonato estava em branco em produção (meu erro no commit da vitória do campeonato: faltou `</style>`). Corrigido, com teste que varre todas as telas.
+
 ## 2026-12-05 — UX/UI em todas as telas
 - Feito: `ui.css`/`ui.js` em todas as telas da equipe e do cliente; 18 `confirm()` trocados pelo quadro do sistema (`Ui.perguntar`); avisos fixos embaixo passaram para o topo; botões de 40 px subiram para 44 px; testes em `test/ux_telas.test.js` conferem tudo (inclusive que o JavaScript de cada tela continua válido). 383 testes passando.
 - Próximo: testar no celular do bar; auditar a tela de Gestão por dentro (1270 linhas, ainda com muito estilo repetido).
