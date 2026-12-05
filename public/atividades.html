@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
-<title>Mukifo · Tarefas e produções</title><script src="/tema.js"></script>
+<title>Mukifo · Tarefas e produções</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif;padding-bottom:40px}
 header{background:var(--hdr);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}header h1{font-size:22px;margin:0;flex:1}
@@ -15,7 +15,7 @@ dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);bord
 input,select{width:100%;min-height:50px;font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);margin:4px 0 10px}label{color:var(--mut);font-size:15px;display:block}
 .dias{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}.dias label{display:flex;align-items:center;gap:4px;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:6px 10px}.dias input{width:22px;min-height:22px;margin:0}
 .cheg{font-size:30px;font-weight:900}.linha{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0}
-.erro{color:var(--bad,#ff8a80);min-height:22px}#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:20}
+.erro{color:var(--bad,#ff8a80);min-height:22px}#msg{position:fixed;left:12px;right:12px;top:calc(var(--hh,64px) + 8px);background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:20}
 @media print{header,.abas,#msg,button,dialog,#hojeData{display:none!important}body{background:#fff;color:#000}}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style></head><body data-sem-botao-visual>
@@ -50,9 +50,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 <dialog id="dComida"><h2 style="margin-top:0">🍽️ Comida da equipe</h2><p class="mut">Baixa o estoque pela ficha do prato, sem venda. Entra no financeiro como consumo interno.</p>
   <label>Prato</label><select id="cPrato"></select><label>Quantos pratos</label><input id="cQtd" inputmode="numeric" value="1">
   <div class="erro" id="cErro"></div><button class="btn prim" id="cOk">Registrar</button><button class="btn sec" id="cFechar" style="margin-top:8px">Voltar</button></dialog>
-<div id="msg" hidden></div>
+<div id="msg" role="status" aria-live="polite" hidden></div>
 <script src="/entrar.js"></script>
-<script src="/menu.js"></script>
+<script src="/menu.js"></script><script src="/ui.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
@@ -74,7 +74,7 @@ function desenharHoje() {
     <h2>${esc(a.nome)}${a.opcional ? ' <span class="mut">(opcional)</span>' : ''}${a.foto_modo === 'obrigatoria' ? ' 📷' : ''}</h2>
     <div><span class="limite">${a.atrasada ? '⚠ Atrasada · ' : ''}até ${esc(a.horario_limite)}</span> <span class="mut">· ${a.minutos_dia ? dur(a.minutos_dia) : '—'}${a.tipo === 'producao' ? (a.quantidade_sugerida > 0 ? ` · fazer ${fmt(a.quantidade_sugerida)} ${esc(a.embalagem || '')}` : ' · estoque cheio, nada a produzir agora') : ''}</span></div>
     <div class="mut">${a.pessoas.length ? 'Quem faz: ' + a.pessoas.map((p) => esc(p.nome)).join(', ') : 'Qualquer pessoa'}</div>
-    ${a.feita ? `<div>${a.feita.tem_foto ? `<button class="btn sec" data-foto="${a.id}" style="width:auto;min-height:40px;padding:0 12px;margin-right:8px">📷 Ver foto</button>` : ''}✔ Feito${a.feita.feito_por ? ' por <b>' + esc(a.feita.feito_por) + '</b>' : ''} às ${hora(a.feita.feito_em)}${a.feita.quantidade != null ? ` · ${fmt(a.feita.quantidade)} ${esc(a.embalagem || '')}` : ''} <button class="btn sec" data-desfazer="${a.id}" style="width:auto;min-height:40px;padding:0 12px;margin-left:6px">Desfazer</button></div>`
+    ${a.feita ? `<div>${a.feita.tem_foto ? `<button class="btn sec" data-foto="${a.id}" style="width:auto;min-height:44px;padding:0 12px;margin-right:8px">📷 Ver foto</button>` : ''}✔ Feito${a.feita.feito_por ? ' por <b>' + esc(a.feita.feito_por) + '</b>' : ''} às ${hora(a.feita.feito_em)}${a.feita.quantidade != null ? ` · ${fmt(a.feita.quantidade)} ${esc(a.embalagem || '')}` : ''} <button class="btn sec" data-desfazer="${a.id}" style="width:auto;min-height:44px;padding:0 12px;margin-left:6px">Desfazer</button></div>`
       : `<button class="btn" data-feito="${a.id}">✅ FEITO</button>`}</div>`).join('') || '<p class="mut">Nenhuma atividade para hoje. Cadastre na aba ⚙️ Cadastro.</p>';
 }
 async function carregarHoje() { try { const dv = $('#diaVer').value; dados = await api('/api/atividades' + (dv ? '?dia=' + dv : '')); desenharHoje(); } catch (e) { $('#hojeLista').innerHTML = `<p class="erro">${esc(e.message)}</p>`; } }
@@ -83,7 +83,7 @@ $('#hojeLista').onclick = async (e) => {
   const vf = e.target.closest('[data-foto]');
   if (vf) { try { const r = await fetch(`/api/atividades/${vf.dataset.foto}/foto?dia=${dados.dia}`, { headers: { authorization: 'Bearer ' + Mukifo.token() } }); if (!r.ok) throw new Error('Sem foto.'); window.open(URL.createObjectURL(await r.blob())); } catch (er) { aviso(er.message); } return; }
   const f = e.target.closest('[data-feito]'), d = e.target.closest('[data-desfazer]');
-  if (d) { if (!confirm('Desfazer o FEITO? Se for produção, o estoque volta.')) return; try { dados = await api(`/api/atividades/${d.dataset.desfazer}/desfazer`, { dia: dados.dia }); desenharHoje(); } catch (er) { aviso(er.message); } return; }
+  if (d) { if (!await Ui.perguntar('Desfazer o FEITO? Se for produção, o estoque volta.')) return; try { dados = await api(`/api/atividades/${d.dataset.desfazer}/desfazer`, { dia: dados.dia }); desenharHoje(); } catch (er) { aviso(er.message); } return; }
   if (!f) return; atual = dados.atividades.find((a) => a.id === Number(f.dataset.feito));
   $('#fTitulo').textContent = atual.nome; $('#fErro').textContent = '';
   fotoB64 = null; $('#fFoto').value = ''; $('#fFotoOk').textContent = ''; $('#fFotoBox').hidden = atual.foto_modo === 'nao'; $('#fFotoTxt').textContent = atual.foto_modo === 'obrigatoria' ? 'Foto obrigatória: tire a foto para concluir' : 'Foto (opcional)';
@@ -140,7 +140,7 @@ function abrirAt(a) {
   $('#aSalvar').onclick = async () => { const marc = (s) => [...document.querySelectorAll(s + ' input:checked')].map((i) => Number(i.value));
     const c = { nome: $('#aNome').value, tipo: $('#aTipo').value, minutos: Number($('#aMin').value), insumo_id: Number($('#aInsumo').value), minutos_por_unidade: $('#aPorUn').value, horario_limite: $('#aLimite').value, prioridade: Number($('#aPrio').value), opcional: $('#aOpc').checked, foto_modo: $('#aFoto').value, dias: marc('#aDias'), pessoas: marc('#aPessoas') };
     try { await api(novo ? '/api/atividades' : '/api/atividades/' + a.id, c, novo ? 'POST' : 'PUT'); $('#dAt').close(); carregarCadastro(); carregarHoje(); } catch (e) { $('#aErro').textContent = e.message; } };
-  $('#aDesativar').onclick = async () => { if (!confirm('Desativar essa atividade?')) return; try { await api('/api/atividades/' + a.id, null, 'DELETE'); $('#dAt').close(); carregarCadastro(); carregarHoje(); } catch (e) { $('#aErro').textContent = e.message; } };
+  $('#aDesativar').onclick = async () => { if (!await Ui.perguntar('Desativar essa atividade?')) return; try { await api('/api/atividades/' + a.id, null, 'DELETE'); $('#dAt').close(); carregarCadastro(); carregarHoje(); } catch (e) { $('#aErro').textContent = e.message; } };
   $('#dAt').showModal();
 }
 $('#atNova').onclick = () => abrirAt(null);

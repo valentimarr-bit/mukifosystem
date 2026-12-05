@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mukifo — Gestão</title>
 <meta name="theme-color" content="#000000">
-<script src="/tema.js"></script>
+<script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
 <script src="/fotos.js"></script>
 <script src="/planilhas.js" defer></script>
 <script src="/financeiro.js" defer></script>
@@ -61,7 +61,7 @@
   .navg::-webkit-scrollbar { display:none; }
   .navg button { flex:0 0 auto; white-space:nowrap; background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:10px 14px; font-size:16px; font-weight:600; cursor:pointer; min-height:46px; }
   .navg button[aria-pressed=true] { background:var(--acc); color:var(--on-acc); border-color:var(--acc); }
-  .navg.sub button { min-height:38px; padding:6px 12px; font-size:14px; font-weight:500; border-radius:999px; }
+  .navg.sub button { min-height:44px; padding:6px 12px; font-size:14px; font-weight:500; border-radius:999px; }
   #grupos button { flex:1 1 0; min-width:0; text-align:center; display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 4px; line-height:1.15; }
   #grupos button span { font-size:20px; } #grupos button small { font-size:12.5px; font-weight:600; }
   /* celular: o cabeçalho rola junto (antes ele cobria os produtos) e o estoque vira cartões */
@@ -128,7 +128,7 @@
 </style>
 </head>
 <body data-sem-botao-visual>
-<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ordenar.js"></script>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ui.js"></script><script src="/ordenar.js"></script>
 <header>
   <b>MUKIFO</b>
   <div class="navg" id="grupos"></div><div class="navg sub" id="subabas"></div>
@@ -661,7 +661,7 @@ $('#prodCamera').addEventListener('change', () => { const f = $('#prodCamera').f
 
 $('#prodExcluir').addEventListener('click', async () => {
   if (!pEdit?.id) return;
-  if (!confirm(`Excluir "${pEdit.nome}"?\n\nSe já foi vendido, ele vai para Arquivados e pode voltar.\nSe nunca foi vendido, é apagado de vez.`)) return;
+  if (!await Ui.perguntar(`Excluir "${pEdit.nome}"?\n\nSe já foi vendido, ele vai para Arquivados e pode voltar.\nSe nunca foi vendido, é apagado de vez.`)) return;
   $('#prodExcluir').disabled = true;
   try {
     const r = await chamar('/api/produtos/' + pEdit.id, 'DELETE');
@@ -806,7 +806,7 @@ $('#promoLista').addEventListener('click', async (ev) => {
       const r = await chamar('/api/promocoes/' + a.dataset.alternarPromo, 'PUT', { ativo: a.dataset.ativo === '1' });
       promosDoProduto = r.promocoes;
     } else if (d) {
-      if (!confirm('Apagar esta promoção?')) return;
+      if (!await Ui.perguntar('Apagar esta promoção?')) return;
       const r = await chamar('/api/promocoes/' + d.dataset.apagarPromo, 'DELETE');
       promosDoProduto = r.promocoes;
     } else return;
@@ -946,7 +946,7 @@ async function carregarCombos() {
     || '<tr><td colspan="6" class="mut">Nenhum combo ainda. Toque em “Novo combo”.</td></tr>';
 }
 function desenharCombo() {
-  $('#cbItens').innerHTML = cbItens.map((i, n) => `<div class="bar"><span style="flex:1">${esc(i.nome)}</span><button class="btn" data-cbq="${n}" data-d="-1">−</button><b>${i.quantidade}</b><button class="btn" data-cbq="${n}" data-d="1">+</button></div>`).join('') || '<p class="mut">Nenhum produto ainda.</p>';
+  $('#cbItens').innerHTML = cbItens.map((i, n) => `<div class="bar"><span style="flex:1">${esc(i.nome)}</span><button class="btn" data-cbq="${n}" data-d="-1" aria-label="Tirar um">−</button><b>${i.quantidade}</b><button class="btn" data-cbq="${n}" data-d="1" aria-label="Pôr mais um">+</button></div>`).join('') || '<p class="mut">Nenhum produto ainda.</p>';
   const custo = custoCombo(cbItens), preco = parseFloat(String($('#cbPreco').value).replace(',', '.')) || 0;
   $('#cbCusto').textContent = `Custo: ${brl(custo)}${preco ? ' · lucro: ' + brl(preco - custo) : ''}`;
 }
@@ -1021,7 +1021,7 @@ async function carregarEmailSistema() {
 }
 $('#cardEmailSistema').addEventListener('click', async (ev) => {
   if (ev.target.closest('#emDesligar')) {
-    if (!confirm('Desligar o Gmail do bar? Os códigos de senha deixam de sair por ele.')) return;
+    if (!await Ui.perguntar('Desligar o Gmail do bar? Os códigos de senha deixam de sair por ele.')) return;
     try { await chamarConta('/api/email/google/desconectar', {}, 'POST'); msgConta('Gmail desligado.'); carregarEmailSistema(); } catch (e) { msgConta(e.message, 'neg'); }
   } else if (ev.target.closest('#emTeste')) {
     try { const r = await chamarConta('/api/email/teste', {}, 'POST'); msgConta('Teste enviado para ' + r.para + '. Veja a caixa de entrada (e o spam).'); } catch (e) { msgConta(e.message, 'neg'); }
@@ -1044,7 +1044,7 @@ async function carregarVenda() {
 $('#abrirVisual').onclick = () => window.Tema.painel();
 $('#tempoSalvar').onclick = async () => { try { const r = await fetch('/api/venda/tempo-padrao', { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + window.Mukifo.token() }, body: JSON.stringify({ minutos: lerNumero($('#tempoPadrao').value) }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'Erro ' + r.status); msgConta('Tempo padrão salvo.'); } catch (er) { msgConta(er.message, 'neg'); } };
 $('#modoTeste').onchange = async (e) => { try { const r = await fetch('/api/teste', { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + window.Mukifo.token() }, body: JSON.stringify({ ativo: e.target.checked }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'Erro ' + r.status); msgConta(e.target.checked ? 'Modo teste LIGADO: pagamentos simulados.' : 'Modo teste desligado.'); location.reload(); } catch (er) { msgConta(er.message, 'neg'); e.target.checked = !e.target.checked; } };
-$('#zerarTestes').onclick = async () => { if (!confirm('Apagar TODOS os pedidos e vendas de teste? Não dá para desfazer.')) return; try { const r = await fetch('/api/zerar-testes', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + window.Mukifo.token() }, body: JSON.stringify({ confirmar: 'ZERAR' }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); msgConta('Testes zerados: ' + (j.apagado?.pedido ?? 0) + ' pedidos apagados.'); } catch (er) { msgConta(er.message, 'neg'); } };
+$('#zerarTestes').onclick = async () => { if (!await Ui.perguntar('Apagar TODOS os pedidos e vendas de teste? Não dá para desfazer.')) return; try { const r = await fetch('/api/zerar-testes', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + window.Mukifo.token() }, body: JSON.stringify({ confirmar: 'ZERAR' }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); msgConta('Testes zerados: ' + (j.apagado?.pedido ?? 0) + ' pedidos apagados.'); } catch (er) { msgConta(er.message, 'neg'); } };
 $('#travaEstoque').onchange = async (e) => { try { await chamarConta('/api/venda/trava', { ativa: e.target.checked }, 'PUT'); msgConta(e.target.checked ? 'Trava de estoque ligada.' : 'Trava de estoque desligada: vai vender mesmo sem estoque.'); } catch (er) { msgConta(er.message, 'neg'); e.target.checked = !e.target.checked; } };
 $('#pixSalvar').onclick = async () => { try { await chamarConta('/api/venda/pix', { chave: $('#pixChave').value, nome: $('#pixNome').value, cidade: $('#pixCidade').value }, 'PUT'); msgConta('Pix salvo.'); } catch (e) { msgConta(e.message, 'neg'); } };
 $('#rotSalvar').onclick = async () => { try { await chamarConta('/api/venda/roteamento', { modo: $('#modoRot').value }, 'PUT'); msgConta('Escolha da maquininha salva.'); } catch (e) { msgConta(e.message, 'neg'); } };

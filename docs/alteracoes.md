@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-05 — UX/UI em **todas** as telas da equipe e do cliente: estilos comuns (`ui.css`: foco visível, movimento reduzido), quadro de confirmação próprio no lugar do `confirm()` do navegador (Tarefas, Mesas, Pix, Campeonato, Gestão, Fila da sinuca), avisos no alto da tela (iFood, Fiscal, Pagamentos, Pix, Mesas, Campeonato, Tarefas), botões mínimos de 44 px, rótulos de leitor de tela nos botões − e +.
 - 2026-12-04 — UX das telas de operação (plano em `docs/plano-ux.md`): **menu flutuante ☰ Menu** em todas as telas da equipe, com todas as telas por categoria; KDS (mais antigo primeiro, atraso em 2 níveis, som avisa se mudo, botão “Desfazer” corrigido, textos claros); BALCÃO (aviso no topo, Cobrar sempre à vista no celular, botão com valor, ×N no produto, ← Voltar ao Salão, confirmação própria); Salão (confirma antes de abrir mesa, filtro Todas/Ocupadas/Livres, mesa longa em vermelho, Mais…, criar/tirar mesa só gerente — também no servidor). Arquivos novos: `public/ui.css`, `public/ui.js`.
 
 - 2026-12-05 — **Início**: cada dia da tabela das últimas semanas mostra o ícone do clima daquele dia (tempo e temperatura máxima).

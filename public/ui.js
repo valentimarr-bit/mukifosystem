@@ -13,5 +13,9 @@ window.Ui = (() => {
     d.addEventListener('close', () => { d.remove(); resolve(r); });
     document.body.appendChild(d); d.showModal();
   });
-  return { confirmar, medir };
+  /** Troca direta do confirm() do navegador: a 1ª linha vira o título e o resto o texto. Ações de apagar/tirar ficam em vermelho. */
+  const PERIGO = /apagar|excluir|desligar|tirar|remover|desfazer|ignorar|zerar|cancelar|sair|liberar|passar o cargo/i;
+  const perguntar = (msg, ok) => { const [t, ...r] = String(msg).split('\n'); const resto = r.join(' ').trim();
+    return confirmar(t.length > 70 && !resto ? 'Confirmar?' : t, t.length > 70 && !resto ? t : resto, ok || (PERIGO.test(t) ? 'Sim, confirmar' : 'Confirmar'), PERIGO.test(t)); };
+  return { confirmar, perguntar, medir };
 })();

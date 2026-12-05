@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
-<title>Mukifo · Mesas e fila da sinuca</title><script src="/tema.js"></script>
+<title>Mukifo · Mesas e fila da sinuca</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif}
 header{background:var(--hdr);padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5}header h1{margin:0;font-size:21px;flex:1}
@@ -13,12 +13,12 @@ main{max-width:760px;margin:0 auto;padding:0 12px 90px}.card{background:var(--ca
 .chave{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}.rod{min-width:210px;display:flex;flex-direction:column;justify-content:space-around;gap:10px;scroll-snap-align:start}.rod>h4{margin:0;text-align:center;color:var(--mut);font-size:14px;letter-spacing:.05em}
 .jg{background:var(--input);border:1px solid var(--line);border-radius:12px;overflow:hidden}.jg.vivo{border-color:var(--warn,#ffb347);box-shadow:0 0 0 2px var(--warn,#ffb347)}.jg .l{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;font-size:16px}.jg .l+.l{border-top:1px solid var(--line)}.jg .l.v{font-weight:800;color:var(--ok)}.jg .l.vazio{color:var(--mut);font-style:italic}.jg .m{font-size:12px;color:var(--mut);padding:0 10px 6px}
 .pos{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.pos:first-of-type{border-top:0}.pos .n{width:34px;font-weight:800;text-align:center}.pos .p{flex:1;min-width:0;overflow-wrap:anywhere}.pos .pt{font-weight:800}
-select,input{width:100%;min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt)}#msg{position:fixed;left:12px;right:12px;bottom:12px;background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:9}
+select,input{width:100%;min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt)}#msg{position:fixed;left:12px;right:12px;top:calc(var(--hh,64px) + 8px);background:var(--hdr);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;z-index:9}
 .erro{color:var(--bad)}.pixbox{text-align:center}.pixbox img{width:min(260px,70vw);border-radius:12px;background:#fff;padding:8px}.pixbox code{display:block;word-break:break-all;font-size:12px;margin:8px 0;color:var(--mut);max-height:64px;overflow:hidden}
 .big{font-size:46px;font-weight:900;text-align:center;margin:6px 0}.mesa{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0}.mesa:first-of-type{border-top:0}.st{border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;background:var(--input);border:1px solid var(--line)}.st.livre{color:var(--ok,#3ddc84)}.st.ocupada,.st.liberando{color:var(--warn,#ffb347)}.st.chamando{color:var(--acc)}.btn.pq{min-height:44px;font-size:16px;width:auto;padding:0 16px;margin:0}.btn.ruim{background:var(--bad,#e5484d);color:#fff}</style></head><body data-sem-botao-visual>
 <header><h1>🎱 Mesas e fila</h1></header>
-<main id="m" style="padding-top:12px"><div class="card mut">Carregando…</div></main><div id="msg" hidden></div>
-<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/sinucaapp.js"></script>
+<main id="m" style="padding-top:12px"><div class="card mut">Carregando…</div></main><div id="msg" role="status" aria-live="polite" hidden></div>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ui.js"></script><script src="/sinucaapp.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const G = '/api/sinuca/gestao'; let token = Mukifo.token(), d = null;
@@ -49,12 +49,12 @@ const pos = () => new Promise((ok, no) => navigator.geolocation ? navigator.geol
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, id = t.dataset.id; t.disabled = true;
   try {
-    if (a === 'local') { aviso('Pegando a localização…'); const p = await pos(); if (p.accuracy > 60 && !confirm(`O GPS está com erro de ${Math.round(p.accuracy)} m. Marcar mesmo assim?`)) { t.disabled = false; return; } await api(`${G}/local`, { lat: p.latitude, lng: p.longitude, raio_m: Number($('#raio').value), chegada_min: Number($('#chg').value) }); aviso('Localização do bar salva ✅'); }
+    if (a === 'local') { aviso('Pegando a localização…'); const p = await pos(); if (p.accuracy > 60 && !await Ui.perguntar(`O GPS está com erro de ${Math.round(p.accuracy)} m. Marcar mesmo assim?`)) { t.disabled = false; return; } await api(`${G}/local`, { lat: p.latitude, lng: p.longitude, raio_m: Number($('#raio').value), chegada_min: Number($('#chg').value) }); aviso('Localização do bar salva ✅'); }
     else if (a === 'ativa') await api(`${G}/local`, { lat: d.config.lat ?? 0, lng: d.config.lng ?? 0, ativa: !d.config.ativa });
     else if (a === 'mesa') { await api(`${G}/mesas`, { nome: $('#nm').value }); }
-    else if (a === 'liberar') { if (!confirm('Liberar essa mesa agora?')) { t.disabled = false; return; } await api(`${G}/mesas/${id}/liberar`, {}); }
+    else if (a === 'liberar') { if (!await Ui.perguntar('Liberar essa mesa agora?')) { t.disabled = false; return; } await api(`${G}/mesas/${id}/liberar`, {}); }
     else if (a === 'ativar') await fetch(`${G}/mesas/${id}`, { method: 'PUT', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify({ ativa: t.dataset.v === '1' }) });
-    else if (a === 'remover') { if (!confirm('Tirar da fila?')) { t.disabled = false; return; } await api(`${G}/fila/${id}/remover`, {}); }
+    else if (a === 'remover') { if (!await Ui.perguntar('Tirar da fila?')) { t.disabled = false; return; } await api(`${G}/fila/${id}/remover`, {}); }
     else if (a === 'penal') { const p = prompt('Quantos pontos tirar? (1 a 100)', '15'); if (!p) { t.disabled = false; return; } const m = prompt('Motivo:', ''); await api(`${G}/clientes/${id}/penalizar`, { pontos: Number(p), motivo: m || '' }); aviso('Penalidade aplicada.'); }
     else if (a === 'resOk' || a === 'resNo') { await api(`${G}/resultados/${id}/${a === 'resOk' ? 'confirmar' : 'recusar'}`, {}); aviso(a === 'resOk' ? 'Resultado válido ✅' : 'Resultado descartado.'); }
     else if (a === 'resLancar') { await api(`${G}/resultados`, { a_nome: $('#rA').value, b_nome: $('#rB').value, vencedor: $('#rV').value }); aviso('Jogo lançado no ranking ✅'); }
