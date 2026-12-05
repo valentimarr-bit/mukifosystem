@@ -59,3 +59,4 @@
 - Folga extra por confiança somada à folga geral: muito/razoável +0, pouco +15 p.p. (35%); NULL = razoável. Editável só pelo Dono.
 - Prazo de entrega além da cobertura soma o consumo dos dias seguintes (dando a volta na semana) e mostra "pedir com X dias de antecedência".
 - `insumo.fornecedor_id` continua sendo o principal; trocar o principal atualiza ele e `insumo_fornecedor` juntos.
+| 2026-12-04 | UX: o menu é um botão flutuante “☰ Menu” em toda tela da equipe, com tudo aberto por categoria (referência: Saipos, só pela descrição do dono — não deu para ver a tela). Valentim autorizou fazer as 3 etapas do plano sem pedir aprovação; limites escolhidos por mim: KDS 10 min amarelo e 20 min vermelho, mesa longa 2 h, confirmação ao abrir mesa para todos, criar/tirar mesa só gerente e dono. Ajustáveis nas constantes `LIM_ATENCAO`, `LIM_ATRASO` e `LIM_MESA_LONGA`. |

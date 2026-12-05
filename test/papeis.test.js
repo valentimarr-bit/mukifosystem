@@ -74,3 +74,18 @@ test('GET /api/usuarios traz papel; PUT de módulos vale para atendente e o padr
   assert.equal(c.status, 200);
   assert.equal((await chamar('/api/modulos', null, tokenDono)).corpo.padrao_atendente.join(','), 'venda,salao,producao');
 });
+
+test('salão: só gerente e dono criam e tiram mesas; atendente usa as mesas mas não mexe nelas', async () => {
+  const tokenAtendente = (await chamar('/api/auth/entrar', { nome: 'Carla', senha: 'carla-nova-2026' })).corpo.token;
+  const tokenGerente = (await chamar('/api/auth/entrar', { nome: 'Beto', senha: 'beto-nova-2026' })).corpo.token;
+  await chamar(`/api/usuarios/${idAtendente}/modulos`, { padrao: true }, tokenDono, 'PUT');   // volta ao padrão do atendente (que inclui o salão)
+  const negado = await chamar('/api/salao/mesas', { nome: 'Varanda X' }, tokenAtendente);
+  assert.equal(negado.status, 403);
+  const criada = await chamar('/api/salao/mesas', { nome: 'Varanda X' }, tokenGerente);
+  assert.equal(criada.status, 201);
+  const { corpo } = await chamar('/api/salao/mesas', null, tokenAtendente);
+  const mesa = corpo.mesas.find((m) => m.nome === 'Varanda X');
+  assert.ok(mesa, 'o atendente enxerga as mesas');
+  assert.equal((await chamar('/api/salao/mesas/' + mesa.id, null, tokenAtendente, 'DELETE')).status, 403);
+  assert.equal((await chamar('/api/salao/mesas/' + mesa.id, null, tokenGerente, 'DELETE')).status, 200);
+});

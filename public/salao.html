@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
-<title>Mukifo · Salão</title><script src="/tema.js"></script>
+<title>Mukifo · Salão</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:18px system-ui,sans-serif}
 header{background:var(--hdr);padding:12px 14px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5}header h1{margin:0;font-size:21px;flex:1}
@@ -12,7 +12,7 @@ main{max-width:900px;margin:0 auto;padding:12px 12px 90px}.mut{color:var(--mut);
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:18px}
 .btn{min-height:50px;border-radius:12px;border:0;font-size:17px;font-weight:700;background:var(--acc);color:var(--on-acc);padding:0 16px;cursor:pointer}.btn.sec{background:var(--card);color:var(--txt);border:1px solid var(--line)}
 input{min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);width:100%;max-width:220px}
-.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}#msg{position:fixed;left:12px;right:12px;bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;z-index:9}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.mesa.longa{border-color:var(--bad,#ff8a80)}.longa .tag{color:var(--bad,#ff8a80)}
 dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(94vw,440px)}dialog::backdrop{background:#0009}
 dialog h2{margin:0 0 4px}.acoes{display:grid;gap:8px;margin-top:10px}.acoes .btn{width:100%}select{min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);width:100%}
 .parte{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}.parte .btn{min-height:44px}
@@ -21,8 +21,9 @@ dialog h2{margin:0 0 4px}.acoes{display:grid;gap:8px;margin-top:10px}.acoes .btn
 <header><h1>🪑 Salão</h1></header>
 <main>
   <p class="mut" id="resumo">Carregando…</p>
+  <div class="filtro" id="filtro" role="group" aria-label="Quais mesas mostrar"><button data-f="todas">Todas</button><button data-f="ocupadas">Ocupadas</button><button data-f="livres">Livres</button></div>
   <div class="grade" id="grade"></div>
-  <details class="card" id="cfg"><summary class="btn sec" style="display:inline-flex;align-items:center">⚙️ Cuidar das mesas</summary>
+  <details class="card" id="cfg" hidden><summary class="btn sec" style="display:inline-flex;align-items:center">⚙️ Cuidar das mesas</summary>
     <p class="mut">Crie várias de uma vez (Mesa 1, Mesa 2…) ou uma com nome próprio (ex.: Varanda 1). Só dá para tirar mesa livre.</p>
     <div class="bar"><input id="qtd" type="number" min="1" max="100" inputmode="numeric" placeholder="Quantas?"><button class="btn" id="criarN" type="button">Criar mesas</button></div>
     <div class="bar"><input id="nome" maxlength="40" placeholder="Nome da mesa"><button class="btn" id="criar1" type="button">Criar</button></div>
@@ -32,13 +33,16 @@ dialog h2{margin:0 0 4px}.acoes{display:grid;gap:8px;margin-top:10px}.acoes .btn
 <dialog id="dMesa"><h2 id="dTit"></h2><p class="mut" id="dInfo"></p>
   <div class="acoes" id="dAcoes"></div><div id="dCorpo"></div>
   <div class="bar"><button class="btn sec" id="dFechar" type="button">Fechar</button></div></dialog>
-<div id="ticket"></div><div id="msg" hidden></div>
-<script src="/entrar.js"></script><script src="/menu.js"></script>
+<div id="ticket"></div><div id="msg" class="aviso-topo" role="status" aria-live="polite" hidden></div>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ui.js"></script>
 <script>
 const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const brl = (n) => Number(n ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const aviso = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => (m.hidden = true), 3500); };
-let token = Mukifo.token(), mesas = [];
+const LIM_MESA_LONGA = 120;   // minutos: mesa aberta há mais que isso ganha destaque vermelho
+let token = Mukifo.token(), mesas = [], filtro = 'todas';
+try { filtro = localStorage.getItem('mukifo_salao_filtro') || 'todas'; } catch {}
+const minutos = (iso) => Math.max(0, Math.round((Date.now() - new Date(iso.replace(' ', 'T') + 'Z').getTime()) / 60000));
 async function api(url, metodo = 'GET', corpo) {
   const r = await fetch(url, { method: metodo, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: corpo ? JSON.stringify(corpo) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -50,38 +54,45 @@ const tempo = (iso) => { const min = Math.max(0, Math.round((Date.now() - new Da
 function desenhar() {
   const ocup = mesas.filter((m) => m.ocupada);
   $('#resumo').textContent = mesas.length ? `${ocup.length} de ${mesas.length} mesas ocupadas · a abrir: toque na mesa livre; a conta abre no BALCÃO.` : 'Nenhuma mesa ainda. Abra “Cuidar das mesas” e crie as mesas do salão.';
-  $('#grade').innerHTML = mesas.map((m) => `<button class="mesa ${m.ocupada ? 'ocupada' : 'livre'}" data-id="${m.id}" data-comanda="${m.comanda?.id ?? ''}"><b>${esc(m.nome)}</b>
-    ${m.ocupada ? `<span>${brl(m.comanda.total)} · ${m.comanda.itens} itens${m.comanda.garcom ? " · " + esc(m.comanda.garcom) : ""}</span><span class="tag">Ocupada há ${esc(tempo(m.comanda.desde))}</span>` : '<span class="tag">Livre</span>'}</button>`).join('');
+  document.querySelectorAll('#filtro button').forEach((b) => { b.classList.toggle('on', b.dataset.f === filtro); b.setAttribute('aria-pressed', String(b.dataset.f === filtro)); });
+  const vistas = mesas.filter((m) => filtro === 'ocupadas' ? m.ocupada : filtro === 'livres' ? !m.ocupada : true);
+  $('#grade').innerHTML = vistas.map((m) => { const longa = m.ocupada && minutos(m.comanda.desde) >= LIM_MESA_LONGA;
+    return `<button class="mesa ${m.ocupada ? 'ocupada' : 'livre'}${longa ? ' longa' : ''}" data-id="${m.id}" data-comanda="${m.comanda?.id ?? ''}"><b>${esc(m.nome)}</b>
+    ${m.ocupada ? `<span>${brl(m.comanda.total)} · ${m.comanda.itens} itens${m.comanda.garcom ? " · " + esc(m.comanda.garcom) : ""}</span><span class="tag">${longa ? '⏱ ' : ''}Ocupada há ${esc(tempo(m.comanda.desde))}</span>` : '<span class="tag">Livre</span>'}</button>`; }).join('') || '<p class="mut">Nenhuma mesa neste filtro.</p>';
   $('#tirar').innerHTML = mesas.filter((m) => !m.ocupada).map((m) => `<button class="btn sec" data-tirar="${m.id}" type="button">Tirar ${esc(m.nome)}</button>`).join('');
 }
 async function carregar() {
   if (!token) return Mukifo.pedir(() => { token = Mukifo.token(); carregar(); });
   window.Menu && Menu.barra();
+  $('#cfg').hidden = !['superadmin', 'gerente'].includes(Mukifo.usuario?.()?.papel);   // só o gerente cria e tira mesa
   try { mesas = (await api('/api/salao/mesas')).mesas; desenhar(); } catch (e) { if (!mesas.length) $('#resumo').textContent = e.message; }
 }
 const irParaConta = (id, valor) => { location.href = '/venda.html?comanda=' + encodeURIComponent(id) + (valor ? '&valor=' + valor : ''); };
 let mesaAberta = null;   // a mesa ocupada que está no quadro de ações
-const ACOES = [['conta', '🍸 Lançar itens e cobrar (BALCÃO)'], ['dividir', '➗ Dividir a conta'], ['imprimir', '🖨️ Imprimir a conta'], ['trocar', '🔀 Trocar de mesa'], ['juntar', '🧩 Juntar contas'], ['garcom', '🧑‍🍳 Garçom da mesa']];
-function quadro(corpo = '') {
+const ACOES = [['conta', '🍸 Lançar itens e cobrar (BALCÃO)'], ['dividir', '➗ Dividir a conta'], ['imprimir', '🖨️ Imprimir a conta'], ['garcom', '🧑‍🍳 Garçom da mesa'], ['trocar', '🔀 Trocar de mesa', 1], ['juntar', '🧩 Juntar contas', 1]];   // o 3º valor marca as ações raras (vão em “Mais…”)
+function quadro(corpo = '', mais = false) {
   const m = mesaAberta;
   $('#dTit').textContent = m.nome;
   $('#dInfo').textContent = `${brl(m.comanda.total)} · ${m.comanda.itens} itens · garçom: ${m.comanda.garcom ?? '—'}`;
-  $('#dAcoes').innerHTML = corpo ? '' : ACOES.map(([k, t]) => `<button class="btn ${k === 'conta' ? '' : 'sec'}" data-acao="${k}" type="button">${t}</button>`).join('');
+  $('#dAcoes').innerHTML = corpo ? '' : ACOES.filter((a) => mais || !a[2]).map(([k, t]) => `<button class="btn ${k === 'conta' ? '' : 'sec'}" data-acao="${k}" type="button">${t}</button>`).join('') + (mais ? '<button class="btn sec" data-acao="menos" type="button">← Voltar</button>' : '<button class="btn sec" data-acao="mais" type="button">⋯ Mais…</button>');
   $('#dCorpo').innerHTML = corpo;
 }
 $('#grade').addEventListener('click', async (e) => {
   const b = e.target.closest('.mesa'); if (!b) return;
   try {
-    if (!b.dataset.comanda) { const r = await api(`/api/salao/mesas/${b.dataset.id}/abrir`, 'POST', {}); return irParaConta(r.comanda_id); }
+    if (!b.dataset.comanda) { const nome = mesas.find((x) => String(x.id) === b.dataset.id)?.nome ?? 'a mesa'; if (!(await Ui.confirmar('Abrir ' + nome + '?', 'Abre a conta desta mesa e vai para o BALCÃO.', 'Abrir mesa'))) return; const r = await api(`/api/salao/mesas/${b.dataset.id}/abrir`, 'POST', {}); return irParaConta(r.comanda_id); }
     mesaAberta = mesas.find((x) => String(x.id) === b.dataset.id); quadro(); $('#dMesa').showModal();
   } catch (er) { aviso(er.message); }
 });
+$('#filtro').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; try { localStorage.setItem('mukifo_salao_filtro', filtro); } catch {} desenhar(); };
 $('#dFechar').onclick = () => $('#dMesa').close();
 $('#dMesa').addEventListener('click', async (e) => {
   const a = e.target.closest('[data-acao]'), m = mesaAberta; if (!m) return;
   try {
     if (a) {
       const k = a.dataset.acao, base = `/api/salao/mesas/${m.id}`;
+      if (k === 'mais') return quadro('', true);
+      if (k === 'menos') return quadro();
       if (k === 'conta') return irParaConta(m.comanda.id);
       if (k === 'imprimir') return imprimir(await api(base + '/conta'));
       if (k === 'dividir') return quadro(`<label class="mut">Quantas pessoas?</label><div class="bar"><input id="nPes" type="number" min="1" max="50" value="2" inputmode="numeric"><button class="btn" data-acao2="partes" type="button">Calcular</button></div><div id="partes"></div>`);

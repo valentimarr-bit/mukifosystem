@@ -1,0 +1,18 @@
+/* Estilos comuns das telas de operação (KDS, BALCÃO, Salão). Usa as cores do tema (tema.js). */
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* aviso sempre embaixo do cabeçalho: nunca cobre os botões de baixo (Cobrar, Pronto) */
+.aviso-topo{position:fixed;left:12px;right:12px;top:calc(var(--hh,64px) + 8px);z-index:30;background:var(--hdr);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;box-shadow:0 6px 18px #0008;font-size:17px}
+/* quadro de confirmação do próprio sistema (no lugar do confirm do navegador) */
+dialog.confirma{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(94vw,420px)}
+dialog.confirma::backdrop{background:#000b}
+dialog.confirma h2{margin:0 0 6px;font-size:22px}
+dialog.confirma p{margin:0;color:var(--mut)}
+.confirma-acoes{display:grid;gap:8px;margin-top:14px}
+.confirma-acoes button{min-height:60px;border-radius:14px;border:0;font:inherit;font-size:20px;font-weight:700;cursor:pointer;background:var(--acc);color:var(--on-acc);touch-action:manipulation}
+.confirma-acoes button.sec{background:transparent;color:var(--txt);border:2px solid var(--line)}
+.confirma-acoes button.perigo{background:var(--bad);color:#fff}
+/* filtro de 3 botões (Salão) */
+.filtro{display:flex;gap:8px;margin:10px 0}
+.filtro button{flex:1;min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+.filtro button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}

@@ -1,8 +1,9 @@
 # Andamento
 
-## 2026-12-04 — plano de UX (aguarda aprovação)
-- Feito: auditoria de KDS, BALCÃO e Salão e plano em 3 etapas em `docs/plano-ux.md`. Nenhum código alterado.
-- Próximo: aprovação do Valentim; começar pela Etapa 1 (correções).
+## 2026-12-04 — UX das telas e menu flutuante
+- Feito: as 3 etapas de `docs/plano-ux.md` (KDS, BALCÃO, Salão), `public/ui.css` e `public/ui.js`, menu flutuante “☰ Menu” por categoria em todas as telas da equipe, criar/tirar mesa só gerente (servidor e tela). 378 testes passando.
+- Próximo: testar no celular do bar (cronometrar as 3 tarefas do plano); ajustar limites; ver o menu do Saipos de verdade (não consegui abrir na tela do dono).
+- Em aberto: o menu ainda não aparece nas telas do cliente (de propósito).
 
 ## 2026-12-05 — pendências do documento
 - Feito: promoção no BALCÃO, imprimir tarefas de amanhã ao fechar o caixa, meta do dia/medalhas, clima no endereço do bar (Open-Meteo; Windy não serve: só previsão e paga).
