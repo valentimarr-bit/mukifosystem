@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-05 — Início: removidos os botões grandes das telas e o botão Menu de embaixo; as telas ficam só no botão flutuante **☰ Menu**.
 - 2026-12-05 — O botão flutuante **☰ Menu** não aparece mais na tela Torneio (Mesa do campeonato), a pedido do dono.
 - 2026-12-05 — **Correção:** a tela Mesa do campeonato (`/torneio.html`) abria em branco desde a mudança da vitória do campeonato (faltava fechar o bloco de estilo). Corrigida; teste novo confere que nenhuma tela perde o fechamento do estilo ou o `<body>`.
 - 2026-12-05 — UX/UI em **todas** as telas da equipe e do cliente: estilos comuns (`ui.css`: foco visível, movimento reduzido), quadro de confirmação próprio no lugar do `confirm()` do navegador (Tarefas, Mesas, Pix, Campeonato, Gestão, Fila da sinuca), avisos no alto da tela (iFood, Fiscal, Pagamentos, Pix, Mesas, Campeonato, Tarefas), botões mínimos de 44 px, rótulos de leitor de tela nos botões − e +.

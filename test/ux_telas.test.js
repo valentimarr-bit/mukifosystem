@@ -107,3 +107,9 @@ test('toda tela tem <style> fechado, </head> e <body> antes do conteúdo (senão
     assert.ok(corpo.length > 20, t);
   }
 });
+
+test('Início: sem os botões grandes das telas embaixo (o menu fica no botão flutuante)', () => {
+  const h = ler('inicio.html');
+  assert.doesNotMatch(h, /id="botoes"|id="menuBt"|class="botao"/);
+  assert.match(ler('menu.js'), /'\/inicio\.html'/, 'o botão flutuante continua no Início');
+});

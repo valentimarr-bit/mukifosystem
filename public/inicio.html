@@ -17,16 +17,6 @@
     .cargo { color: var(--mut); margin: 0 0 20px; font-size: 18px; }
     .aviso { padding: 14px 16px; border-radius: 12px; background: var(--aviso-bg); color: var(--aviso-txt); font-size: 18px; margin-bottom: 16px; }
     .vazio { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--mut); font-size: 18px; }
-    .botoes { display: grid; grid-template-columns: 1fr; gap: 14px; }
-    @media (min-width: 600px) { .botoes { grid-template-columns: repeat(2, 1fr); } }
-    @media (min-width: 900px) { .botoes { grid-template-columns: repeat(3, 1fr); } }
-    .botao {
-      display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 14px 18px;
-      border-radius: 16px; background: var(--card); color: var(--txt); border: 1px solid var(--line);
-      font-size: 22px; font-weight: 600; text-decoration: none;
-    }
-    .botao:active { transform: scale(.97); }
-    .botao .emoji { font-size: 36px; line-height: 1; flex: none; }
       .boas { padding: 18px 20px; border-radius: 18px; margin: 0 0 18px; background: linear-gradient(135deg, var(--card), var(--input, var(--card))); border: 1px solid var(--line); border-left: 6px solid #f5a623; }
     .boas b { display: block; font-size: 22px; margin-bottom: 4px; }
     .boas span { color: var(--mut); font-size: 18px; }
@@ -43,11 +33,6 @@
     .semanas .tot td { background: var(--input, transparent); font-weight: 700; }
     .semanas .sobe { color: #2e9e5b; } .semanas .desce { color: #d9534f; }
     @media (max-width: 520px) { .semanas .opc { display: none; } .semanas td, .semanas th { padding: 10px 8px; } }
-    .menuBt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 0 18px; margin-bottom: 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--txt); font: inherit; font-size: 22px; cursor: pointer; text-align: left; }
-    .menuBt .seta { font-size: 28px; transition: transform .2s; } .menuBt[aria-expanded="false"] .seta { transform: rotate(90deg); }
-    .menuBt .mut { margin-left: auto; font-size: 15px; }
-    .botoes[hidden] { display: none; }
-    @media (prefers-reduced-motion: reduce) { .menuBt .seta { transition: none; } }
   </style>
 </head>
 <body>
@@ -63,8 +48,6 @@
     </section>
     <div id="aviso" class="aviso" hidden></div>
     <div id="vazio" class="vazio" hidden>Peça ao dono para liberar suas telas.</div>
-    <button id="menuBt" class="menuBt" type="button" aria-expanded="true" aria-controls="botoes"><span class="seta">☰</span> <b>Menu</b> <span class="mut" id="menuDica">toque para esconder</span></button>
-    <nav class="botoes" id="botoes" aria-label="Telas"></nav>
   </main>
   <script src="/entrar.js"></script>
   <script src="/menu.js"></script><script src="/ui.js"></script>
@@ -117,24 +100,7 @@
       const cargo = Menu.cargoDe(u);
       document.getElementById('cargo').textContent = cargo ? 'Seu cargo: ' + cargo : '';
       const lista = Menu.permitidos(u);
-      const botoes = document.getElementById('botoes');
-      if (!lista.length) {
-        document.getElementById('vazio').hidden = false;
-      }
-      for (const it of lista) {
-        const a = document.createElement('a');
-        a.className = 'botao';
-        a.href = it.href;
-        const em = document.createElement('span'); em.className = 'emoji'; em.textContent = it.emoji;
-        const tx = document.createElement('span'); tx.textContent = it.rotulo.replace(/^\S+\s/, '');
-        a.append(em, tx);
-        botoes.append(a);
-      }
-      const bt = document.getElementById('menuBt'), dica = document.getElementById('menuDica');
-      const aplicar = (aberto) => { botoes.hidden = !aberto; bt.setAttribute('aria-expanded', String(aberto)); dica.textContent = aberto ? 'toque para esconder' : 'toque para abrir'; };
-      let aberto = true; try { aberto = localStorage.getItem('mukifo_menu_aberto') !== 'nao'; } catch {}
-      aplicar(aberto);
-      bt.onclick = () => { aberto = !aberto; aplicar(aberto); try { localStorage.setItem('mukifo_menu_aberto', aberto ? 'sim' : 'nao'); } catch {} };
+      if (!lista.length) document.getElementById('vazio').hidden = false;   // as telas ficam no botão flutuante ☰ Menu
       Menu.barra();
     })();
   </script>
