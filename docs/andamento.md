@@ -1,5 +1,13 @@
 # Andamento
 
+## 2026-12-04 — nomes das telas (branch `nomes-e-melhorias-2`)
+**Feito**
+- KANBAN = pedidos para preparar (`/producao.html`); KDS = a TV (`/telao.html`); "Tarefas e Produções"; "← Setores" do cardápio (Balcão e app) virou "← Categorias". O setor de **impressão** (Drinks, Bebidas, Cozinha, Balcão) continua com o nome setor.
+- Horário limite das tarefas opcional (vazio = nunca atrasa; no plano de chegada conta como 18:00).
+- Já existiam na main (outra sessão): setor por categoria na impressão e embalagem de salão/delivery na ficha; não refeitos.
+**Em aberto**
+- Pinpad/maquininha integrada (depende da Getnet); "delay no número do tempo exato" (esperar a explicação do dono).
+
 ## 2026-12-05 — pendências do documento
 - Feito: promoção no BALCÃO, imprimir tarefas de amanhã ao fechar o caixa, meta do dia/medalhas, clima no endereço do bar (Open-Meteo; Windy não serve: só previsão e paga).
 - Em aberto: item 6 (tipos de máquina) e item 7 (“otimizar”) — dependem de resposta; PRs antigos #26, #28–#31, #33, #35, #42 com conflito; Pix automático depende de gateway e segredos.

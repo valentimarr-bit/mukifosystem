@@ -5,10 +5,10 @@ window.Menu = (() => {
   const ITENS = [
     { rotulo: '🍸 BALCÃO', emoji: '🍸', href: '/venda.html', modulos: ['venda'] },
     { rotulo: '🪑 Salão (mesas)', emoji: '🪑', href: '/salao.html', modulos: ['salao'] },
-    { rotulo: '👨‍🍳 KDS', emoji: '👨‍🍳', href: '/producao.html', modulos: ['producao'] },
+    { rotulo: '👨‍🍳 KANBAN', emoji: '👨‍🍳', href: '/producao.html', modulos: ['producao'] },
     { rotulo: '🖨️ Impressora', emoji: '🖨️', href: '/impressao.html', modulos: ['producao', 'venda'] },
-    { rotulo: '📺 Telão (TV)', emoji: '📺', href: '/telao.html', modulos: ['producao', 'venda'] },
-    { rotulo: '✅ Tarefas e produções', emoji: '✅', href: '/atividades.html', modulos: ['atividades', 'producao'] },
+    { rotulo: '📺 KDS', emoji: '📺', href: '/telao.html', modulos: ['producao', 'venda'] },
+    { rotulo: '✅ Tarefas e Produções', emoji: '✅', href: '/atividades.html', modulos: ['atividades', 'producao'] },
     { rotulo: '🛵 iFood e 99', emoji: '🛵', href: '/canais.html', modulos: ['venda'] },
     { rotulo: '🛒 Lista de compras', emoji: '🛒', href: '/compras/', modulos: ['registrar', 'recomendado'] },
     { rotulo: '📦 Estoque e cardápio', emoji: '📦', href: '/gestao.html', modulos: ['estoque', 'recomendado', 'produtos', 'combos', 'fotos', 'niveis', 'registrar', 'fornecedores'] },

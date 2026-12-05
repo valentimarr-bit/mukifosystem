@@ -7,7 +7,7 @@
 // A chegada de cada pessoa é o começo da primeira atividade dela.
 
 export const hhmm = (min) => { const m = Math.max(0, Math.round(min)); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-export const minutos = (t) => { const [h, m] = String(t ?? '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null; };
+export const minutos = (t) => { if (t === null || t === undefined || String(t).trim() === '') return null; const [h, m] = String(t ?? '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null; };
 
 /** Minutos da atividade no dia: tarefa = fixos; produção = quantidade × minutos por unidade (arredonda para cima). */
 export function minutosDoDia(a, quantidade) {
