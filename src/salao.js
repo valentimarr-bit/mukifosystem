@@ -31,7 +31,9 @@ export async function rotearSalao(request, env, url) {
 
   if (m === 'GET' && p === '/api/salao/mesas') return json({ mesas: await mapaDeMesas(db) });
 
+  const cuidaDasMesas = ['superadmin', 'gerente'].includes(eu.papel);   // criar e tirar mesa: só gerente
   if (m === 'POST' && p === '/api/salao/mesas') {   // uma mesa ({ nome }) ou várias de uma vez ({ quantidade }): "Mesa 1" … "Mesa N"
+    if (!cuidaDasMesas) return erro('Só o gerente cria mesas.', 403);
     const { results: atuais } = await db.prepare('SELECT nome FROM mesa_salao').all();
     const tem = new Set(atuais.map((x) => x.nome));
     const novas = [];
@@ -51,6 +53,7 @@ export async function rotearSalao(request, env, url) {
   }
 
   if (m === 'DELETE' && (k = p.match(/^\/api\/salao\/mesas\/(\d+)$/))) {   // só mesa livre
+    if (!cuidaDasMesas) return erro('Só o gerente tira mesas.', 403);
     const mesa = await db.prepare('SELECT nome FROM mesa_salao WHERE id = ? AND ativa = 1').bind(Number(k[1])).first();
     if (!mesa) return erro('Mesa não encontrada.', 404);
     if (await db.prepare("SELECT 1 AS ok FROM pedido WHERE origem = 'balcao' AND status = 'aberta' AND mesa = ?").bind(mesa.nome).first()) return erro('Essa mesa tem conta aberta. Feche a conta antes de tirar a mesa.', 409);

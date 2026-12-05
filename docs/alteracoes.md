@@ -3,6 +3,8 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-04 — UX das telas de operação (plano em `docs/plano-ux.md`): **menu flutuante ☰ Menu** em todas as telas da equipe, com todas as telas por categoria; KDS (mais antigo primeiro, atraso em 2 níveis, som avisa se mudo, botão “Desfazer” corrigido, textos claros); BALCÃO (aviso no topo, Cobrar sempre à vista no celular, botão com valor, ×N no produto, ← Voltar ao Salão, confirmação própria); Salão (confirma antes de abrir mesa, filtro Todas/Ocupadas/Livres, mesa longa em vermelho, Mais…, criar/tirar mesa só gerente — também no servidor). Arquivos novos: `public/ui.css`, `public/ui.js`.
+
 - 2026-12-05 — **Início**: cada dia da tabela das últimas semanas mostra o ícone do clima daquele dia (tempo e temperatura máxima).
 - 2026-12-05 — **Menu expansível** (como no Armant 360): no Início, um botão grande ☰ Menu abre e fecha a lista de telas (o aparelho lembra); em todas as telas, o botão ☰ Menu na barra do topo abre uma gaveta lateral com todas as telas da pessoa.
 - 2026-12-05 — **Clima no endereço do bar**: a previsão e o histórico agora usam a localização da Rua Mariante 627 (Rio Branco), não mais o centro da cidade. Fonte: Open-Meteo (grátis, tem histórico); ajuste fino pelos segredos CLIMA_LAT e CLIMA_LON.

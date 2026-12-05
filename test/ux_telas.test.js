@@ -1,0 +1,69 @@
+// Regras de UX das telas de operação (KDS, BALCÃO, Salão) e do menu flutuante. Leem os arquivos de public/ como texto.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+
+const ler = (f) => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8');
+const TELAS = ['producao.html', 'venda.html', 'salao.html'];
+
+test('as três telas usam os estilos e ajudas comuns (ui.css e ui.js)', () => {
+  for (const t of TELAS) { const h = ler(t); assert.match(h, /href="\/ui\.css"/, t); assert.match(h, /src="\/ui\.js"/, t); }
+});
+
+test('aviso fica no topo, com leitor de tela, e nunca embaixo sobre os botões', () => {
+  for (const t of TELAS) { const h = ler(t); assert.match(h, /id="msg" class="aviso-topo" role="status" aria-live="polite"/, t); assert.doesNotMatch(h, /#msg\{position:fixed[^}]*bottom/, t); }
+});
+
+test('classes de botão usadas nos scripts existem no CSS (KDS: .btn.sec)', () => {
+  const h = ler('producao.html');
+  assert.match(h, /class="btn sec"/);
+  assert.match(h, /\.btn\.sec\{/);
+});
+
+test('KDS: mais antigo primeiro, atraso em 2 níveis, som avisa quando está mudo', () => {
+  const h = ler('producao.html');
+  assert.match(h, /LIM_ATENCAO = 10, LIM_ATRASO = 20/);
+  assert.match(h, /sort\(maisAntigo\)/);
+  assert.match(h, /Toque aqui para ligar o som/);
+  assert.match(h, /Tudo pronto — avisar cliente/);
+  assert.match(h, /aria-label="Menos uma pessoa preparando"/);
+  assert.match(h, /top:var\(--hh,72px\)/, 'título das colunas segue a altura real do cabeçalho');
+});
+
+test('BALCÃO: sem confirm() do navegador, botão Cobrar com valor, contador no produto, voltar ao Salão', () => {
+  const h = ler('venda.html');
+  assert.doesNotMatch(h, /\bconfirm\(/);
+  assert.match(h, /Ui\.confirmar\('Descartar este pedido\?'/);
+  assert.match(h, /`Cobrar \$\{R\$\(v\)\} \$\{ONDE\[forma\]\}`/);
+  assert.match(h, /function marcarQtd/);
+  assert.match(h, /← Voltar ao Salão/);
+  assert.match(h, /aria-label="Tirar um:/);
+});
+
+test('Salão: confirma antes de abrir mesa, filtro, mesa longa, ações raras em “Mais…”, config só do gerente', () => {
+  const h = ler('salao.html');
+  assert.match(h, /Ui\.confirmar\('Abrir '/);
+  assert.match(h, /data-f="ocupadas"/);
+  assert.match(h, /LIM_MESA_LONGA = 120/);
+  assert.match(h, /\['trocar', '[^']*', 1\]/);
+  assert.match(h, /id="cfg" hidden/);
+  assert.match(h, /\['superadmin', 'gerente'\]\.includes\(Mukifo\.usuario/);
+});
+
+test('menu flutuante: todas as telas do menu estão em alguma categoria e as telas existem', async () => {
+  const m = ler('menu.js');
+  const itens = [...m.matchAll(/href: '([^']+)'/g)].map((x) => x[1]).filter((h) => h !== '/gestao.html#conta');
+  const grupos = m.slice(m.indexOf('const GRUPOS'), m.indexOf('const STAFF'));
+  for (const href of itens) assert.ok(grupos.includes(`'${href}'`), `sem categoria: ${href}`);
+  const staff = m.match(/const STAFF = \[([^\]]*)\]/)[1].match(/'[^']+'/g).map((x) => x.slice(1, -1));
+  for (const s of staff) assert.ok(existsSync(new URL('../public' + s, import.meta.url)), `tela inexistente: ${s}`);
+  assert.match(m, /id = 'mkFab'/);
+  assert.match(m, /textContent = '☰ Menu'/);
+  assert.match(m, /d\.open = true/, 'categorias abertas');
+});
+
+test('ui.js e ui.css existem e o CSS cobre foco, movimento reduzido e aviso', () => {
+  const c = ler('ui.css');
+  for (const t of [':focus-visible', 'prefers-reduced-motion', '.aviso-topo', 'dialog.confirma', '.filtro']) assert.ok(c.includes(t), t);
+  assert.match(ler('ui.js'), /confirmar/);
+});

@@ -12,6 +12,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 - **Nomes das telas:** **BALCÃO** (venda; a entrega de pedidos do app é a aba Retirada dele), **KDS** (pedidos para preparar), **Tarefas e produções** e **Impressora**.
 - **Mensagem de boas-vindas (Início):** cada pessoa vê o próprio nome, um elogio e um comentário do dia (como foi a última sexta, feriado chegando, chuva ou calor). Muda todos os dias.
 - **Menu expansível:** no Início, toque no botão grande **☰ Menu** para esconder ou mostrar os botões das telas (o aparelho lembra a escolha). Em qualquer tela, o botão **☰ Menu** da barra de cima abre uma gaveta com todas as telas; toque fora ou em Esc para fechar.
+- **☰ Menu flutuante:** nas telas da equipe (Início, BALCÃO, Salão, KDS, Gestão e outras) aparece um botão redondo **☰ Menu** solto na tela. Toque nele: abre o menu com **todas as telas que você pode usar, já abertas e separadas por categoria** (🍸 Vender, 📦 Estoque e compras, 💰 Dinheiro e clientes, 🎱 Jogos, ⚙️ Sistema). Toque no nome da categoria para fechar ou abrir o grupo. No fim do menu ficam **Início, Minha senha e Sair**. Segure e arraste o botão para outro canto se ele estiver atrapalhando; o aparelho lembra o lugar.
 - **Meta do dia (Início, só para quem vê números):** barra com quanto já vendeu hoje contra a meta (média das últimas semanas do mesmo dia). Medalhas: 🥉 metade da meta, 🥈 meta batida, 🥇 20% acima. Aparece 🔥 quando as vendas crescem semana após semana.
 - **Clima:** vem da Open-Meteo, no endereço do bar (Rua Mariante 627). Se precisar ajustar o ponto, o superadmin cadastra os segredos CLIMA_LAT e CLIMA_LON na Cloudflare.
 - **Promoção no BALCÃO:** produtos em promoção aparecem com selo 🔥 PROMOÇÃO, borda laranja e o preço normal riscado.
@@ -181,22 +182,30 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 - A **trava de estoque** impede vender o que não tem (pode ser desligada).
 - **Cobrar no celular** (aproximação do cartão): o celular de quem está logado vira a maquininha, pelo app InfinitePay. Toque em **📱 Cobrar no celular (aproximação)** no cobrar, escolha **Débito** ou **Crédito** e aproxime o cartão do celular. Quando o pagamento volta, a venda fecha sozinha; se o app não abrir, aparece o aviso para instalar. Se a cobrança ficar pendente, use **📱 Abrir no celular de novo**. Só aparece com a maquininha no celular ligada (ver abaixo).
 
+- **BALCÃO — mais fácil de usar:** o botão de cobrança mostra o valor e a forma (“Cobrar R$ 42,00 no Pix”); cada produto já no pedido mostra **×N** no canto; esgotado fica listrado com “ESGOTADO”; “Descartar pedido” pergunta com botões grandes; vindo do Salão aparece **← Voltar ao Salão**; no celular o total e o **Cobrar** ficam sempre à vista. Avisos aparecem no alto da tela.
+
 ## 4.1. Salão (mesas) {modulo=salao}
 Tela `/salao.html` (menu **🪑 Salão (mesas)**), feita para o celular do garçom.
 - Mostra todas as mesas: **verde = livre**, **laranja = ocupada** (com total, quantidade de itens e há quanto tempo está aberta). Atualiza sozinha a cada 15 segundos.
-- **Mesa livre:** toque nela. O sistema abre a conta da mesa e leva para o **BALCÃO** já na conta dela, para lançar os itens.
+- **Mostrar:** três botões no alto, **Todas · Ocupadas · Livres** (o aparelho lembra a escolha).
+- **Mesa livre:** toque nela. O sistema pergunta **“Abrir Mesa X?”**; confirmando, abre a conta e leva para o **BALCÃO** já na conta dela, para lançar os itens.
+- **Mesa aberta há mais de 2 horas** fica com borda vermelha e o relógio ⏱ no aviso.
 - **Mesa ocupada:** toque nela e escolha o que fazer. Quando a conta é paga, a mesa volta a ficar livre.
   - **🍸 Lançar itens e cobrar (BALCÃO):** abre a conta da mesa no BALCÃO.
   - **➗ Dividir a conta:** informe quantas pessoas. O sistema mostra a parte de cada uma (os centavos que sobram vão para as primeiras) e o botão **Cobrar** de cada parte abre o BALCÃO já com aquele valor. O que já foi pago é descontado.
   - **🖨️ Imprimir a conta:** cupom de 58 mm com itens, total e o que já foi pago (não é documento fiscal).
+  - **⋯ Mais…:** guarda as ações raras (Trocar de mesa e Juntar contas); **← Voltar** volta às principais.
   - **🔀 Trocar de mesa:** passa a conta para uma mesa **livre**.
   - **🧩 Juntar contas:** passa os itens desta mesa para a conta de outra mesa ocupada. Só junta se a conta de origem ainda não tem cobrança.
   - **🧑‍🍳 Garçom da mesa:** o garçom começa sendo quem abriu a mesa; dá para passar para outra pessoa. O nome aparece no mapa.
 - Cada mesa tem **uma conta aberta por vez**; tocar de novo não cria conta repetida.
-- **⚙️ Cuidar das mesas:** crie várias de uma vez (Mesa 1, Mesa 2…) ou uma com nome próprio (Varanda 1). Só dá para **tirar mesa livre**.
+- **⚙️ Cuidar das mesas** (só **gerente e dono** veem; o servidor também recusa para os demais): crie várias de uma vez (Mesa 1, Mesa 2…) ou uma com nome próprio (Varanda 1). Só dá para **tirar mesa livre**.
 - Venda de mesa conta como **salão** no CMV (embalagem do salão). O **superadmin** liga ou desliga o módulo Salão em Pessoas e permissões; por padrão vale para Gestor e Caixa.
 
 ## 5. Produção {modulo=producao}
+- **Fila do KDS:** em cada coluna o pedido **mais antigo fica em cima**. Passou de **10 min** o cartão ganha borda amarela e ⏰; passou de **20 min** a borda fica vermelha e pulsa devagar. O botão do pedido diz **“✔ Tudo pronto — avisar cliente”**; cada item tem o seu **“✔ Item pronto”** (quando todos os itens estão prontos o cliente é avisado sozinho).
+- **Som do KDS:** se o botão diz **“🔇 Toque aqui para ligar o som”**, o navegador ainda não liberou o som; um toque em qualquer lugar da tela resolve e ele passa a **“🔔 Som ligado”**.
+- Os avisos (“Cliente avisado…”) aparecem **embaixo do cabeçalho**, nunca sobre os botões.
 - **Cancelar pedido:** botão "✖ Cancelar pedido" no fim de cada cartão (para quem tem a permissão **Cancelar pedidos**; vem ligada para gerentes). O motivo é obrigatório. Se o pedido já foi pago, escolha como o dinheiro volta: no **saldo do cliente** (só quem tem conta; pago com saldo volta sozinho), **devolvido no balcão** ou **sem devolução**. Marque se os itens voltam para o estoque (vem marcado quando ainda não começou o preparo). Os pontos do cliente daquele pedido saem. O cliente vê "Pedido cancelado pelo bar".
 - **📜 Cancelados:** histórico dos últimos 30 dias — número, itens, cliente, motivo, quem cancelou, quando, quanto tinha entrado e como voltou. Não dá para apagar.
 - Quadro com três colunas: **Recebido**, **Em produção** e **Entregue**.

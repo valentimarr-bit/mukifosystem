@@ -23,6 +23,15 @@ window.Menu = (() => {
   ];
   // Só o Dono vê esta tela, além de tudo.
   const PESSOAS = { rotulo: '👤 Pessoas e permissões', emoji: '👤', href: '/gestao.html#conta', modulos: [] };
+  // Categorias do menu (tudo aparece aberto, separado por categoria). Tela que não estiver aqui cai em "Outras".
+  const GRUPOS = [
+    ['🍸 Vender', ['/venda.html', '/salao.html', '/producao.html', '/canais.html', '/impressao.html', '/telao.html']],
+    ['📦 Estoque e compras', ['/atividades.html', '/compras/', '/gestao.html']],
+    ['💰 Dinheiro e clientes', ['/gestao.html#financeiro', '/gestao.html#desempenho', '/pix.html', '/fiscal.html', '/gestao.html#clientes']],
+    ['🎱 Jogos', ['/mesas.html', '/torneio.html']],
+    ['⚙️ Sistema', ['/manual.html', '/gestao.html#conta']],
+  ];
+  const STAFF = ['/inicio.html', '/venda.html', '/salao.html', '/producao.html', '/impressao.html', '/atividades.html', '/canais.html', '/fiscal.html', '/gestao.html', '/mesas.html', '/pix.html', '/pagamentos.html', '/torneio.html', '/manual.html'];
   const CARGO = { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
 
   let cache = null;   // usuário já buscado nesta página
@@ -66,6 +75,13 @@ window.Menu = (() => {
     #mkGaveta a:active,#mkGaveta a.atual{background:var(--input,#111)} #mkGaveta a.atual{border-left:4px solid var(--acc,#ffb347);font-weight:700}
     #mkGaveta .em{font-size:26px;width:32px;text-align:center} #mkVeu{position:fixed;inset:0;z-index:940;background:#0009;display:none} #mkVeu.aberta{display:block}
     @media (prefers-reduced-motion:reduce){#mkGaveta{transition:none}}
+    #mkGaveta details{margin:0 0 6px} #mkGaveta summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:12px;font-weight:800;font-size:17px;color:var(--mut,#a8a8a8);letter-spacing:.02em;touch-action:manipulation}
+    #mkGaveta summary::-webkit-details-marker{display:none} #mkGaveta summary::after{content:'▾';font-size:18px} #mkGaveta details:not([open]) summary::after{content:'▸'}
+    #mkGaveta .rodape{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#2c2c2c)}
+    #mkGaveta .rodape button,#mkGaveta .rodape a{min-height:48px;border-radius:12px;border:1px solid var(--line,#2c2c2c);background:var(--input,#111);color:var(--txt,#f2f2f2);font:inherit;font-size:17px;cursor:pointer;justify-content:center;margin:0}
+    #mkGaveta .rodape .sair{color:var(--bad,#ff8a80);border-color:var(--bad-bd,#5a2e2e)}
+    #mkFab{position:fixed;right:10px;top:50%;z-index:930;min-height:52px;padding:0 18px;border-radius:26px;border:2px solid var(--acc,#ffb347);background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);font:700 18px system-ui,sans-serif;box-shadow:0 4px 16px #000a;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+    #mkFab:active{cursor:grabbing} @media print{#mkFab,#mkGaveta,#mkVeu{display:none!important}}
     #mkSenhaDlg{border:none;border-radius:16px;background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);width:min(92vw,420px);padding:20px}
     #mkSenhaDlg::backdrop{background:#000c} #mkSenhaDlg h3{margin:0 0 8px}
     #mkSenhaDlg label{display:block;margin:12px 0 4px;color:var(--mut,#a8a8a8);font-size:14px}
@@ -159,20 +175,17 @@ window.Menu = (() => {
   async function barra() {
     if (barraFeita || document.getElementById('mkBarra')) return;
     barraFeita = true;
-    const st = document.createElement('style'); st.textContent = estilo; document.head.appendChild(st);
+    if (!document.getElementById('mkEstilo')) { const st = document.createElement('style'); st.id = 'mkEstilo'; st.textContent = estilo; document.head.appendChild(st); }
     const b = document.createElement('nav'); b.id = 'mkBarra'; b.setAttribute('aria-label', 'Menu do sistema');
     const menuBt = document.createElement('button'); menuBt.type = 'button'; menuBt.id = 'mkMenuBt'; menuBt.textContent = '☰ Menu'; menuBt.setAttribute('aria-expanded', 'false'); menuBt.setAttribute('aria-controls', 'mkGaveta');
-    const gaveta = document.createElement('aside'); gaveta.id = 'mkGaveta'; gaveta.setAttribute('aria-label', 'Todas as telas'); gaveta.inert = true;
-    const veu = document.createElement('div'); veu.id = 'mkVeu';
-    const abrir = (v) => { gaveta.classList.toggle('aberta', v); veu.classList.toggle('aberta', v); menuBt.setAttribute('aria-expanded', String(v)); gaveta.inert = !v; if (v) gaveta.querySelector('a')?.focus(); };
-    menuBt.onclick = () => abrir(!gaveta.classList.contains('aberta')); veu.onclick = () => abrir(false);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && gaveta.classList.contains('aberta')) { abrir(false); menuBt.focus(); } });
+    const G = gaveta(); G.aoMudar((v) => menuBt.setAttribute('aria-expanded', String(v)));
+    menuBt.onclick = () => G.abrir(!G.aberta());
     const inicio = document.createElement('a'); inicio.href = '/inicio.html'; inicio.textContent = '← Início';
     const quem = document.createElement('span'); quem.className = 'quem';
     const senha = document.createElement('button'); senha.type = 'button'; senha.textContent = '🔑 Minha senha'; senha.onclick = abrirSenha;
     const saida = document.createElement('button'); saida.type = 'button'; saida.className = 'sair'; saida.textContent = 'Sair'; saida.onclick = sair;
     b.append(menuBt, inicio, quem, senha, saida);
-    document.body.prepend(b); document.body.append(veu, gaveta);
+    document.body.prepend(b);
     try {
       const u = await eu();
       if (u) {
@@ -181,13 +194,64 @@ window.Menu = (() => {
         quem.append(nome);
         if (cargo) quem.append(' · ' + cargo);
         avisoEmail(u, window.Mukifo?.token?.() || '');
-        const h = document.createElement('h3'); h.textContent = 'Telas'; gaveta.append(h);
-        const aqui = location.pathname + location.hash;
-        for (const it of permitidos(u)) { const a = document.createElement('a'); a.href = it.href; if (aqui === it.href || location.pathname === it.href) a.className = 'atual';
-          const em = document.createElement('span'); em.className = 'em'; em.textContent = it.emoji; const tx = document.createElement('span'); tx.textContent = it.rotulo.replace(/^\S+\s/, ''); a.append(em, tx); gaveta.append(a); }
       }
     } catch {}
   }
 
-  return { ITENS, permitidos, eu, barra, cargoDe };
+  let G = null;
+  /** O menu lateral (uma só vez por página): categorias abertas, uma abaixo da outra. */
+  function gaveta() {
+    if (G) return G;
+    if (!document.getElementById('mkEstilo')) { const st = document.createElement('style'); st.id = 'mkEstilo'; st.textContent = estilo; document.head.appendChild(st); }
+    const el = document.createElement('aside'); el.id = 'mkGaveta'; el.setAttribute('aria-label', 'Menu com todas as telas'); el.inert = true;
+    const veu = document.createElement('div'); veu.id = 'mkVeu';
+    const ouvintes = []; let aberta = false, montada = false;
+    const montar = async () => {
+      if (montada) return; montada = true;
+      const h = document.createElement('h3'); h.textContent = '☰ Menu'; el.append(h);
+      try {
+        const u = await eu(); if (!u) return;
+        const lista = permitidos(u), usados = new Set(), aqui = location.pathname + location.hash;
+        const link = (it) => { usados.add(it.href); const a = document.createElement('a'); a.href = it.href; if (aqui === it.href || location.pathname === it.href) a.className = 'atual';
+          const em = document.createElement('span'); em.className = 'em'; em.textContent = it.emoji; const tx = document.createElement('span'); tx.textContent = it.rotulo.replace(/^\S+\s/, ''); a.append(em, tx); return a; };
+        const grupos = GRUPOS.map(([nome, hrefs]) => [nome, hrefs.map((x) => lista.find((i) => i.href === x)).filter(Boolean)]);
+        const resto = lista.filter((i) => !GRUPOS.some(([, hs]) => hs.includes(i.href)));
+        if (resto.length) grupos.push(['Outras', resto]);
+        for (const [nome, itens] of grupos) { if (!itens.length) continue;
+          const d = document.createElement('details'); d.open = true; const sm = document.createElement('summary'); sm.textContent = nome; d.append(sm); itens.forEach((it) => d.append(link(it))); el.append(d); }
+        const rod = document.createElement('div'); rod.className = 'rodape';
+        const ini = document.createElement('a'); ini.href = '/inicio.html'; ini.textContent = '🏠 Início';
+        const sn = document.createElement('button'); sn.type = 'button'; sn.textContent = '🔑 Minha senha'; sn.onclick = () => { abrir(false); abrirSenha(); };
+        const sa = document.createElement('button'); sa.type = 'button'; sa.className = 'sair'; sa.textContent = 'Sair'; sa.onclick = sair;
+        const quem = document.createElement('div'); quem.className = 'mut'; quem.style.cssText = 'color:var(--mut,#a8a8a8);font-size:14px;margin:0 6px 4px'; quem.textContent = (u.nome || '') + (cargoDe(u) ? ' · ' + cargoDe(u) : '');
+        rod.append(ini, sn, sa); el.append(quem, rod);
+      } catch {}
+    };
+    const abrir = (v) => { aberta = v; el.classList.toggle('aberta', v); veu.classList.toggle('aberta', v); el.inert = !v; ouvintes.forEach((f) => f(v)); if (v) { montar().then(() => el.querySelector('a')?.focus()); } };
+    veu.onclick = () => abrir(false);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && aberta) abrir(false); });
+    document.body.append(veu, el);
+    G = { abrir, aberta: () => aberta, aoMudar: (f) => ouvintes.push(f) };
+    return G;
+  }
+
+  /** Botão "☰ Menu" flutuante, em qualquer tela da equipe. Dá para arrastar; a posição fica guardada neste aparelho. */
+  function flutuante() {
+    if (document.getElementById('mkFab') || !window.Mukifo?.token?.()) return;
+    if (!document.getElementById('mkEstilo')) { const st = document.createElement('style'); st.id = 'mkEstilo'; st.textContent = estilo; document.head.appendChild(st); }
+    const g = gaveta(), f = document.createElement('button'); f.id = 'mkFab'; f.type = 'button'; f.textContent = '☰ Menu'; f.setAttribute('aria-label', 'Abrir o menu com todas as telas');
+    try { const p = JSON.parse(localStorage.getItem('mukifo_fab') || 'null'); if (p) { f.style.left = Math.max(0, Math.min(p.x, innerWidth - 110)) + 'px'; f.style.top = Math.max(0, Math.min(p.y, innerHeight - 60)) + 'px'; f.style.right = 'auto'; } } catch {}
+    let x0, y0, l0, t0, moveu = false;
+    f.addEventListener('pointerdown', (e) => { const r = f.getBoundingClientRect(); x0 = e.clientX; y0 = e.clientY; l0 = r.left; t0 = r.top; moveu = false; f.setPointerCapture(e.pointerId); });
+    f.addEventListener('pointermove', (e) => { if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; if (!moveu && Math.hypot(dx, dy) < 8) return; moveu = true;
+      f.style.right = 'auto'; f.style.left = Math.max(0, Math.min(l0 + dx, innerWidth - f.offsetWidth)) + 'px'; f.style.top = Math.max(0, Math.min(t0 + dy, innerHeight - f.offsetHeight)) + 'px'; });
+    f.addEventListener('pointerup', () => { if (x0 == null) return; x0 = null; if (moveu) { try { localStorage.setItem('mukifo_fab', JSON.stringify({ x: parseInt(f.style.left), y: parseInt(f.style.top) })); } catch {} } else g.abrir(true); });
+    f.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); g.abrir(true); } });
+    g.aoMudar((v) => { f.style.visibility = v ? 'hidden' : 'visible'; });
+    document.body.append(f);
+  }
+  const ligarFlutuante = () => { if (STAFF.includes(location.pathname)) flutuante(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligarFlutuante); else ligarFlutuante();
+
+  return { ITENS, GRUPOS, permitidos, eu, barra, cargoDe, flutuante };
 })();
