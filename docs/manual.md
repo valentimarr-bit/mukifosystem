@@ -11,6 +11,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 - Depois de entrar, cada um cai na **tela inicial** (`/inicio.html`): saudação ("Bom dia, nome"), uma frase do dia, a **previsão do tempo dos próximos 3 dias** em Porto Alegre, o quanto renderam as **últimas 3 mesmas-dias-da-semana** (só para quem já vê números) e os botões grandes só do que pode usar.
 - **Nomes das telas:** **BALCÃO** (venda; a entrega de pedidos do app é a aba Retirada dele), **KDS** (pedidos para preparar), **Tarefas e produções** e **Impressora**.
 - **Mensagem de boas-vindas (Início):** cada pessoa vê o próprio nome, um elogio e um comentário do dia (como foi a última sexta, feriado chegando, chuva ou calor). Muda todos os dias.
+- **Menu expansível:** no Início, toque no botão grande **☰ Menu** para esconder ou mostrar os botões das telas (o aparelho lembra a escolha). Em qualquer tela, o botão **☰ Menu** da barra de cima abre uma gaveta com todas as telas; toque fora ou em Esc para fechar.
 - **Meta do dia (Início, só para quem vê números):** barra com quanto já vendeu hoje contra a meta (média das últimas semanas do mesmo dia). Medalhas: 🥉 metade da meta, 🥈 meta batida, 🥇 20% acima. Aparece 🔥 quando as vendas crescem semana após semana.
 - **Clima:** vem da Open-Meteo, no endereço do bar (Rua Mariante 627). Se precisar ajustar o ponto, o superadmin cadastra os segredos CLIMA_LAT e CLIMA_LON na Cloudflare.
 - **Promoção no BALCÃO:** produtos em promoção aparecem com selo 🔥 PROMOÇÃO, borda laranja e o preço normal riscado.

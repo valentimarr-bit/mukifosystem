@@ -43,6 +43,11 @@
     .semanas .tot td { background: var(--input, transparent); font-weight: 700; }
     .semanas .sobe { color: #2e9e5b; } .semanas .desce { color: #d9534f; }
     @media (max-width: 520px) { .semanas .opc { display: none; } .semanas td, .semanas th { padding: 10px 8px; } }
+    .menuBt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 0 18px; margin-bottom: 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--txt); font: inherit; font-size: 22px; cursor: pointer; text-align: left; }
+    .menuBt .seta { font-size: 28px; transition: transform .2s; } .menuBt[aria-expanded="false"] .seta { transform: rotate(90deg); }
+    .menuBt .mut { margin-left: auto; font-size: 15px; }
+    .botoes[hidden] { display: none; }
+    @media (prefers-reduced-motion: reduce) { .menuBt .seta { transition: none; } }
   </style>
 </head>
 <body>
@@ -58,6 +63,7 @@
     </section>
     <div id="aviso" class="aviso" hidden></div>
     <div id="vazio" class="vazio" hidden>Peça ao dono para liberar suas telas.</div>
+    <button id="menuBt" class="menuBt" type="button" aria-expanded="true" aria-controls="botoes"><span class="seta">☰</span> <b>Menu</b> <span class="mut" id="menuDica">toque para esconder</span></button>
     <nav class="botoes" id="botoes" aria-label="Telas"></nav>
   </main>
   <script src="/entrar.js"></script>
@@ -124,6 +130,11 @@
         a.append(em, tx);
         botoes.append(a);
       }
+      const bt = document.getElementById('menuBt'), dica = document.getElementById('menuDica');
+      const aplicar = (aberto) => { botoes.hidden = !aberto; bt.setAttribute('aria-expanded', String(aberto)); dica.textContent = aberto ? 'toque para esconder' : 'toque para abrir'; };
+      let aberto = true; try { aberto = localStorage.getItem('mukifo_menu_aberto') !== 'nao'; } catch {}
+      aplicar(aberto);
+      bt.onclick = () => { aberto = !aberto; aplicar(aberto); try { localStorage.setItem('mukifo_menu_aberto', aberto ? 'sim' : 'nao'); } catch {} };
       Menu.barra();
     })();
   </script>
