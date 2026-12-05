@@ -4,6 +4,7 @@ Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** 
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
 - 2026-12-05 — **Início**: cada dia da tabela das últimas semanas mostra o ícone do clima daquele dia (tempo e temperatura máxima).
+- 2026-12-05 — **Menu expansível** (como no Armant 360): no Início, um botão grande ☰ Menu abre e fecha a lista de telas (o aparelho lembra); em todas as telas, o botão ☰ Menu na barra do topo abre uma gaveta lateral com todas as telas da pessoa.
 - 2026-12-05 — **Clima no endereço do bar**: a previsão e o histórico agora usam a localização da Rua Mariante 627 (Rio Branco), não mais o centro da cidade. Fonte: Open-Meteo (grátis, tem histórico); ajuste fino pelos segredos CLIMA_LAT e CLIMA_LON.
 - 2026-12-05 — **Meta do dia (Início)**: barra de progresso com a meta (média das últimas semanas), medalhas 🥉🥈🥇 e “🔥 N semanas seguidas crescendo”.
 - 2026-12-05 — **Promoção no BALCÃO**: produto em promoção ganha selo 🔥, borda laranja e o preço antigo riscado.
