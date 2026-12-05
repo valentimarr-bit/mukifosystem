@@ -31,7 +31,7 @@ window.Menu = (() => {
     ['🎱 Jogos', ['/mesas.html', '/torneio.html']],
     ['⚙️ Sistema', ['/manual.html', '/gestao.html#conta']],
   ];
-  const STAFF = ['/inicio.html', '/venda.html', '/salao.html', '/producao.html', '/impressao.html', '/atividades.html', '/canais.html', '/fiscal.html', '/gestao.html', '/mesas.html', '/pix.html', '/pagamentos.html', '/torneio.html', '/manual.html'];
+  const STAFF = ['/inicio.html', '/venda.html', '/salao.html', '/producao.html', '/impressao.html', '/atividades.html', '/canais.html', '/fiscal.html', '/gestao.html', '/mesas.html', '/pix.html', '/pagamentos.html', '/manual.html'];   // o Torneio (Mesa do campeonato) fica sem o botão flutuante, a pedido do dono;
   const CARGO = { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
 
   let cache = null;   // usuário já buscado nesta página
