@@ -1,5 +1,9 @@
 # Andamento
 
+## 2026-12-04 — plano de UX (aguarda aprovação)
+- Feito: auditoria de KDS, BALCÃO e Salão e plano em 3 etapas em `docs/plano-ux.md`. Nenhum código alterado.
+- Próximo: aprovação do Valentim; começar pela Etapa 1 (correções).
+
 ## 2026-12-05 — pendências do documento
 - Feito: promoção no BALCÃO, imprimir tarefas de amanhã ao fechar o caixa, meta do dia/medalhas, clima no endereço do bar (Open-Meteo; Windy não serve: só previsão e paga).
 - Em aberto: item 6 (tipos de máquina) e item 7 (“otimizar”) — dependem de resposta; PRs antigos #26, #28–#31, #33, #35, #42 com conflito; Pix automático depende de gateway e segredos.
