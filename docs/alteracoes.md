@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-05 — O botão flutuante **☰ Menu** não aparece mais na tela Torneio (Mesa do campeonato), a pedido do dono.
 - 2026-12-05 — **Correção:** a tela Mesa do campeonato (`/torneio.html`) abria em branco desde a mudança da vitória do campeonato (faltava fechar o bloco de estilo). Corrigida; teste novo confere que nenhuma tela perde o fechamento do estilo ou o `<body>`.
 - 2026-12-05 — UX/UI em **todas** as telas da equipe e do cliente: estilos comuns (`ui.css`: foco visível, movimento reduzido), quadro de confirmação próprio no lugar do `confirm()` do navegador (Tarefas, Mesas, Pix, Campeonato, Gestão, Fila da sinuca), avisos no alto da tela (iFood, Fiscal, Pagamentos, Pix, Mesas, Campeonato, Tarefas), botões mínimos de 44 px, rótulos de leitor de tela nos botões − e +.
 - 2026-12-04 — UX das telas de operação (plano em `docs/plano-ux.md`): **menu flutuante ☰ Menu** em todas as telas da equipe, com todas as telas por categoria; KDS (mais antigo primeiro, atraso em 2 níveis, som avisa se mudo, botão “Desfazer” corrigido, textos claros); BALCÃO (aviso no topo, Cobrar sempre à vista no celular, botão com valor, ×N no produto, ← Voltar ao Salão, confirmação própria); Salão (confirma antes de abrir mesa, filtro Todas/Ocupadas/Livres, mesa longa em vermelho, Mais…, criar/tirar mesa só gerente — também no servidor). Arquivos novos: `public/ui.css`, `public/ui.js`.

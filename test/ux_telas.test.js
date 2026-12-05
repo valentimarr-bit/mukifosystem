@@ -57,6 +57,7 @@ test('menu flutuante: todas as telas do menu estão em alguma categoria e as tel
   for (const href of itens) assert.ok(grupos.includes(`'${href}'`), `sem categoria: ${href}`);
   const staff = m.match(/const STAFF = \[([^\]]*)\]/)[1].match(/'[^']+'/g).map((x) => x.slice(1, -1));
   for (const s of staff) assert.ok(existsSync(new URL('../public' + s, import.meta.url)), `tela inexistente: ${s}`);
+  assert.ok(!staff.includes('/torneio.html'), 'o Torneio fica sem o botão flutuante (pedido do dono)');
   assert.match(m, /id = 'mkFab'/);
   assert.match(m, /textContent = '☰ Menu'/);
   assert.match(m, /d\.open = true/, 'categorias abertas');
