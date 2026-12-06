@@ -11,9 +11,13 @@
 /fotos.js
   Cache-Control: public, max-age=300
 /tema.js
-  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+  Cache-Control: no-cache
 /entrar.js
-  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+  Cache-Control: no-cache
+/menu.js
+  Cache-Control: no-cache
+/ui.js
+  Cache-Control: no-cache
 /planilhas.js
   Cache-Control: public, max-age=300, stale-while-revalidate=86400
 /financeiro.js

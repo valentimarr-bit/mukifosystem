@@ -1,5 +1,8 @@
 # Andamento
 
+## 2026-12-06 — conferência das telas: menu em cima à esquerda (branch `menu-canto`)
+- Feito: conferidas as 28 telas a 390 px (barra presente, ☰ Menu em x=12/y=8, sem rolagem lateral, sem flutuante). `menu.js` prende a barra no topo quando o `body` é flex/grid (tap, confirmar-email) e remove `#mkFab`/`#mkBtnVisual` deixados por script antigo em cache. `_headers`: `menu.js`, `tema.js`, `entrar.js`, `ui.js` com `no-cache`.
+
 ## 2026-12-06 — Relatórios e atrasos no preparo (branch `relatorios`)
 - Feito: `migrations/0059` (`pedido.preparo_por`, `item_pedido.pronto_por`, gravados no KDS por `anotarQuem` em `src/producao.js`); `src/dominio/atrasos.js` + `src/relatorios.js` (`GET /api/relatorios/gerencial`, só quem tem Desempenho ou Financeiro); `public/relatorios.html` (abas Vendas, Vendas por produto, Gerencial; Vendas e Produtos usam `/api/desempenho`); menu com grupo 📑 Relatórios e ⚙️ Configurações. Teste: `test/relatorios.test.js`.
 - Em aberto: o dono vai dizer os grupos e subgrupos do menu (lista enviada na conversa). "Quem fez" depende de cada pessoa entrar com o próprio login no KDS.
