@@ -172,6 +172,13 @@ Registro de compras, contagem de estoque e importação do relatório de vendas.
 ### Desempenho {modulo=desempenho}
 Relatórios e indicadores: vendas, tempos de preparo por etapa, CMV e comparativos.
 
+### Relatórios — `/relatorios.html` {modulo=desempenho,financeiro}
+No ☰ Menu, grupo **📑 Relatórios** (quem tem Desempenho ou Financeiro). Escolha o período no alto: **Hoje**, **7 dias**, **30 dias** ou as datas que quiser.
+- **📈 Relatório de vendas:** faturamento, vendas, ticket médio, lucro bruto e cancelamentos, comparados com o período anterior do mesmo tamanho; tabela por dia, formas de pagamento e canais.
+- **🍹 Vendas por produto:** todos os produtos vendidos, do que mais faturou ao que menos: quantidade, faturamento, % do total, lucro e margem (margem abaixo de 50% fica em vermelho); e o total por categoria.
+- **🧭 Relatório gerencial:** **atrasos no preparo**. Cada produto tem um **tempo de preparo** (cadastro do produto; quem não tem usa o padrão geral). O atraso conta do toque em **▶ Começar a preparar** no KDS até o item ficar pronto. Exemplo: caipirinha combinada em 15 minutos que saiu em 20 = 5 minutos de atraso. Mostra os atrasos **por bebida e prato**, **por pessoa** (quem estava logado no KDS), **por horário** e os 10 maiores atrasos, para decidir se é caso de treino (a receita) ou de organização (limão longe, equipamento fora do lugar, pouca gente no horário). Também traz os **cancelamentos por motivo** e a lista de produtos sem tempo de preparo cadastrado.
+- **⚙️ Configurações** também está no ☰ Menu, grupo ⚙️ Sistema: leva direto para Gestão › Sistema.
+
 ### Início: frase do dia, roda e ideias de promoção
 Ao abrir o Início aparece a **frase do dia** (são 365, uma por dia) e a **Roda**: cada dia em que você abre o sistema soma na sua sequência, e a corda sobe como na capoeira (Crua, Amarela, Laranja, Azul, Verde, Roxa, Marrom, Vermelha). A segunda-feira, com o bar fechado, não quebra a sequência. A roda fica guardada no seu aparelho.
 

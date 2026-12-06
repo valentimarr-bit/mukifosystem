@@ -94,13 +94,26 @@ async function ajustesProducao(db, m, request) {
   return json(await lerAjustesProducao(db));
 }
 
+/** Guarda quem estava no KDS: quem começou o preparo e quem marcou cada item pronto (para o relatório de atrasos). Nunca derruba a ação. */
+async function anotarQuem(db, pedidoId, nome) {
+  if (!nome) return;
+  try {
+    await db.batch([
+      db.prepare('UPDATE pedido SET preparo_por = COALESCE(preparo_por, ?) WHERE id = ? AND preparo_em IS NOT NULL').bind(nome, pedidoId),
+      db.prepare('UPDATE item_pedido SET pronto_por = COALESCE(pronto_por, ?) WHERE pedido_id = ? AND pronto_em IS NOT NULL').bind(nome, pedidoId),
+      db.prepare('UPDATE item_pedido SET pronto_por = NULL WHERE pedido_id = ? AND pronto_em IS NULL').bind(pedidoId),
+    ]);
+  } catch { /* banco antigo sem as colunas */ }
+}
+
 export async function rotearProducao(request, env, url) {
-  if (!(await usuarioLogado(request, env))) return erro('Entre com seu nome e senha', 401);
+  const eu = await usuarioLogado(request, env);
+  if (!eu) return erro('Entre com seu nome e senha', 401);
   const db = env.DB, m = request.method, p = url.pathname;
   if (m === 'GET' && p === '/api/producao') return json({ ...(await listarProducao(db)), push: pushLigado(env) });
   if (p === '/api/producao/ajustes') return ajustesProducao(db, m, request);
   const ki = p.match(/^\/api\/producao\/([\w-]+)\/item\/(\d+)\/pronto$/);
-  if (m === 'POST' && ki) return itemPronto(env, db, ki[1], Number(ki[2]), request);
+  if (m === 'POST' && ki) { const r = await itemPronto(env, db, ki[1], Number(ki[2]), request); if (r.ok) await anotarQuem(db, ki[1], eu.nome); return r; }
   const k = p.match(/^\/api\/producao\/([\w-]+)\/preparo$/);
   if (m === 'POST' && k) {
     let c = {}; try { c = await request.json(); } catch { /* vazio */ }
@@ -114,6 +127,7 @@ export async function rotearProducao(request, env, url) {
       const r = await db.prepare(sql).bind(k[1]).run();
       if (!r?.meta?.changes) return erro('Esse pedido não está mais nessa etapa.', 409);
       if (acao === 'pronto') await db.prepare("UPDATE item_pedido SET pronto_em = COALESCE(pronto_em, datetime('now')) WHERE pedido_id = ?").bind(k[1]).run();
+      await anotarQuem(db, k[1], eu.nome);
       return json({ ok: true, avisos_enviados: 0 });
     }
     const de = acao === 'preparando' ? "('recebido')" : "('recebido', 'preparando')";
@@ -121,6 +135,7 @@ export async function rotearProducao(request, env, url) {
     const r = await db.prepare(`UPDATE pedido SET status = ?, ${col} = datetime('now') WHERE id = ? AND origem = 'celular' AND status IN ${de}`).bind(acao, k[1]).run();
     if (!r?.meta?.changes) return erro('Esse pedido não está mais nessa etapa (talvez já tenha sido retirado).', 409);
     if (acao === 'pronto') await db.prepare("UPDATE item_pedido SET pronto_em = COALESCE(pronto_em, datetime('now')) WHERE pedido_id = ?").bind(k[1]).run();
+    await anotarQuem(db, k[1], eu.nome);
     await avisarCanal(db, env, k[1], acao);   // iFood/99Food: avisa a plataforma (não faz nada em pedido do app)
     const ped = await db.prepare('SELECT numero FROM pedido WHERE id = ?').bind(k[1]).first();
     const a = AVISOS[acao], tx = textosPedido(await itensComPronta(db, k[1]), ped.numero)[acao];

@@ -1,5 +1,9 @@
 # Andamento
 
+## 2026-12-06 — Relatórios e atrasos no preparo (branch `relatorios`)
+- Feito: `migrations/0059` (`pedido.preparo_por`, `item_pedido.pronto_por`, gravados no KDS por `anotarQuem` em `src/producao.js`); `src/dominio/atrasos.js` + `src/relatorios.js` (`GET /api/relatorios/gerencial`, só quem tem Desempenho ou Financeiro); `public/relatorios.html` (abas Vendas, Vendas por produto, Gerencial; Vendas e Produtos usam `/api/desempenho`); menu com grupo 📑 Relatórios e ⚙️ Configurações. Teste: `test/relatorios.test.js`.
+- Em aberto: o dono vai dizer os grupos e subgrupos do menu (lista enviada na conversa). "Quem fez" depende de cada pessoa entrar com o próprio login no KDS.
+
 ## 2026-12-06 — KDS: receita só depois de Começar a preparar (branch `kds-receita`)
 - Feito: `public/producao.html` não mostra receita (nem botão por item) na coluna RECEBIDO; `cartao0` ganhou o parâmetro `recuado` (separado de `comReceita`). Teste em `test/producao_leitura.test.js`.
 
