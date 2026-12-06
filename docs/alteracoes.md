@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-05 — **Aviso de falta de estoque** (o que acabou ou vai acabar antes da próxima compra, com quanto comprar) na aba Estoque e no Início, e **aba Perdas** na Gestão: registrar perda por motivo e relatório de consumo teórico × real, perdas e CMV por produto.
 - 2026-12-05 — Início: removidos os botões grandes das telas e o botão Menu de embaixo; as telas ficam só no botão flutuante **☰ Menu**.
 - 2026-12-05 — O botão flutuante **☰ Menu** não aparece mais na tela Torneio (Mesa do campeonato), a pedido do dono.
 - 2026-12-05 — **Correção:** a tela Mesa do campeonato (`/torneio.html`) abria em branco desde a mudança da vitória do campeonato (faltava fechar o bloco de estilo). Corrigida; teste novo confere que nenhuma tela perde o fechamento do estilo ou o `<body>`.

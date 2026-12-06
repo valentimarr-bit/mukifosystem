@@ -87,6 +87,16 @@ O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, per
   - **🧪 Receita de produção** (só itens de produção da casa, como xarope): quanto uma receita rende e os ingredientes (na unidade da ficha: g, ml…). Quando a produção é registrada (na lista de compras ou no ✅ FEITO das Atividades), os ingredientes saem do estoque na mesma proporção.
   - **📈 Histórico de compras:** compras de 3, 6, 12 ou 24 meses, com o preço por embalagem, a variação de cada compra contra a anterior (▲ subiu, ▼ caiu), a variação do período e o preço médio. Com mais de 12 compras, mostra por mês; o botão "Ver todas as compras" abre uma por uma.
 - Item 🔴 = fornecedor pouco confiável. "⏰ pedir com X dias de antecedência" = a entrega demora mais que a compra cobre.
+- **⚠️ Aviso de falta:** no alto da aba Estoque (e na tela Início, para quem tem acesso ao estoque) aparece o que **acabou** e o que **vai acabar antes da próxima compra** (segunda ou quinta). O sistema anda dia a dia com o consumo médio de cada dia da semana (segunda é fechado) e diz "acaba sexta" ou "acaba agora", mais quanto comprar. Item recém-cadastrado, que nunca foi abastecido ou contado, não entra como "acabou". O botão **📦 Gerar lista pelo estoque** leva direto para a lista de compras.
+
+### Perdas e CMV {modulo=estoque}
+Aba **Perdas** (grupo Estoque da Gestão).
+- **🗑️ Registrar perda:** escolha o item, quanto se perdeu, o motivo (quebrou, venceu, derramou, erro de preparo, cortesia, outro) e, se quiser, uma observação. A perda sai do estoque na hora e entra na conta com o custo do item (item sem preço entra sem valor).
+- **Cartões:** CMV do período (custo dos ingredientes ÷ faturamento dos produtos que têm ficha técnica; a referência é **35%**), perdas registradas, o que **sumiu na contagem** e o que ficou **fora do esperado** (perdas + sumiço, em % do que a venda explica).
+- **Por que se perde:** valor perdido por motivo.
+- **Consumo teórico × real, por item:** teórico = o que as vendas gastaram pela ficha técnica; perda = o registrado; contagem = diferença achada ao contar (negativa = sumiu). Linha em destaque quando o "fora" passa de 10%.
+- **Produtos com CMV alto** (acima de 35%, com pelo menos 3 vendidos) e os de CMV mais baixo.
+- Quem vê: quem tem o módulo Estoque (registrar e ver) ou Desempenho (só ver). O registro aparece em Atividades.
 
 ### Recomendado (lista de compras) {modulo=recomendado}
 - Mostra o que comprar na **segunda** (cobre terça e quarta) e na **quinta** (cobre quinta a domingo).
