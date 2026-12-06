@@ -1,5 +1,9 @@
 # Andamento
 
+## 2026-12-06 — ☰ Menu em todas as telas (branch `menu-em-todas`)
+- Feito: a pedido do dono, o botão flutuante vale para 100% das telas (saiu a lista `STAFF` de `public/menu.js`; todas as páginas carregam `entrar.js` + `menu.js`). Continua aparecendo só com login da equipe. Substitui a decisão antiga de deixar o Torneio sem o botão. Teste novo em `test/ux_telas.test.js`.
+- Em aberto: conferir no Telão (TV) e no Placar se o botão atrapalha; dá para arrastar para um canto.
+
 ## 2026-12-06 — frases do dia + roda, promoções com dados reais, aba Sistema (branch `frases-do-dia`)
 - Feito: `public/frases.js` (365 frases + roda de cordas), `src/promocoes.js` (sugestões e comentário de faturamento), `src/inicio.js` (`insight` com faturamento e `promocoes`), `src/versao.js` + `GET /api/sistema/info`, aba **Sistema** na Gestão (`public/sistema.js`). Sem migração. Testes: `test/frases_promocoes.test.js`. Corrigidos: happy hour na madrugada; Perdas por dia do turno.
 - Próximo: o dono revisar as frases e os limites (45%, 28°); "salve do dia" entre colegas e ranking da roda (precisam de migração); push/WhatsApp para alertas.

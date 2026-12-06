@@ -53,11 +53,10 @@ test('Salão: confirma antes de abrir mesa, filtro, mesa longa, ações raras em
 test('menu flutuante: todas as telas do menu estão em alguma categoria e as telas existem', async () => {
   const m = ler('menu.js');
   const itens = [...m.matchAll(/href: '([^']+)'/g)].map((x) => x[1]).filter((h) => h !== '/gestao.html#conta');
-  const grupos = m.slice(m.indexOf('const GRUPOS'), m.indexOf('const STAFF'));
+  const grupos = m.slice(m.indexOf('const GRUPOS'), m.indexOf('const CARGO'));
   for (const href of itens) assert.ok(grupos.includes(`'${href}'`), `sem categoria: ${href}`);
-  const staff = m.match(/const STAFF = \[([^\]]*)\]/)[1].match(/'[^']+'/g).map((x) => x.slice(1, -1));
-  for (const s of staff) assert.ok(existsSync(new URL('../public' + s, import.meta.url)), `tela inexistente: ${s}`);
-  assert.ok(!staff.includes('/torneio.html'), 'o Torneio fica sem o botão flutuante (pedido do dono)');
+  for (const href of itens) assert.ok(existsSync(new URL('../public' + href.split('#')[0] + (href.endsWith('/') ? 'index.html' : ''), import.meta.url)), `tela inexistente: ${href}`);
+  assert.ok(!/const STAFF/.test(m), 'o botão flutuante vale para todas as telas, sem lista de exceções');
   assert.match(m, /id = 'mkFab'/);
   assert.match(m, /textContent = '☰ Menu'/);
   assert.match(m, /className = 'grade'/, 'painel largo com grupos em colunas'); assert.match(m, /min\(96vw,960px\)/, 'menu largo'); assert.ok(!/<details|createElement\('details'\)/.test(m), 'sem lista de abrir e fechar');
@@ -112,4 +111,9 @@ test('Início: sem os botões grandes das telas embaixo (o menu fica no botão f
   const h = ler('inicio.html');
   assert.doesNotMatch(h, /id="botoes"|id="menuBt"|class="botao"/);
   assert.match(ler('menu.js'), /'\/inicio\.html'/, 'o botão flutuante continua no Início');
+});
+
+test('menu flutuante em 100% do sistema: toda tela carrega entrar.js e menu.js', () => {
+  const telas = readdirSync(new URL('../public/', import.meta.url)).filter((n) => n.endsWith('.html')).concat(['compras/index.html']);
+  for (const t of telas) { const h = ler(t); assert.ok(h.includes('/menu.js'), `sem menu: ${t}`); assert.ok(h.includes('/entrar.js'), `sem entrar.js: ${t}`); }
 });
