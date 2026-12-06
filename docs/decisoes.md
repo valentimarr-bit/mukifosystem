@@ -14,6 +14,7 @@
 | 2026-11-24 | Fotos: enviadas pela própria tela (não baixadas da internet pelo sistema, por causa de direitos de imagem), reduzidas no navegador e guardadas no D1 em base64. Sem R2 por enquanto; se passar de ~50 MB, migrar para R2. |
 | 2026-12-06 | Jogos do Grêmio e do Inter: o gestor cadastra cada jogo à mão (escolha do dono), sem serviço pago de tabela de futebol. O gestor também escolhe quais feriados contam (guardados pelo nome). Véspera de feriado = o dia anterior a um feriado válido. |
 | 2026-12-06 | Feriado, véspera de feriado e jogo aumentam a compra sozinhos, com percentual configurável pelo gestor (passo 25, de −100% a +200%). Padrão: +25% feriado, véspera e jogo; +50% Gre-Nal. Marcas no mesmo dia somam. |
+| 2026-12-06 | Nenhum botão flutuante no sistema: o menu fica só na barra de cima, ☰ Menu no canto esquerdo, em todas as telas com login. Substitui o “☰ Menu” redondo e o 🎨 solto. |
 
 ## Em aberto
 - Confirmar a adquirente das DX8000.

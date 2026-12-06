@@ -1,7 +1,7 @@
 # Andamento
 
 ## 2026-12-06 — percentuais automáticos e barra do menu (branch `menu-e-percentuais`)
-- Feito: `calendario.percentuais` (feriado, véspera, jogo, grenal; −100 a +200, passo 25; padrão 25/25/25/50); `ajustesAutomaticos` somado aos ajustes manuais em `carregarFatores` (recomendado, lista e alertas); avisos mostram o %. `atividades.html` e `impressao.html` chamam `Menu.barra()`; teste confere a barra nas telas da equipe.
+- Feito: `calendario.percentuais` (feriado, véspera, jogo, grenal; −100 a +200, passo 25; padrão 25/25/25/50); `ajustesAutomaticos` somado aos ajustes manuais em `carregarFatores` (recomendado, lista e alertas); avisos mostram o %. `atividades.html` e `impressao.html` chamam `Menu.barra()`; teste confere a barra nas telas da equipe. A pedido do dono, saíram todos os botões flutuantes: `menu.js` não tem mais `flutuante()` (a barra de cima liga sozinha em toda tela com login) e `tema.js` não cria mais o 🎨 (virou “🎨 Visual” no rodapé do menu).
 - Próximo: o dono conferir os percentuais com a realidade do bar.
 
 ## 2026-12-06 — feriados que contam e jogos da dupla Gre-Nal (branch `feriados-jogos`)
