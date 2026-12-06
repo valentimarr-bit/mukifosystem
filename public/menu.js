@@ -81,8 +81,7 @@ window.Menu = (() => {
     #mkGaveta .rodape{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#2c2c2c)}
     #mkGaveta .rodape button,#mkGaveta .rodape a{min-height:48px;border-radius:12px;border:1px solid var(--line,#2c2c2c);background:var(--input,#111);color:var(--txt,#f2f2f2);font:inherit;font-size:17px;cursor:pointer;justify-content:center;margin:0}
     #mkGaveta .rodape .sair{color:var(--bad,#ff8a80);border-color:var(--bad-bd,#5a2e2e)}
-    #mkFab{position:fixed;right:10px;top:50%;z-index:930;min-height:52px;padding:0 18px;border-radius:26px;border:2px solid var(--acc,#ffb347);background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);font:700 18px system-ui,sans-serif;box-shadow:0 4px 16px #000a;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-    #mkFab:active{cursor:grabbing} @media print{#mkFab,#mkGaveta,#mkVeu{display:none!important}}
+    @media print{#mkBarra,#mkGaveta,#mkVeu{display:none!important}}
     #mkSenhaDlg{border:none;border-radius:16px;background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);width:min(92vw,420px);padding:20px}
     #mkSenhaDlg::backdrop{background:#000c} #mkSenhaDlg h3{margin:0 0 8px}
     #mkSenhaDlg label{display:block;margin:12px 0 4px;color:var(--mut,#a8a8a8);font-size:14px}
@@ -226,9 +225,10 @@ window.Menu = (() => {
         const rod = document.createElement('div'); rod.className = 'rodape';
         const ini = document.createElement('a'); ini.href = '/inicio.html'; ini.textContent = '🏠 Início';
         const sn = document.createElement('button'); sn.type = 'button'; sn.textContent = '🔑 Minha senha'; sn.onclick = () => { abrir(false); abrirSenha(); };
+        const vi = document.createElement('button'); vi.type = 'button'; vi.textContent = '🎨 Visual'; vi.onclick = () => { abrir(false); window.Tema?.painel?.(); };   // o antigo botão 🎨 flutuante mora aqui agora
         const sa = document.createElement('button'); sa.type = 'button'; sa.className = 'sair'; sa.textContent = 'Sair'; sa.onclick = sair;
         const quem = document.createElement('div'); quem.className = 'mut'; quem.style.cssText = 'color:var(--mut,#a8a8a8);font-size:14px;margin:0 6px 4px'; quem.textContent = (u.nome || '') + (cargoDe(u) ? ' · ' + cargoDe(u) : '');
-        rod.append(ini, sn, sa); el.append(quem, rod);
+        rod.append(ini, sn, vi, sa); el.append(quem, rod);
       } catch {}
     };
     const abrir = (v) => { aberta = v; el.classList.toggle('aberta', v); veu.classList.toggle('aberta', v); el.inert = !v; ouvintes.forEach((f) => f(v)); if (v) { montar().then(() => el.querySelector('a')?.focus()); } };
@@ -239,23 +239,10 @@ window.Menu = (() => {
     return G;
   }
 
-  /** Botão "☰ Menu" flutuante, em todas as telas do sistema (aparece só para quem está logado na equipe). Dá para arrastar; a posição fica guardada neste aparelho. */
-  function flutuante() {
-    if (document.getElementById('mkFab') || !window.Mukifo?.token?.()) return;
-    if (!document.getElementById('mkEstilo')) { const st = document.createElement('style'); st.id = 'mkEstilo'; st.textContent = estilo; document.head.appendChild(st); }
-    const g = gaveta(), f = document.createElement('button'); f.id = 'mkFab'; f.type = 'button'; f.textContent = '☰ Menu'; f.setAttribute('aria-label', 'Abrir o menu com todas as telas');
-    try { const p = JSON.parse(localStorage.getItem('mukifo_fab') || 'null'); if (p) { f.style.left = Math.max(0, Math.min(p.x, innerWidth - 110)) + 'px'; f.style.top = Math.max(0, Math.min(p.y, innerHeight - 60)) + 'px'; f.style.right = 'auto'; } } catch {}
-    let x0, y0, l0, t0, moveu = false;
-    f.addEventListener('pointerdown', (e) => { const r = f.getBoundingClientRect(); x0 = e.clientX; y0 = e.clientY; l0 = r.left; t0 = r.top; moveu = false; f.setPointerCapture(e.pointerId); });
-    f.addEventListener('pointermove', (e) => { if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; if (!moveu && Math.hypot(dx, dy) < 8) return; moveu = true;
-      f.style.right = 'auto'; f.style.left = Math.max(0, Math.min(l0 + dx, innerWidth - f.offsetWidth)) + 'px'; f.style.top = Math.max(0, Math.min(t0 + dy, innerHeight - f.offsetHeight)) + 'px'; });
-    f.addEventListener('pointerup', () => { if (x0 == null) return; x0 = null; if (moveu) { try { localStorage.setItem('mukifo_fab', JSON.stringify({ x: parseInt(f.style.left), y: parseInt(f.style.top) })); } catch {} } else g.abrir(true); });
-    f.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); g.abrir(true); } });
-    g.aoMudar((v) => { f.style.visibility = v ? 'hidden' : 'visible'; });
-    document.body.append(f);
-  }
-  const ligarFlutuante = () => flutuante();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligarFlutuante); else ligarFlutuante();
+  // Só existe o menu de cima, à esquerda (☰ Menu abre a gaveta). Nada de botão flutuante (pedido do dono).
+  // Toda tela com login da equipe ganha a barra, mesmo as que não a chamam (Telão, Placar, Campeonato, Manual…).
+  const ligarBarra = () => { if (window.Mukifo?.token?.()) barra(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligarBarra); else ligarBarra();
 
-  return { ITENS, GRUPOS, permitidos, eu, barra, cargoDe, flutuante };
+  return { ITENS, GRUPOS, permitidos, eu, barra, cargoDe };
 })();

@@ -1,5 +1,9 @@
 # Andamento
 
+## 2026-12-06 — percentuais automáticos e barra do menu (branch `menu-e-percentuais`)
+- Feito: `calendario.percentuais` (feriado, véspera, jogo, grenal; −100 a +200, passo 25; padrão 25/25/25/50); `ajustesAutomaticos` somado aos ajustes manuais em `carregarFatores` (recomendado, lista e alertas); avisos mostram o %. `atividades.html` e `impressao.html` chamam `Menu.barra()`; teste confere a barra nas telas da equipe. A pedido do dono, saíram todos os botões flutuantes: `menu.js` não tem mais `flutuante()` (a barra de cima liga sozinha em toda tela com login) e `tema.js` não cria mais o 🎨 (virou “🎨 Visual” no rodapé do menu).
+- Próximo: o dono conferir os percentuais com a realidade do bar.
+
 ## 2026-12-06 — feriados que contam e jogos da dupla Gre-Nal (branch `feriados-jogos`)
 - Feito: `migrations/0058` (tabela `jogo_time` + `configuracao.calendario`); `src/dominio/calendario.js` (marcas do dia: feriado, véspera, jogo; avisos de compra; validação); rotas `GET/PUT /api/previsao/calendario`, `POST/DELETE /api/previsao/jogos`, `GET /api/previsao/avisos`; Início com marcas no comparativo e no clima; aviso na lista de compras (Gestão e `/compras/`). Teste: `test/feriados_jogos.test.js`.
 - Decisão: os jogos são **cadastrados pelo gestor** (sem serviço pago de tabela de futebol). Feriado é guardado pelo nome (a data muda a cada ano).

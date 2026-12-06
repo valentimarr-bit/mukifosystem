@@ -60,5 +60,5 @@ $('#catLista').addEventListener('change', async (e) => { const el = e.target.clo
 (async () => { try { setores = (await api('/api/impressao/setores')).setores; } catch { setores = []; }
   const q = new URLSearchParams(location.search).get('setor') || guardado('mukifo_setor');
   $('#setor').innerHTML = setores.map((s) => `<option value="${s.id}" ${s.id === q ? 'selected' : ''}>${s.nome}</option>`).join('');
-  if (new URLSearchParams(location.search).get('setor')) $('#ligar').click(); categorias(); })();
+  if (new URLSearchParams(location.search).get('setor')) $('#ligar').click(); categorias(); window.Menu && Mukifo.token() && Menu.barra(); })();
 </script></body></html>

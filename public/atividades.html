@@ -158,7 +158,7 @@ $('#bComida').onclick = async () => { $('#cErro').textContent = '';
   try { const r = await api('/api/atividades/comida'); $('#cPrato').innerHTML = r.pratos.map((p) => `<option value="${p.id}">${p.interno ? '🍽️ ' : ''}${esc(p.nome)}</option>`).join(''); $('#dComida').showModal(); } catch (e) { aviso(e.message); } };
 $('#cOk').onclick = async () => { try { const r = await api('/api/atividades/comida', { produto_id: Number($('#cPrato').value), quantidade: Number($('#cQtd').value) }); $('#dComida').close(); aviso(`Registrado ✓ (custo R$ ${r.custo.toFixed(2).replace('.', ',')})`); } catch (e) { $('#cErro').textContent = e.message; } };
 $('#cFechar').onclick = () => $('#dComida').close();
-function iniciar() { const u = Mukifo.usuario(); $('#abaCad').hidden = !(u?.papel === 'superadmin' || u?.modulos?.includes('atividades')); carregarHoje(); }
+function iniciar() { window.Menu && Menu.barra(); const u = Mukifo.usuario(); $('#abaCad').hidden = !(u?.papel === 'superadmin' || u?.modulos?.includes('atividades')); carregarHoje(); }
 iniciar();
 if (new URLSearchParams(location.search).get('imprimir') === 'amanha') {   // veio do fechamento do caixa: abre a aba Amanhã e já chama a impressão
   document.querySelector('[data-aba=amanha]')?.click();
