@@ -77,9 +77,9 @@ window.Menu = (() => {
     @media (prefers-reduced-motion:reduce){#mkGaveta{transition:none}}
     #mkGaveta .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 14px;align-items:start}
     #mkGaveta .grupo{background:var(--input,#111);border:1px solid var(--line,#2c2c2c);border-radius:14px;padding:6px 6px 8px}
-    #mkGaveta .grupo h4{margin:4px 8px 8px;padding-bottom:8px;border-bottom:1px solid var(--line,#2c2c2c);font-size:17px;font-weight:800;color:var(--acc,#ffb347);letter-spacing:.02em}
+    #mkGaveta .grupo h4{margin:0 0 8px;padding:10px 12px;border-radius:10px;background:var(--card,#1b1b1b);border-bottom:3px solid var(--acc,#ffb347);font-size:22px;line-height:1.2;font-weight:900;color:var(--acc,#ffb347);letter-spacing:.01em}
     #mkGaveta .grupo a{font-size:17px;min-height:48px} #mkGaveta .grupo a:active,#mkGaveta .grupo a.atual{background:var(--card,#1b1b1b)}
-    #mkGaveta .rodape{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#2c2c2c)}
+    #mkGaveta .rodape{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#2c2c2c)}
     #mkGaveta .rodape button,#mkGaveta .rodape a{min-height:48px;border-radius:12px;border:1px solid var(--line,#2c2c2c);background:var(--input,#111);color:var(--txt,#f2f2f2);font:inherit;font-size:17px;cursor:pointer;justify-content:center;margin:0}
     #mkGaveta .rodape .sair{color:var(--bad,#ff8a80);border-color:var(--bad-bd,#5a2e2e)}
     #mkFab{position:fixed;right:10px;top:50%;z-index:930;min-height:52px;padding:0 18px;border-radius:26px;border:2px solid var(--acc,#ffb347);background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);font:700 18px system-ui,sans-serif;box-shadow:0 4px 16px #000a;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
