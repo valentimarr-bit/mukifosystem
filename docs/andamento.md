@@ -1,5 +1,9 @@
 # Andamento
 
+## 2026-12-06 — feriados que contam e jogos da dupla Gre-Nal (branch `feriados-jogos`)
+- Feito: `migrations/0058` (tabela `jogo_time` + `configuracao.calendario`); `src/dominio/calendario.js` (marcas do dia: feriado, véspera, jogo; avisos de compra; validação); rotas `GET/PUT /api/previsao/calendario`, `POST/DELETE /api/previsao/jogos`, `GET /api/previsao/avisos`; Início com marcas no comparativo e no clima; aviso na lista de compras (Gestão e `/compras/`). Teste: `test/feriados_jogos.test.js`.
+- Decisão: os jogos são **cadastrados pelo gestor** (sem serviço pago de tabela de futebol). Feriado é guardado pelo nome (a data muda a cada ano).
+- Próximo: usar a véspera e o jogo também no cálculo do recomendado (hoje o gestor ainda anota o +25% à mão); pensar em outros times/esportes só se o dono pedir.
 ## 2026-12-06 — mapa 2D do salão (branch `salao-mapa`)
 - Feito: `migrations/0057` (`mesa_salao.pos_x/pos_y` + `configuracao.salao_grade`); `validarMapa`/`lerGrade` em `src/dominio/salao.js`; `PUT /api/salao/mapa` (só gerente); `GET /api/salao/mesas` devolve `grade` e `x/y`; tela Salão com Mapa/Lista e modo "Arrumar o mapa" (toca a mesa, toca a casa). Teste: `test/salao_mapa.test.js`.
 - Próximo: o dono desenhar o salão de verdade; talvez marcar balcão, porta e paredes no mapa.

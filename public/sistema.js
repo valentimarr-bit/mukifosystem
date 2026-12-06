@@ -27,7 +27,7 @@ window.Sistema = (() => {
       { icone: '🔒', nome: 'Trava de estoque', texto: 'Impede vender o que está sem estoque, se você quiser.', aba: 'conta', ancora: 'travaEstoque', so: 'dono' },
       { icone: '🚚', nome: 'Fornecedores e folgas', texto: 'Prazo de entrega, confiança de cada fornecedor e a folga extra da lista de compras.', aba: 'fornecedores' },
       { icone: '🔔', nome: 'Níveis de alerta', texto: 'Quanto de cada item é pouco: o aviso de falta usa estes níveis.', aba: 'alertas' },
-      { icone: '🌧️', nome: 'Feriados e dias de chuva', texto: 'Ajustes de consumo para datas especiais, na lista de compras.', aba: 'lista' },
+      { icone: '📅', nome: 'Feriados, jogos e dias de chuva', texto: 'Quais feriados contam, jogos do Grêmio e do Inter e ajustes de consumo para datas especiais.', aba: 'lista', ancora: 'prevBox' },
     ]],
     ['🎱 Jogos e salão', [
       { icone: '🎱', nome: 'Mesas de sinuca', texto: 'Cadastro e tabela de preços das mesas.', pagina: '/mesas.html' },
@@ -56,7 +56,7 @@ window.Sistema = (() => {
   function ir(c) {
     if (c.pagina) { location.href = c.pagina; return; }
     botaoAba(c.aba)?.click();
-    if (c.ancora) setTimeout(() => { const el = document.getElementById(c.ancora) || [...document.querySelectorAll('#conta h3')].find((h) => h.textContent.includes('Trava')); el?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 150);
+    if (c.ancora) setTimeout(() => { const el = document.getElementById(c.ancora) || [...document.querySelectorAll('#conta h3')].find((h) => h.textContent.includes('Trava')); if (el?.tagName === 'DETAILS') el.open = true; el?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 150);
   }
 
   async function abrir() {
