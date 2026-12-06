@@ -3,7 +3,7 @@
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { novaComanda, lerComanda, recalcular } from './venda.js';
-import { dividirConta } from './dominio/salao.js';
+import { dividirConta, lerGrade, validarMapa } from './dominio/salao.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const nomeLimpo = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -11,14 +11,14 @@ const nomeLimpo = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 40
 /** Mesas com a conta aberta de cada uma (itens, total e há quanto tempo). */
 export async function mapaDeMesas(db) {
   const [{ results: mesas }, { results: contas }] = await Promise.all([
-    db.prepare('SELECT id, nome, ordem FROM mesa_salao WHERE ativa = 1 ORDER BY ordem, id').all(),
+    db.prepare('SELECT id, nome, ordem, pos_x, pos_y FROM mesa_salao WHERE ativa = 1 ORDER BY ordem, id').all(),
     db.prepare(`SELECT p.id, p.numero, p.mesa, p.total, p.criado_em, p.garcom, p.operador, (SELECT COALESCE(SUM(quantidade), 0) FROM item_pedido WHERE pedido_id = p.id) AS itens
                 FROM pedido p WHERE p.origem = 'balcao' AND p.status = 'aberta' AND p.mesa IS NOT NULL ORDER BY p.criado_em`).all(),
   ]);
   const porMesa = new Map(contas.map((c) => [c.mesa, c]));
   return mesas.map((m) => {
     const c = porMesa.get(m.nome);
-    return { id: m.id, nome: m.nome, ocupada: !!c, comanda: c ? { id: c.id, numero: c.numero, total: c.total, itens: c.itens, desde: c.criado_em, garcom: c.garcom ?? c.operador ?? null } : null };
+    return { id: m.id, nome: m.nome, x: m.pos_x ?? null, y: m.pos_y ?? null, ocupada: !!c, comanda: c ? { id: c.id, numero: c.numero, total: c.total, itens: c.itens, desde: c.criado_em, garcom: c.garcom ?? c.operador ?? null } : null };
   });
 }
 
@@ -29,7 +29,8 @@ export async function rotearSalao(request, env, url) {
   let corpo = {};
   if (m !== 'GET' && m !== 'DELETE') { try { corpo = await request.json(); } catch { return erro('Corpo da requisição não é JSON'); } }
 
-  if (m === 'GET' && p === '/api/salao/mesas') return json({ mesas: await mapaDeMesas(db) });
+  const grade = async () => lerGrade((await db.prepare("SELECT valor FROM configuracao WHERE chave = 'salao_grade'").first())?.valor);
+  if (m === 'GET' && p === '/api/salao/mesas') return json({ mesas: await mapaDeMesas(db), grade: await grade() });
 
   const cuidaDasMesas = ['superadmin', 'gerente'].includes(eu.papel);   // criar e tirar mesa: só gerente
   if (m === 'POST' && p === '/api/salao/mesas') {   // uma mesa ({ nome }) ou várias de uma vez ({ quantidade }): "Mesa 1" … "Mesa N"
@@ -52,12 +53,27 @@ export async function rotearSalao(request, env, url) {
     return json({ ok: true, criadas: novas.length }, 201);
   }
 
+  if (m === 'PUT' && p === '/api/salao/mapa') {   // desenho do salão: tamanho da grade e casa de cada mesa
+    if (!cuidaDasMesas) return erro('Só o gerente arruma o mapa do salão.', 403);
+    const { results: ativas } = await db.prepare('SELECT id, pos_x, pos_y FROM mesa_salao WHERE ativa = 1').all();
+    // mesa que não veio no pedido fica onde está (e entra na conferência de casa repetida)
+    const enviadas = new Set((Array.isArray(corpo.posicoes) ? corpo.posicoes : []).map((q) => Number(q?.id)));
+    const resto = ativas.filter((a) => !enviadas.has(a.id)).map((a) => ({ id: a.id, x: a.pos_x, y: a.pos_y }));
+    const v = validarMapa(Array.isArray(corpo.posicoes) ? { ...corpo, posicoes: [...corpo.posicoes, ...resto] } : corpo, ativas.map((x) => x.id));
+    if (v.erro) return erro(v.erro);
+    await db.batch([
+      db.prepare("INSERT INTO configuracao (chave, valor) VALUES ('salao_grade', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor").bind(JSON.stringify({ colunas: v.colunas, linhas: v.linhas })),
+      ...v.posicoes.map((q) => db.prepare('UPDATE mesa_salao SET pos_x = ?, pos_y = ? WHERE id = ? AND ativa = 1').bind(q.x, q.y, q.id)),
+    ]);
+    return json({ ok: true, grade: { colunas: v.colunas, linhas: v.linhas } });
+  }
+
   if (m === 'DELETE' && (k = p.match(/^\/api\/salao\/mesas\/(\d+)$/))) {   // só mesa livre
     if (!cuidaDasMesas) return erro('Só o gerente tira mesas.', 403);
     const mesa = await db.prepare('SELECT nome FROM mesa_salao WHERE id = ? AND ativa = 1').bind(Number(k[1])).first();
     if (!mesa) return erro('Mesa não encontrada.', 404);
     if (await db.prepare("SELECT 1 AS ok FROM pedido WHERE origem = 'balcao' AND status = 'aberta' AND mesa = ?").bind(mesa.nome).first()) return erro('Essa mesa tem conta aberta. Feche a conta antes de tirar a mesa.', 409);
-    await db.prepare('UPDATE mesa_salao SET ativa = 0, nome = nome || ? WHERE id = ?').bind(' (removida ' + Date.now() + ')', Number(k[1])).run();
+    await db.prepare('UPDATE mesa_salao SET ativa = 0, pos_x = NULL, pos_y = NULL, nome = nome || ? WHERE id = ?').bind(' (removida ' + Date.now() + ')', Number(k[1])).run();
     return json({ ok: true });
   }
 
