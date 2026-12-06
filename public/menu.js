@@ -191,6 +191,13 @@ window.Menu = (() => {
     const saida = document.createElement('button'); saida.type = 'button'; saida.className = 'sair'; saida.textContent = 'Sair'; saida.onclick = sair;
     b.append(menuBt, inicio, quem, senha, saida);
     document.body.prepend(b);
+    // Tela com o corpo em flex/grid centralizado (Tap, Confirmar e-mail): a barra não pode virar item do meio da tela. Fica presa em cima, à esquerda.
+    const disp = getComputedStyle(document.body).display;
+    if (/flex|grid/.test(disp)) {
+      b.style.cssText += ';position:fixed;top:0;left:0;right:0';
+      const ajustar = () => { document.body.style.paddingTop = b.offsetHeight + 8 + 'px'; };
+      ajustar(); addEventListener('resize', ajustar);
+    }
     try {
       const u = await eu();
       if (u) {
@@ -247,7 +254,11 @@ window.Menu = (() => {
   // Só existe o menu de cima, à esquerda (☰ Menu abre a gaveta). Nada de botão flutuante (pedido do dono).
   // Toda tela com login da equipe ganha a barra, mesmo as que não a chamam (Telão, Placar, Campeonato, Manual…).
   const ligarBarra = () => { if (window.Mukifo?.token?.()) barra(); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligarBarra); else ligarBarra();
+  // Se o navegador ainda tiver um script antigo guardado, os botões flutuantes antigos (☰ redondo e 🎨) são tirados na hora.
+  const VELHOS = '#mkFab,#mkBtnVisual';
+  const varrer = () => document.querySelectorAll(VELHOS).forEach((el) => el.remove());
+  const vigiar = () => { varrer(); try { new MutationObserver(varrer).observe(document.body, { childList: true }); } catch { /* sem observador: a varrida inicial basta */ } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { ligarBarra(); vigiar(); }); else { ligarBarra(); vigiar(); }
 
   return { ITENS, GRUPOS, permitidos, eu, barra, cargoDe };
 })();

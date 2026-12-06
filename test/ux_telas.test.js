@@ -57,7 +57,7 @@ test('menu: todas as telas do menu estão em alguma categoria e as telas existem
   for (const href of itens) assert.ok(grupos.includes(`'${href}'`), `sem categoria: ${href}`);
   for (const href of itens) assert.ok(existsSync(new URL('../public' + href.split('#')[0] + (href.endsWith('/') ? 'index.html' : ''), import.meta.url)), `tela inexistente: ${href}`);
   assert.ok(!/const STAFF/.test(m), 'o menu vale para todas as telas, sem lista de exceções');
-  assert.ok(!/mkFab|flutuante\(/.test(m), 'nada de botão flutuante (pedido do dono)');
+  assert.ok(!/id = 'mkFab'|flutuante\(/.test(m), 'nada de botão flutuante (pedido do dono)');
   assert.ok(!/mkBtnVisual/.test(ler('tema.js')), 'nem o 🎨 flutuante');
   assert.match(m, /const ligarBarra = \(\) => \{ if \(window\.Mukifo\?\.token\?\.\(\)\) barra\(\); \}/, 'barra de cima em toda tela com login');
   assert.match(m, /'🎨 Visual'/, 'o visual abre pelo menu');
@@ -124,4 +124,12 @@ test('menu em 100% do sistema: toda tela carrega entrar.js e menu.js', () => {
 test('telas da equipe têm a barra do menu em cima (Menu.barra), como as outras', () => {
   for (const t of ['atividades.html', 'impressao.html', 'salao.html', 'venda.html', 'producao.html', 'gestao.html', 'inicio.html', 'mesas.html', 'canais.html', 'fiscal.html', 'pix.html', 'pagamentos.html', 'torneio.html', 'compras/index.html'])
     assert.match(ler(t), /Menu\.barra\(\)/, `sem barra: ${t}`);
+});
+
+test('menu em cima à esquerda em todas as telas: barra presa no topo em tela centralizada, flutuantes antigos removidos, scripts sem cache velho', () => {
+  const m = ler('menu.js');
+  assert.match(m, /if \(\/flex\|grid\/\.test\(disp\)\)/, 'tela com corpo centralizado prende a barra no topo');
+  assert.match(m, /const VELHOS = '#mkFab,#mkBtnVisual'/, 'remove botões flutuantes de script antigo guardado');
+  const h = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+  for (const f of ['/menu.js', '/tema.js', '/entrar.js', '/ui.js']) assert.match(h, new RegExp(f.replace('.', '\\.') + '\\n  Cache-Control: no-cache'), f);
 });
