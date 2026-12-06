@@ -81,9 +81,10 @@ test('KDS compacto: cartões menores e o horário previsto aparece no cartão', 
   assert.match(h, /previsto\(p\)/); assert.match(h, /entrega /); assert.match(h, /\.prev\.passou/);
 });
 
-test('KDS: no RECEBIDO só o primeiro pedido mostra a receita; os outros listam os itens recuados', async () => {
+test('KDS: no RECEBIDO nenhum pedido mostra a receita (só depois de Começar a preparar); os outros listam os itens recuados', async () => {
   const { readFileSync } = await import('node:fs');
   const h = readFileSync(arq('../public/producao.html'), 'utf8');
-  assert.match(h, /cls !== 'c1' \|\| n === 0/);
+  assert.match(h, /cartao\(p, novos\.includes\(p\), cls !== 'c1', cls === 'c1' && n > 0\)/, 'RECEBIDO sem receita; recuado a partir do segundo');
+  assert.match(h, /a receita aparece quando tocar em ▶ Começar a preparar/);
   assert.match(h, /so-itens/); assert.match(h, /\.ped\.so-itens \.item\{[^}]*padding:0 0 0 14px/);
 });
