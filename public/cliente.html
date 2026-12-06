@@ -408,4 +408,4 @@ $('#cEmailSalvar').onclick = async () => { $('#cEmailErro').textContent = '';
   catch (e) { $('#cEmailErro').textContent = e.message; } };
 $('#cEmailSair').onclick = async () => { try { await api('/api/conta/sair', {}); } catch {} salvarConta(null); bloqueioEmail = false; $('#cSemEmail').hidden = true; irCardapio(); };
 botaoConta(); if (conta) api('/api/conta/eu').then((j) => { salvarConta({ ...conta, cliente: j.cliente }); if (!j.cliente.email) mostrarSemEmail(); }).catch((e) => { if (e.status === 401) salvarConta(null); });
-</script></body></html>
+</script><script src="/entrar.js"></script><script src="/menu.js"></script></body></html>

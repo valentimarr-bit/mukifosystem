@@ -82,7 +82,7 @@ ${m.html}
 <h2 id="novidades">Novidades e alterações</h2>
 ${a.html}
 </main></div>
-<script src="/entrar.js"></script>
+<script src="/entrar.js"></script><script src="/menu.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const planos = []; const achatar = (no) => { for (const el of [...no.children]) { if (el.tagName === 'SECTION') achatar(el); else planos.push(el); } }; achatar($('#texto'));

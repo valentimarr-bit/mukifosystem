@@ -31,7 +31,6 @@ window.Menu = (() => {
     ['🎱 Jogos', ['/mesas.html', '/torneio.html']],
     ['⚙️ Sistema', ['/manual.html', '/gestao.html#conta']],
   ];
-  const STAFF = ['/inicio.html', '/venda.html', '/salao.html', '/producao.html', '/impressao.html', '/atividades.html', '/canais.html', '/fiscal.html', '/gestao.html', '/mesas.html', '/pix.html', '/pagamentos.html', '/manual.html'];   // o Torneio (Mesa do campeonato) fica sem o botão flutuante, a pedido do dono;
   const CARGO = { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
 
   let cache = null;   // usuário já buscado nesta página
@@ -240,7 +239,7 @@ window.Menu = (() => {
     return G;
   }
 
-  /** Botão "☰ Menu" flutuante, em qualquer tela da equipe. Dá para arrastar; a posição fica guardada neste aparelho. */
+  /** Botão "☰ Menu" flutuante, em todas as telas do sistema (aparece só para quem está logado na equipe). Dá para arrastar; a posição fica guardada neste aparelho. */
   function flutuante() {
     if (document.getElementById('mkFab') || !window.Mukifo?.token?.()) return;
     if (!document.getElementById('mkEstilo')) { const st = document.createElement('style'); st.id = 'mkEstilo'; st.textContent = estilo; document.head.appendChild(st); }
@@ -255,7 +254,7 @@ window.Menu = (() => {
     g.aoMudar((v) => { f.style.visibility = v ? 'hidden' : 'visible'; });
     document.body.append(f);
   }
-  const ligarFlutuante = () => { if (STAFF.includes(location.pathname)) flutuante(); };
+  const ligarFlutuante = () => flutuante();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligarFlutuante); else ligarFlutuante();
 
   return { ITENS, GRUPOS, permitidos, eu, barra, cargoDe, flutuante };
