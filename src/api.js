@@ -34,6 +34,8 @@ import { confirmarEmail } from './confirmar_email.js';
 import { rotearProducao } from './producao.js';
 import { rotearSinucaApp } from './diretor_sinuca.js';
 import { rotearCancelamento } from './cancelamento.js';
+import { rotearPerdas } from './perdas.js';
+import { getAlertasEstoque } from './alertas_estoque.js';
 import { moduloDaRota } from './dominio/modulos.js';
 import {
   normalizarNome, painelEstoque, consumoPorVendas, cmv, produtosSemFicha, sugestaoCompra,
@@ -47,14 +49,14 @@ const r2 = (x) => Math.round(x * 100) / 100;
 
 // ---------------- leitura do banco ----------------
 
-async function carregarInsumos(db) {
+export async function carregarInsumos(db) {
   const { results } = await db.prepare(
     `SELECT i.*, f.nome AS fornecedor, COALESCE(i.confianca, f.confianca) AS confianca_efetiva, COALESCE(i.entrega_dias, f.entrega_dias) AS entrega_efetiva
      FROM insumo i LEFT JOIN fornecedor f ON f.id = i.fornecedor_id WHERE i.ativo = 1 ORDER BY i.id`).all();
   return results.map((i) => ({ ...i, consumo_inteiro: !!i.consumo_inteiro, producao_propria: !!i.producao_propria }));
 }
 
-async function carregarProdutos(db) {
+export async function carregarProdutos(db) {
   const [{ results: prods }, { results: linhas }] = await Promise.all([
     db.prepare('SELECT * FROM produto WHERE ativo = 1 ORDER BY id').all(),
     db.prepare('SELECT ft.produto_id, ft.quantidade, ft.observacao, ft.canal, i.nome AS insumo FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id').all(),
@@ -66,7 +68,7 @@ async function carregarProdutos(db) {
 }
 
 /** Vendas agrupadas por dia (todas as origens), no formato que mediasPorDia espera. */
-async function carregarHistorico(db) {
+export async function carregarHistorico(db) {
   const [{ results }, { results: fora }] = await Promise.all([
     db.prepare(`SELECT p.dia, ip.nome AS produto, SUM(ip.quantidade) AS quantidade
                 FROM item_pedido ip JOIN pedido p ON p.id = ip.pedido_id
@@ -83,13 +85,13 @@ async function carregarHistorico(db) {
   return [...dias.values()];
 }
 
-async function estoqueAtual(db) {
+export async function estoqueAtual(db) {
   const { results } = await db.prepare(
     'SELECT i.nome, COALESCE(SUM(m.quantidade), 0) AS q FROM insumo i LEFT JOIN movimento_estoque m ON m.insumo_id = i.id GROUP BY i.id').all();
   return new Map(results.map((r) => [r.nome, r.q]));
 }
 
-async function folga(db) {
+export async function folga(db) {
   const r = await db.prepare("SELECT valor FROM configuracao WHERE chave = 'folga_minimo'").first();
   return r ? Number(r.valor) : 0.2;
 }
@@ -545,6 +547,8 @@ export async function rotearApi(request, env, url) {
   if (p === '/api/planilhas' || p.startsWith('/api/planilhas/')) return rotearPlanilhas(request, env, url);
   if (p === '/api/desempenho' && request.method === 'GET') return getDesempenho(request, env, url);
   if (p === '/api/combos' || p.startsWith('/api/combos/')) return rotearCombos(request, env, url);
+  if (m === 'GET' && p === '/api/estoque/alertas') return getAlertasEstoque(env);
+  if (p === '/api/perdas') return rotearPerdas(request, env, url);
   if (m === 'GET' && p === '/api/estoque') return getEstoque(db, url);
   if (m === 'GET' && p === '/api/lista-compras') return getListaCompras(db, url);
   if (m === 'GET' && p === '/api/produtos') return getProdutos(db);

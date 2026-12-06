@@ -11,6 +11,7 @@
 <script src="/financeiro.js" defer></script>
 <script src="/cadastros.js" defer></script>
 <script src="/insumo.js" defer></script>
+<script src="/perdas.js" defer></script>
 <script src="/adicionais.js" defer></script>
 <style>
   * { box-sizing: border-box; }
@@ -134,6 +135,7 @@
   <div class="navg" id="grupos"></div><div class="navg sub" id="subabas"></div>
   <nav id="navAbas">
     <button data-aba="estoque" aria-pressed="true">Estoque</button>
+    <button data-aba="perdas">Perdas</button>
     <button data-aba="lista">Recomendado</button>
     <button data-aba="produtos">Produtos e lucro</button>
     <button data-aba="combos">Combos</button>
@@ -157,9 +159,12 @@
       <input id="busca" type="search" autocomplete="off" placeholder="Buscar item" style="flex:1;min-width:160px">
       <label><input type="checkbox" id="soAlerta"> só em alerta</label>
     </div>
+    <div id="faltaBox" class="faixa-alerta" hidden></div>
     <div id="faixaAlerta" class="faixa-alerta" hidden></div>
     <table id="tabEstoque"><thead><tr><th data-ordem="insumo">Item</th><th data-ordem="atual">Tem</th><th data-ordem="minimo">Recomendado</th><th data-ordem="sugestao">Comprar</th><th data-ordem="situacao">Situação</th></tr></thead><tbody id="tbEstoque"></tbody></table>
   </section>
+
+  <section id="perdas" hidden></section>
 
   <section id="lista" hidden>
     <details id="prevBox" style="margin-bottom:10px"><summary class="btn" style="display:inline-block">🌧️ Feriados e dias de chuva</summary>
@@ -407,7 +412,7 @@ $('#dia').value = [5, 6, 0, 1].includes(hoje) ? 'segunda' : 'quinta';
 $('#relDia').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 
 // ---- menu em grupos (as abas reais continuam no <nav id="navAbas">, escondido) ----
-const GRUPOS = [['📦 Estoque', ['estoque', 'lista', 'registrar', 'fornecedores']], ['🍹 Cardápio', ['produtos', 'combos', 'adicionais', 'fotos']], ['💰 Resultado', ['desempenho', 'financeiro']], ['👥 Clientes', ['clientes', 'alertas']], ['⚙️ Sistema', ['planilhas', 'auditoria', 'conta']]];
+const GRUPOS = [['📦 Estoque', ['estoque', 'perdas', 'lista', 'registrar', 'fornecedores']], ['🍹 Cardápio', ['produtos', 'combos', 'adicionais', 'fotos']], ['💰 Resultado', ['desempenho', 'financeiro']], ['👥 Clientes', ['clientes', 'alertas']], ['⚙️ Sistema', ['planilhas', 'auditoria', 'conta']]];
 const botaoAba = (a) => document.querySelector(`#navAbas button[data-aba="${a}"]`);
 const ultimaDoGrupo = {};
 function desenharGrupos() {
@@ -431,6 +436,7 @@ document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('
   if (b.dataset.aba === 'fornecedores') Cadastros.fornecedores();
   if (b.dataset.aba === 'financeiro') Financeiro.iniciar(Mukifo.usuario()?.modulos?.includes('financeiro') ?? Mukifo.usuario()?.papel === 'superadmin');
   if (b.dataset.aba === 'planilhas') Financeiro.planilhas(true);
+  if (b.dataset.aba === 'perdas' && window.Perdas) Perdas.abrir();
   if (b.dataset.aba === 'lista') carregarLista();
   if (b.dataset.aba === 'produtos') carregarProdutos();
   if (b.dataset.aba === 'conta') carregarConta();
@@ -456,6 +462,7 @@ async function carregarEstoque() {
     const [e] = await Promise.all([api('/api/estoque?dia=' + $('#dia').value), Fotos.carregar()]);
     estoque = e.itens;
     desenharEstoque();
+    desenharFalta();
     desenharContagem();
   } catch (e) { $('#tbEstoque').innerHTML = `<tr><td colspan="5" class="neg">${esc(e.message)}</td></tr>`; }
 }
@@ -488,6 +495,20 @@ document.querySelector('#tabEstoque thead').addEventListener('click', (ev) => {
   });
   desenharEstoque();
 });
+
+// Aviso ativo de falta: o que acabou ou vai acabar antes da próxima compra (calculado no servidor, com o consumo de cada dia da semana).
+async function desenharFalta() {
+  const box = $('#faltaBox');
+  let a; try { a = await api('/api/estoque/alertas'); } catch { box.hidden = true; return; }
+  const itens = a.itens.filter((x) => x.nivel !== 'alerta');
+  box.hidden = !itens.length;
+  if (!itens.length) return;
+  const quando = (x) => (x.nivel === 'acabou' ? '<b>acabou</b>' : `acaba ${esc(x.acaba_dia)}`);
+  box.innerHTML = `<b>⚠️ ${a.acabou} acabou · ${a.vai_faltar} vai faltar antes da compra de ${esc(a.proxima_compra_dia)}</b>
+    <div style="margin:6px 0">${itens.slice(0, 12).map((x) => `${esc(x.insumo)} (${quando(x)}${x.comprar > 0 ? ' · comprar ' + fmt(x.comprar) + ' ' + esc(x.embalagem ?? '') : ''})`).join(' · ')}${itens.length > 12 ? ` · e mais ${itens.length - 12}` : ''}</div>
+    <button class="btn prim" id="gerarFalta">📦 Gerar lista pelo estoque</button>`;
+  $('#gerarFalta').onclick = () => { botaoAba('lista').click(); document.querySelector('[data-ld="estoque"]')?.click(); };
+}
 
 function desenharEstoque() {
   const b = $('#busca').value.toLowerCase(), dia = $('#dia').value, so = $('#soAlerta').checked;

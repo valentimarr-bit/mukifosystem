@@ -20,6 +20,9 @@
       .boas { padding: 18px 20px; border-radius: 18px; margin: 0 0 18px; background: linear-gradient(135deg, var(--card), var(--input, var(--card))); border: 1px solid var(--line); border-left: 6px solid #f5a623; }
     .boas b { display: block; font-size: 22px; margin-bottom: 4px; }
     .boas span { color: var(--mut); font-size: 18px; }
+    .falta { padding: 14px 18px; border-radius: 16px; margin: 0 0 16px; background: var(--aviso-bg, #3a2a10); color: var(--aviso-txt, #ffd9a0); border: 1px solid #f5a62366; font-size: 17px; }
+    .falta b { font-size: 19px; display: block; margin-bottom: 4px; }
+    .falta a { color: inherit; font-weight: 700; display: inline-block; margin-top: 8px; min-height: 44px; line-height: 44px; }
     .semanas { padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
     .semanas h3 { margin: 0; padding: 14px 16px 10px; font-size: 19px; }
     .semanas table { width: 100%; border-collapse: collapse; font-size: 17px; }
@@ -41,6 +44,7 @@
     <p class="cargo" id="cargo"></p>
     <div id="boas" class="boas" hidden><b id="boasT"></b><span id="boasX"></span></div>
     <p id="frase" class="cargo" style="font-style:italic"></p>
+    <div id="falta" class="falta" hidden></div>
     <section id="painel" hidden style="margin-bottom:20px">
       <div id="clima" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
       <div id="meta" class="semanas" hidden style="padding:14px 16px;margin-bottom:12px"></div>
@@ -95,6 +99,16 @@
               return `<tr><td>${esc(dow(x.dia))}${x.feriado ? `<div style="font-size:14px;color:#f5a623;font-weight:600">🎉 Feriado: ${esc(x.feriado)}</div>` : ''}</td><td style="text-align:center;white-space:nowrap">${x.tempo ? `<span title="${esc(x.tempo.texto)}${x.tempo.mm ? ' · ' + x.tempo.mm + ' mm de chuva' : ''}" style="font-size:26px">${x.tempo.icone}</span><div style="font-size:13px;color:var(--mut)">${x.tempo.max != null ? x.tempo.max + '°' : ''}${x.tempo.mm >= 1 ? ' · ' + Math.round(x.tempo.mm) + 'mm' : ''}</div>` : '<span class="mut">—</span>'}</td><td class="fat">${brl(x.faturamento)}<span class="barra" style="width:${Math.round(x.faturamento / maior * 100)}%"></span></td><td class="opc">${x.pedidos}</td><td class="opc">${ticket(x.faturamento, x.pedidos)}</td><td class="${v > 0 ? 'sobe' : v < 0 ? 'desce' : ''}">${x.faturamento ? (v > 0 ? '▲ +' : v < 0 ? '▼ ' : '') + v + '%' : '—'}</td></tr>`; }).join('') +
             `<tr class="tot"><td>Média</td><td></td><td>${brl(media)}</td><td class="opc">${Math.round(ped / n)}</td><td class="opc">${ticket(tot, ped)}</td><td></td></tr></tbody></table>`; }
         document.getElementById('painel').hidden = !(d.clima?.length || d.semanas);
+      }).catch(() => {});
+      // Aviso de falta de estoque: só para quem tem permissão no estoque (sem permissão, a API recusa e a faixa não aparece).
+      fetch('/api/estoque/alertas', { headers: { authorization: 'Bearer ' + (window.Mukifo?.token?.() || '') } }).then((r) => (r.ok ? r.json() : null)).then((a) => {
+        if (!a || !(a.acabou + a.vai_faltar)) return;
+        const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const nomes = a.itens.filter((x) => x.nivel !== 'alerta').slice(0, 5).map((x) => esc(x.insumo)).join(', ');
+        const partes = [a.acabou ? `${a.acabou} acabou` + (a.acabou > 1 ? 'ram' : '') : '', a.vai_faltar ? `${a.vai_faltar} vai faltar antes da compra de ${a.proxima_compra_dia}` : ''].filter(Boolean).join(' · ');
+        const el = document.getElementById('falta');
+        el.innerHTML = `<b>⚠️ Falta no estoque</b>${partes}: ${nomes}${a.acabou + a.vai_faltar > 5 ? '…' : ''}<br><a href="/gestao.html#estoque">Ver no estoque e gerar a lista →</a>`;
+        el.hidden = false;
       }).catch(() => {});
       document.getElementById('semanas').addEventListener('click', (e) => { const b = e.target.closest('[data-sem]'); if (!b) return; try { localStorage.setItem('mukifo_semanas', b.dataset.sem); } catch {} location.reload(); });
       const cargo = Menu.cargoDe(u);
