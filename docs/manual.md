@@ -229,7 +229,7 @@ Tela `/salao.html` (menu **🪑 Salão (mesas)**), feita para o celular do garç
 
 ## 5. Produção {modulo=producao}
 
-Cartões compactos. Cada pedido mostra o **horário previsto de entrega** (🕒 entrega 21:35), calculado na hora do pagamento pela fila e pelo tempo de preparo; quando passa da hora, fica vermelho ("era 21:35"). Na coluna RECEBIDO, só o pedido mais antigo mostra a receita; os outros aparecem só com os itens, recuados, até chegar a vez deles.
+Cartões compactos. Cada pedido mostra o **horário previsto de entrega** (🕒 entrega 21:35), calculado na hora do pagamento pela fila e pelo tempo de preparo; quando passa da hora, fica vermelho ("era 21:35"). Na coluna RECEBIDO **nenhum pedido mostra a receita**, só os itens (o mais antigo em cima; os outros recuados). A receita aparece quando você toca em **▶ Começar a preparar** e o pedido passa para EM PRODUÇÃO.
 - **Fila do KDS:** em cada coluna o pedido **mais antigo fica em cima**. Passou de **10 min** o cartão ganha borda amarela e ⏰; passou de **20 min** a borda fica vermelha e pulsa devagar. O botão do pedido diz **“✔ Tudo pronto — avisar cliente”**; cada item tem o seu **“✔ Item pronto”** (quando todos os itens estão prontos o cliente é avisado sozinho).
 - **Som do KDS:** se o botão diz **“🔇 Toque aqui para ligar o som”**, o navegador ainda não liberou o som; um toque em qualquer lugar da tela resolve e ele passa a **“🔔 Som ligado”**.
 - Os avisos (“Cliente avisado…”) aparecem **embaixo do cabeçalho**, nunca sobre os botões.
