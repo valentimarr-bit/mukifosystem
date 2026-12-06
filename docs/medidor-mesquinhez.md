@@ -31,7 +31,18 @@ Data: 06/12/2026
 - A lista de produtos precisa ficar em ordem alfabética.
 - Produto com acento conta pela letra base. Exemplo: "Água" fica junto do A.
 
-## 3. Pendências do projeto
+## 3. Véspera de feriado (página inicial e compras)
 
-- Falta acesso ao repositório do Muquifo System no GitHub (conta valentim.rr). Não há GitHub conectado nesta sessão.
+Regra dita pelo dono: feriado no dia seguinte costuma dar dia de alto movimento.
+
+- **Histórico na página inicial** (últimos 3, 6, 8 e 12 dias iguais da semana): quando o dia seguinte foi feriado, o dia aparece normal, com a etiqueta "antecessor a um feriado" embaixo. Serve para explicar, por exemplo, que a quinta bombou porque a sexta era feriado. O dia não é marcado como feriado.
+- **Cards de previsão do clima (3 iniciais):** mostram se o dia é feriado ou não. O dono hesitou aqui; confirmar se vale também a etiqueta de véspera.
+- **Aviso de compra:** com um dia de antecedência, avisar na lista de compras. Exemplo: na terça, "quarta é feriado" (ou na quarta, "quinta é feriado"), para preparar um dia de alto movimento. Em 06/12 o dono falou "um dia antes"; ainda não ficou claro se o aviso sai só na véspera ou também na compra anterior (segunda e quinta são os dias de compra).
+- Já existe `src/dominio/feriados.js` (calendário nacional, Páscoa e Porto Alegre/RS) e `fatores` de feriado em `src/dominio/estoque.js`.
+
+## 4. Pendências do projeto
+
+
+- Módulo hortifruti (fase 6): o roteiro está em `docs/roteiro.md` e as perguntas em `docs/hortifruti-perguntas.md`, aguardando respostas do dono.
+- A sessão ainda não tem GitHub conectado: o envio da branch `prioridade-alfabetica` depende disso.
 - Repositório: valentimarr-bit/mukifosystem.
