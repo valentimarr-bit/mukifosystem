@@ -57,3 +57,33 @@ test('cron (scheduled) cancela pedido vencido e a cobrança', async () => {
   assert.equal(p.status, 'cancelado');
   assert.equal(c.status, 'cancelada');
 });
+
+test('KDS: cada pedido traz o horário previsto de entrega (gravado no pagamento ou pela fila)', async () => {
+  const { diaDoTurno } = await import('../src/venda.js');
+  const dia = diaDoTurno();
+  await base.prepare(`INSERT INTO pedido (id, numero, dia, origem, status, nome_cliente, celular, token_hash, total, pago_em, expira_em, estimado_min)
+    VALUES ('app-prev1', 'C7', ?, 'celular', 'recebido', 'Ana', '51977777777', 'y', 10, '2026-12-06 23:00:00', datetime('now', '+15 minutes'), 12)`).bind(dia).run();
+  await base.prepare(`INSERT INTO pedido (id, numero, dia, origem, status, nome_cliente, celular, token_hash, total, pago_em, expira_em)
+    VALUES ('app-prev2', 'C8', ?, 'celular', 'recebido', 'Bia', '51966666666', 'z', 10, '2026-12-06 23:01:00', datetime('now', '+15 minutes'))`).bind(dia).run();
+  const prod = await base.prepare("SELECT id, nome FROM produto WHERE COALESCE(pronta_entrega, 0) = 0 LIMIT 1").first();
+  await base.prepare("INSERT INTO item_pedido (pedido_id, produto_id, nome, quantidade, preco) VALUES ('app-prev2', ?, ?, 2, 10)").bind(prod.id, prod.nome).run();
+  const r = await worker.fetch(new Request('https://mukifo.test/api/producao', { headers: { authorization: 'Bearer segredo-teste' } }), env);
+  const ps = (await r.json()).pedidos, p1 = ps.find((p) => p.id === 'app-prev1'), p2 = ps.find((p) => p.id === 'app-prev2');
+  assert.equal(p1.previsto_em, '2026-12-06T23:12:00.000Z');
+  assert.ok(p2.estimado_min > 0, 'sem estimativa gravada, calcula pela fila');
+  assert.ok(Date.parse(p2.previsto_em) > Date.parse('2026-12-06T23:01:00Z'));
+});
+
+test('KDS compacto: cartões menores e o horário previsto aparece no cartão', async () => {
+  const { readFileSync } = await import('node:fs');
+  const h = readFileSync(arq('../public/producao.html'), 'utf8');
+  assert.match(h, /\.num\{font-size:24px/); assert.match(h, /\.btn\{min-height:40px/);
+  assert.match(h, /previsto\(p\)/); assert.match(h, /entrega /); assert.match(h, /\.prev\.passou/);
+});
+
+test('KDS: no RECEBIDO só o primeiro pedido mostra a receita; os outros listam os itens recuados', async () => {
+  const { readFileSync } = await import('node:fs');
+  const h = readFileSync(arq('../public/producao.html'), 'utf8');
+  assert.match(h, /cls !== 'c1' \|\| n === 0/);
+  assert.match(h, /so-itens/); assert.match(h, /\.ped\.so-itens \.item\{[^}]*padding:0 0 0 14px/);
+});

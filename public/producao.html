@@ -6,22 +6,23 @@
 @media(max-width:520px){header{gap:6px!important}header h1{font-size:19px!important;flex:1 1 100%}header button,header select,header a{min-height:40px!important;font-size:14px!important;padding:0 10px!important}}
 header{background:var(--hdr);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}header h1{font-size:22px;margin:0;flex:1}
 header a,header select{color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:48px;display:inline-flex;align-items:center;text-decoration:none;font:inherit}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;padding:12px;align-items:start}
-.col{display:flex;flex-direction:column;gap:12px;min-width:0}.col>h2{margin:0;font-size:17px;letter-spacing:.06em;padding:10px 12px;border-radius:12px;background:var(--hdr);border-bottom:4px solid var(--line);position:sticky;top:var(--hh,72px);z-index:4;display:flex;justify-content:space-between}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;padding:8px;align-items:start}
+.col{display:flex;flex-direction:column;gap:6px;min-width:0}.col>h2{margin:0;font-size:15px;letter-spacing:.06em;padding:6px 10px;border-radius:12px;background:var(--hdr);border-bottom:4px solid var(--line);position:sticky;top:var(--hh,72px);z-index:4;display:flex;justify-content:space-between}
 .col.c1>h2{border-color:var(--acc)}.col.c2>h2{border-color:var(--warn,#ffb347)}.col.c3>h2{border-color:var(--ok,#4caf50)}
 .col .n{background:var(--card);border-radius:999px;padding:0 10px;min-width:28px;text-align:center}
-.ped.entregue{opacity:.8;padding:10px;gap:4px}.ped.entregue .num{font-size:28px}.ped.entregue ul{margin:0;padding-left:18px;font-size:15px}
-.ped{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ped.entregue{opacity:.8;padding:5px 8px;gap:2px}.ped.entregue .num{font-size:16px}.ped.entregue ul{margin:0;padding-left:16px;font-size:12px}
+.ped{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:7px 8px;display:flex;flex-direction:column;gap:5px}
 .ped.preparando{border-color:var(--warn,#ffb347)}.ped.pronto{border-color:var(--ok,#4caf50)}.ped.novo{animation:pisca 1s 3}
 @keyframes pisca{50%{background:var(--input)}}
-.topo{display:flex;align-items:baseline;gap:10px;justify-content:space-between}.num{font-size:48px;font-weight:900;line-height:1}.tempo{font-size:15px;color:var(--mut)}.tempo.atraso{color:var(--bad);font-weight:700}
-.item{border-top:1px solid var(--line);padding-top:8px}.item h3{margin:0 0 4px;font-size:21px}.item h3 b{color:var(--acc)}
-.rec{margin:0;padding-left:20px;color:var(--txt);font-size:16px}.rec li{padding:2px 0}.rec .q{font-weight:700}.sub{margin:6px 0 0 8px;padding-left:10px;border-left:3px solid var(--line)}
-.mut{color:var(--mut);font-size:14px}.btn{min-height:64px;border-radius:14px;border:0;font-size:20px;font-weight:800;cursor:pointer;background:var(--acc);color:var(--on-acc);width:100%}.btn.ok{background:var(--ok,#4caf50);color:#000}.btn.sec{background:transparent;color:var(--txt);border:2px solid var(--line);min-height:52px;font-size:17px}
-.ped.a1{box-shadow:0 0 0 3px var(--warn,#ffb347)}.ped.a2{box-shadow:0 0 0 4px var(--bad,#e53935);animation:lento 2s infinite}@keyframes lento{50%{box-shadow:0 0 0 8px var(--bad,#e53935)}}.dica{margin:0;font-size:14px;color:var(--mut);padding:0 4px}
+.topo{display:flex;align-items:baseline;gap:6px;justify-content:space-between;flex-wrap:wrap}.num{font-size:24px;font-weight:900;line-height:1}.tempo{font-size:12px;color:var(--mut)}
+.prev{font-size:13px;font-weight:800;color:var(--txt);background:var(--input);border-radius:6px;padding:1px 6px;white-space:nowrap}.prev.passou{color:#fff;background:var(--bad,#e53935)}.tempo.atraso{color:var(--bad);font-weight:700}
+.item{border-top:1px solid var(--line);padding-top:4px}.ped.so-itens .item{border-top:0;padding:0 0 0 14px}.ped.so-itens .item h3{font-size:14px;font-weight:600}.lista{margin:0;padding-left:30px;font-size:12px;color:var(--mut)}.item h3{margin:0 0 2px;font-size:15px}.item h3 b{color:var(--acc)}
+.rec{margin:0;padding-left:16px;color:var(--txt);font-size:12px}.rec li{padding:0}.rec .q{font-weight:700}.sub{margin:6px 0 0 8px;padding-left:10px;border-left:3px solid var(--line)}
+.mut{color:var(--mut);font-size:12px}.btn{min-height:40px;border-radius:10px;border:0;font-size:15px;font-weight:800;cursor:pointer;background:var(--acc);color:var(--on-acc);width:100%}.btn.ok{background:var(--ok,#4caf50);color:#000}.btn.sec{background:transparent;color:var(--txt);border:2px solid var(--line);min-height:36px;font-size:13px}
+.ped.a1{box-shadow:0 0 0 3px var(--warn,#ffb347)}.ped.a2{box-shadow:0 0 0 4px var(--bad,#e53935);animation:lento 2s infinite}@keyframes lento{50%{box-shadow:0 0 0 8px var(--bad,#e53935)}}.dica{margin:0;font-size:11px;color:var(--mut);padding:0 4px}
 .vazio{grid-column:1/-1;text-align:center;color:var(--mut);padding:60px 10px;font-size:22px}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.cancelar{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--bad,#ff8a80);font:inherit;font-size:15px;cursor:pointer}
+.cancelar{min-height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--bad,#ff8a80);font:inherit;font-size:12px;cursor:pointer}
 dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(94vw,520px)}dialog::backdrop{background:#000a}
 dialog label{display:flex;gap:10px;align-items:center;min-height:48px;font-size:16px}dialog textarea{width:100%;min-height:80px;font:inherit;background:var(--input);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px}
 dialog input[type=radio],dialog input[type=checkbox]{width:24px;height:24px}.linha{border-top:1px solid var(--line);padding:10px 0;font-size:15px}
@@ -61,19 +62,21 @@ function bipe() { if (!som) return; try { const c = audio(); if (c && c.state ==
 // o navegador só libera o som depois de um toque: o primeiro toque em qualquer lugar da tela liga
 document.addEventListener('pointerdown', (e) => { if (e.target.closest('#som')) return; const c = audio(); if (c && c.state !== 'running') c.resume().then(rotuloSom).catch(() => {}); });
 const rec = (l) => l.length ? `<ul class="rec">${l.map((r) => `<li><span class="q">${fmt(r.quantidade)} ${esc(r.unidade)}</span> ${esc(r.insumo)}${r.observacao ? ` <span class="mut">(${esc(r.observacao)})</span>` : ''}</li>`).join('')}</ul>` : '<p class="mut" style="margin:0">Sem ficha técnica cadastrada para este item.</p>';
+const previsto = (p) => { if (!p.previsto_em || p.status === 'pronto') return ''; const h = new Date(p.previsto_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }), passou = Date.now() > Date.parse(p.previsto_em);
+  return `<span class="prev${passou ? ' passou' : ''}" title="Horário previsto de entrega">🕒 ${passou ? 'era ' : 'entrega '}${h}</span>`; };
 const hora = (t) => t ? new Date(String(t).replace(' ', 'T') + 'Z').toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '';
-function cartao0(p, novo) {
+function cartao0(p, novo, comReceita = true) {
   if (p.status === 'entregue') return `<section class="ped entregue"><div class="topo"><span class="num">${p.origem === 'balcao' ? '🍸 ' : '📱 '}${esc(p.numero)}</span><span class="tempo">${esc(p.nome_cliente || '')} · ${hora(p.entregue_em)}</span></div><ul>${p.itens.map((i) => `<li>${i.quantidade}× ${esc(i.nome)}</li>`).join('')}</ul></section>`;
-  const podeItem = p.status === 'recebido' || p.status === 'preparando';
+  const podeItem = comReceita && (p.status === 'recebido' || p.status === 'preparando');   // na lista recuada só os itens, sem botão por item
   const btnItem = (i) => !podeItem ? '' : i.pronta ? '<div class="mut">🍺 pronta entrega — entregar no balcão</div>' : i.pronto ? `<button class="btn sec" data-id="${p.id}" data-item="${i.id}" data-pronto="0">↩ Desfazer item pronto</button>` : `<button class="btn ok" data-id="${p.id}" data-item="${i.id}" data-pronto="1">✔ Item pronto</button>`;
-  const itens = p.itens.map((i) => `<div class="item"${i.pronto ? ' style="opacity:.6"' : ''}><h3><b>${i.quantidade}×</b> ${esc(i.nome)}${i.pronto ? ' ✓' : ''}</h3>${i.combo ? i.combo.map((c) => `<div class="sub"><b>${c.quantidade}× ${esc(c.nome)}</b>${rec(c.receita)}</div>`).join('') : rec(i.receita)}${btnItem(i)}</div>`).join('');
+  const itens = p.itens.map((i) => `<div class="item"${i.pronto ? ' style="opacity:.6"' : ''}><h3><b>${i.quantidade}×</b> ${esc(i.nome)}${i.pronto ? ' ✓' : ''}</h3>${!comReceita ? (i.combo ? `<ul class="lista">${i.combo.map((c) => `<li>${c.quantidade}× ${esc(c.nome)}</li>`).join('')}</ul>` : '') : i.combo ? i.combo.map((c) => `<div class="sub"><b>${c.quantidade}× ${esc(c.nome)}</b>${rec(c.receita)}</div>`).join('') : rec(i.receita)}${btnItem(i)}</div>`).join('');
   const atraso = p.minutos >= LIM_ATENCAO && p.status !== 'pronto', nivel = p.status === 'pronto' ? '' : p.minutos >= LIM_ATRASO ? ' a2' : p.minutos >= LIM_ATENCAO ? ' a1' : '';
   const botao = p.status === 'recebido' ? `<button class="btn" data-id="${p.id}" data-acao="preparando">▶ Começar a preparar</button>` : p.status === 'preparando' ? `<button class="btn ok" data-id="${p.id}" data-acao="pronto">✔ Tudo pronto — avisar cliente</button>` : '<div class="mut" style="text-align:center">Pronto · esperando o cliente mostrar o QR no balcão</div>';
-  return `<section class="ped ${p.status}${nivel}${novo ? ' novo' : ''}"><div class="topo"><span class="num">${p.origem === 'balcao' ? '🍸 ' : '📱 '}${esc(p.numero)}${p.remessa ? ` <b style="color:#f59e0b">REP ${p.remessa}</b>` : ''}</span><span class="tempo${atraso ? ' atraso' : ''}">${esc(p.nome_cliente || '')} · ${atraso ? '⏰ ' : ''}${p.minutos ?? 0} min</span></div>${itens}${botao}</section>`;
+  return `<section class="ped ${p.status}${nivel}${novo ? ' novo' : ''}${comReceita ? '' : ' so-itens'}"><div class="topo"><span class="num">${p.origem === 'balcao' ? '🍸 ' : '📱 '}${esc(p.numero)}${p.remessa ? ` <b style="color:#f59e0b">REP ${p.remessa}</b>` : ''}</span>${previsto(p)}<span class="tempo${atraso ? ' atraso' : ''}">${esc(p.nome_cliente || '')} · ${atraso ? '⏰ ' : ''}${p.minutos ?? 0} min</span></div>${itens}${botao}</section>`;
 }
 // Cancelar (gerente/superadmin com o módulo): botão pequeno no fim de cada cartão; o motivo é obrigatório e vai para o histórico.
 const podeCancelar = () => Mukifo.usuario?.()?.modulos?.includes?.('cancelar') ?? true;
-const cartao = (p, novo) => { const h = cartao0(p, novo); return podeCancelar() ? h.replace(/<\/section>\s*$/, `<button class="cancelar" data-cancelar="${p.id}" data-num="${esc(p.numero)}" data-st="${p.status}">✖ Cancelar pedido</button></section>`) : h; };
+const cartao = (p, novo, comReceita) => { const h = cartao0(p, novo, comReceita); return podeCancelar() ? h.replace(/<\/section>\s*$/, `<button class="cancelar" data-cancelar="${p.id}" data-num="${esc(p.numero)}" data-st="${p.status}">✖ Cancelar pedido</button></section>`) : h; };
 async function atualizar() {
   if (emVoo) { deNovo = true; return; }
   emVoo = true;
@@ -83,8 +86,8 @@ async function atualizar() {
     $('#cont').textContent = j.pedidos.length ? `· ${j.pedidos.length} na fila` : '';
     const maisAntigo = (a, b) => (b.minutos ?? 0) - (a.minutos ?? 0);
     const rec = j.pedidos.filter((p) => p.status === 'recebido').sort(maisAntigo), prod = j.pedidos.filter((p) => p.status === 'preparando' || p.status === 'pronto').sort(maisAntigo), ent = (j.entregues ?? []).map((e) => ({ ...e, status: 'entregue' }));
-    const col = (cls, titulo, lista, vazio, dica = '') => `<div class="col ${cls}"><h2>${titulo} <span class="n">${lista.length}</span></h2>${dica ? `<p class="dica">${dica}</p>` : ''}${lista.map((p) => cartao(p, novos.includes(p))).join('') || `<div class="mut" style="text-align:center;padding:20px">${vazio}</div>`}</div>`;
-    const html = col('c1', '📥 RECEBIDO', rec, 'Nada esperando', 'O mais antigo fica em cima.') + col('c2', '🔥 EM PRODUÇÃO', prod, 'Nada em preparo', 'Marque cada item quando ficar pronto. Quando todos estiverem, o cliente é avisado.') + col('c3', '✅ ENTREGUE', ent, 'Nenhuma entrega hoje');
+    const col = (cls, titulo, lista, vazio, dica = '') => `<div class="col ${cls}"><h2>${titulo} <span class="n">${lista.length}</span></h2>${dica ? `<p class="dica">${dica}</p>` : ''}${lista.map((p, n) => cartao(p, novos.includes(p), cls !== 'c1' || n === 0)).join('') || `<div class="mut" style="text-align:center;padding:20px">${vazio}</div>`}</div>`;
+    const html = col('c1', '📥 RECEBIDO', rec, 'Nada esperando', 'O mais antigo fica em cima, com a receita. Os outros mostram só os itens.') + col('c2', '🔥 EM PRODUÇÃO', prod, 'Nada em preparo', 'Marque cada item quando ficar pronto. Quando todos estiverem, o cliente é avisado.') + col('c3', '✅ ENTREGUE', ent, 'Nenhuma entrega hoje');
     if (html !== ultimoHtml) { $('#fila').innerHTML = html; ultimoHtml = html; }
   } catch (e) { if (!/Entre/.test(e.message)) aviso(e.message); }
   finally { emVoo = false; if (deNovo) { deNovo = false; atualizar(); } }

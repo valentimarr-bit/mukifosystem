@@ -2,7 +2,7 @@
 // Saem da tela quando o cliente mostra o QR no balcão (status "entregue").
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
-import { diaDoTurno } from './venda.js';
+import { diaDoTurno, filaDoDia } from './venda.js';
 import { avisarPedido, pushLigado } from './push.js';
 import { textosPedido } from './textos.js';
 import { avisarCanal } from './canais.js';
@@ -14,7 +14,7 @@ const r3 = (x) => Math.round(x * 1000) / 1000;
 export async function listarProducao(db) {
   // App: sai da tela quando o QR é lido (entregue). Balcão: a venda já nasce "entregue" (pagou, levou), então fica na produção
   // do dia até alguém marcar "pronto" — o status no banco não muda, só preparo_em/pronto_em.
-  const { results: brutos } = await db.prepare(`SELECT id, numero, origem, nome_cliente, status, total, pago_em, preparo_em, pronto_em, remessa,
+  const { results: brutos } = await db.prepare(`SELECT id, numero, origem, nome_cliente, status, total, pago_em, preparo_em, pronto_em, remessa, estimado_min,
     CAST((julianday('now') - julianday(pago_em)) * 1440 AS INTEGER) AS minutos FROM pedido
     WHERE (origem = 'celular' AND status IN ('recebido', 'preparando', 'pronto'))
        OR (origem = 'balcao' AND status = 'entregue' AND pronto_em IS NULL AND dia = ?) ORDER BY pago_em, id`).bind(diaDoTurno()).all();
@@ -29,6 +29,7 @@ export async function listarProducao(db) {
     entregues = ent.map((e) => ({ ...e, itens: its.filter((i) => i.pedido_id === e.id).map((i) => ({ nome: i.nome, quantidade: i.quantidade })) }));
   }
   if (!pedidos.length) return { pedidos: [], entregues };
+  await preverEntrega(db, pedidos);
   const marcas = pedidos.map(() => '?').join(',');
   const { results: itens } = await db.prepare(`SELECT ip.id, ip.pedido_id, ip.produto_id, ip.nome, ip.pronto_em, ip.pai_id, COALESCE(pr.pronta_entrega, 0) AS pronta, ip.quantidade - ip.entregue_qtd AS quantidade FROM item_pedido ip LEFT JOIN produto pr ON pr.id = ip.produto_id WHERE ip.pedido_id IN (${marcas}) AND ip.quantidade - ip.entregue_qtd > 0 ORDER BY ip.id`).bind(...pedidos.map((p) => p.id)).all();
   const prodIds = [...new Set(itens.map((i) => i.produto_id))];
@@ -49,6 +50,26 @@ export async function listarProducao(db) {
       ? { id: i.id, pronto: !!i.pronto_em, pronta: !!i.pronta, nome: i.nome, quantidade: i.quantidade, combo: doCombo.get(i.produto_id).map((c) => ({ nome: c.nome, quantidade: c.quantidade * i.quantidade, receita: receita(c.produto_id, c.quantidade * i.quantidade) })) }
       : { id: i.id, pronto: !!i.pronto_em, pronta: !!i.pronta, nome: i.nome, quantidade: i.quantidade, receita: receita(i.produto_id, i.quantidade) }, i)) })),
   };
+}
+
+/** Horário previsto de entrega de cada pedido (previsto_em, ISO): pago_em + estimativa gravada no pagamento.
+ *  Sem estimativa gravada (ex.: pedido antigo), faz a mesma conta da fila: o que está na frente + o próprio pedido, dividido pelas pessoas. */
+const ms = (t) => Date.parse(String(t).replace(' ', 'T') + 'Z');
+export async function preverEntrega(db, pedidos) {
+  let fila = null;
+  for (const p of pedidos) {
+    let est = Number(p.estimado_min) > 0 ? Number(p.estimado_min) : null;
+    if (est == null && p.pago_em) {
+      try {
+        if (!fila) { const cfg = await db.prepare("SELECT valor FROM configuracao WHERE chave = 'tempo_padrao_min'").first(); fila = { padrao: Number(cfg?.valor) > 0 ? Number(cfg.valor) : 5 }; Object.assign(fila, await filaDoDia(db, fila.padrao)); }
+        const meu = fila.pedidos.find((x) => x.id === p.id);
+        if (meu) { const frente = fila.pedidos.filter((x) => x.id !== p.id && x.pago_em <= meu.pago_em).reduce((s, x) => s + x.min, 0);
+          est = globalThis.Espera.pelaFila({ frente_min: frente + meu.min, pessoas: fila.pessoas, fator: fila.fator, padrao: fila.padrao }); }
+      } catch { est = null; }
+    }
+    p.estimado_min = est;
+    p.previsto_em = est && p.pago_em ? new Date(ms(p.pago_em) + est * 60000).toISOString() : null;
+  }
 }
 
 const AVISOS = {
