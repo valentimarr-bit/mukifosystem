@@ -1,5 +1,10 @@
 # Andamento
 
+## 2026-12-06 — prioridade Alta/Média/Baixa e produtos em ordem alfabética (branch `prioridade-alfabetica`)
+- Feito: em Tarefas e produções › Nova atividade, a prioridade mostra Alta (1), Média (5) e Baixa (9); o servidor continua guardando 1 a 9 (valores antigos caem no nível mais próximo). A lista "Item produzido" é ordenada sem contar acento. Sem migração. 405 testes passando.
+- Próximo: o dono definir níveis e regra de promoção do medidor de mesquinhez (`docs/medidor-mesquinhez.md`); só depois dá para codar.
+- Em aberto: a lista de pratos da "Comida da equipe" ainda não está ordenada.
+
 ## 2026-12-06 — frases do dia + roda, promoções com dados reais, aba Sistema (branch `frases-do-dia`)
 - Feito: `public/frases.js` (365 frases + roda de cordas), `src/promocoes.js` (sugestões e comentário de faturamento), `src/inicio.js` (`insight` com faturamento e `promocoes`), `src/versao.js` + `GET /api/sistema/info`, aba **Sistema** na Gestão (`public/sistema.js`). Sem migração. Testes: `test/frases_promocoes.test.js`. Corrigidos: happy hour na madrugada; Perdas por dia do turno.
 - Próximo: o dono revisar as frases e os limites (45%, 28°); "salve do dia" entre colegas e ranking da roda (precisam de migração); push/WhatsApp para alertas.
