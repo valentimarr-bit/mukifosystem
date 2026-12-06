@@ -60,7 +60,7 @@ test('menu flutuante: todas as telas do menu estão em alguma categoria e as tel
   assert.ok(!staff.includes('/torneio.html'), 'o Torneio fica sem o botão flutuante (pedido do dono)');
   assert.match(m, /id = 'mkFab'/);
   assert.match(m, /textContent = '☰ Menu'/);
-  assert.match(m, /d\.open = true/, 'categorias abertas');
+  assert.match(m, /className = 'grade'/, 'painel largo com grupos em colunas'); assert.match(m, /min\(96vw,960px\)/, 'menu largo'); assert.ok(!/<details|createElement\('details'\)/.test(m), 'sem lista de abrir e fechar');
 });
 
 test('ui.js e ui.css existem e o CSS cobre foco, movimento reduzido e aviso', () => {

@@ -68,15 +68,17 @@ window.Menu = (() => {
       color:var(--txt,#f2f2f2);font:inherit;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
     #mkBarra .quem{flex:1;min-width:140px;color:var(--mut,#a8a8a8)} #mkBarra .quem b{color:var(--txt,#f2f2f2)}
     #mkBarra .sair{border-color:var(--bad-bd,#5a2e2e);color:var(--bad,#ff8a80)}
-    #mkGaveta{position:fixed;inset:0 auto 0 0;width:min(86vw,320px);z-index:950;background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);border-right:1px solid var(--line,#2c2c2c);
+    #mkGaveta{position:fixed;inset:0 auto 0 0;width:min(96vw,960px);z-index:950;background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);border-right:1px solid var(--line,#2c2c2c);
       transform:translateX(-105%);transition:transform .22s ease;overflow:auto;padding:14px 12px 24px;box-shadow:4px 0 24px #0008}
     #mkGaveta.aberta{transform:none} #mkGaveta h3{margin:4px 6px 10px;font-size:18px}
     #mkGaveta a{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 12px;border-radius:12px;color:var(--txt,#f2f2f2);text-decoration:none;font-size:18px;margin-bottom:4px}
     #mkGaveta a:active,#mkGaveta a.atual{background:var(--input,#111)} #mkGaveta a.atual{border-left:4px solid var(--acc,#ffb347);font-weight:700}
     #mkGaveta .em{font-size:26px;width:32px;text-align:center} #mkVeu{position:fixed;inset:0;z-index:940;background:#0009;display:none} #mkVeu.aberta{display:block}
     @media (prefers-reduced-motion:reduce){#mkGaveta{transition:none}}
-    #mkGaveta details{margin:0 0 6px} #mkGaveta summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:12px;font-weight:800;font-size:17px;color:var(--mut,#a8a8a8);letter-spacing:.02em;touch-action:manipulation}
-    #mkGaveta summary::-webkit-details-marker{display:none} #mkGaveta summary::after{content:'▾';font-size:18px} #mkGaveta details:not([open]) summary::after{content:'▸'}
+    #mkGaveta .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 14px;align-items:start}
+    #mkGaveta .grupo{background:var(--input,#111);border:1px solid var(--line,#2c2c2c);border-radius:14px;padding:6px 6px 8px}
+    #mkGaveta .grupo h4{margin:4px 8px 8px;padding-bottom:8px;border-bottom:1px solid var(--line,#2c2c2c);font-size:17px;font-weight:800;color:var(--acc,#ffb347);letter-spacing:.02em}
+    #mkGaveta .grupo a{font-size:17px;min-height:48px} #mkGaveta .grupo a:active,#mkGaveta .grupo a.atual{background:var(--card,#1b1b1b)}
     #mkGaveta .rodape{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#2c2c2c)}
     #mkGaveta .rodape button,#mkGaveta .rodape a{min-height:48px;border-radius:12px;border:1px solid var(--line,#2c2c2c);background:var(--input,#111);color:var(--txt,#f2f2f2);font:inherit;font-size:17px;cursor:pointer;justify-content:center;margin:0}
     #mkGaveta .rodape .sair{color:var(--bad,#ff8a80);border-color:var(--bad-bd,#5a2e2e)}
@@ -199,7 +201,7 @@ window.Menu = (() => {
   }
 
   let G = null;
-  /** O menu lateral (uma só vez por página): categorias abertas, uma abaixo da outra. */
+  /** O menu (uma só vez por página): painel largo com um grupo por coluna (nome em cima, telas embaixo); no celular as colunas se empilham. */
   function gaveta() {
     if (G) return G;
     if (!document.getElementById('mkEstilo')) { const st = document.createElement('style'); st.id = 'mkEstilo'; st.textContent = estilo; document.head.appendChild(st); }
@@ -217,8 +219,11 @@ window.Menu = (() => {
         const grupos = GRUPOS.map(([nome, hrefs]) => [nome, hrefs.map((x) => lista.find((i) => i.href === x)).filter(Boolean)]);
         const resto = lista.filter((i) => !GRUPOS.some(([, hs]) => hs.includes(i.href)));
         if (resto.length) grupos.push(['Outras', resto]);
+        // Painel largo: cada grupo é uma coluna, com o nome do grupo em cima e as telas embaixo.
+        const grade = document.createElement('div'); grade.className = 'grade';
         for (const [nome, itens] of grupos) { if (!itens.length) continue;
-          const d = document.createElement('details'); d.open = true; const sm = document.createElement('summary'); sm.textContent = nome; d.append(sm); itens.forEach((it) => d.append(link(it))); el.append(d); }
+          const d = document.createElement('section'); d.className = 'grupo'; const t = document.createElement('h4'); t.textContent = nome; d.append(t); itens.forEach((it) => d.append(link(it))); grade.append(d); }
+        el.append(grade);
         const rod = document.createElement('div'); rod.className = 'rodape';
         const ini = document.createElement('a'); ini.href = '/inicio.html'; ini.textContent = '🏠 Início';
         const sn = document.createElement('button'); sn.type = 'button'; sn.textContent = '🔑 Minha senha'; sn.onclick = () => { abrir(false); abrirSenha(); };
