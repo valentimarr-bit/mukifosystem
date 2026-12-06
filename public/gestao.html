@@ -12,6 +12,7 @@
 <script src="/cadastros.js" defer></script>
 <script src="/insumo.js" defer></script>
 <script src="/perdas.js" defer></script>
+<script src="/sistema.js" defer></script>
 <script src="/adicionais.js" defer></script>
 <style>
   * { box-sizing: border-box; }
@@ -147,6 +148,7 @@
     <button data-aba="clientes">Clientes</button>
     <button data-aba="fornecedores">Fornecedores</button>
     <button data-aba="financeiro">Financeiro</button>
+    <button data-aba="sistema">Sistema</button>
     <button data-aba="planilhas">Excel</button>
     <button data-aba="auditoria" hidden>Atividades</button>
     <button data-aba="conta">Conta</button>
@@ -189,6 +191,7 @@
   <section id="fornecedores" hidden></section>
   <section id="financeiro" hidden></section>
   <section id="planilhas" hidden></section>
+  <section id="sistema" hidden></section>
 
   <section id="produtos" hidden>
     <div class="bar"><button class="btn prim" id="novoProduto">＋ Novo produto</button><input id="pBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><button class="btn" id="verArquivados">Ver arquivados</button></div>
@@ -412,7 +415,7 @@ $('#dia').value = [5, 6, 0, 1].includes(hoje) ? 'segunda' : 'quinta';
 $('#relDia').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 
 // ---- menu em grupos (as abas reais continuam no <nav id="navAbas">, escondido) ----
-const GRUPOS = [['📦 Estoque', ['estoque', 'perdas', 'lista', 'registrar', 'fornecedores']], ['🍹 Cardápio', ['produtos', 'combos', 'adicionais', 'fotos']], ['💰 Resultado', ['desempenho', 'financeiro']], ['👥 Clientes', ['clientes', 'alertas']], ['⚙️ Sistema', ['planilhas', 'auditoria', 'conta']]];
+const GRUPOS = [['📦 Estoque', ['estoque', 'perdas', 'lista', 'registrar', 'fornecedores']], ['🍹 Cardápio', ['produtos', 'combos', 'adicionais', 'fotos']], ['💰 Resultado', ['desempenho', 'financeiro']], ['👥 Clientes', ['clientes', 'alertas']], ['⚙️ Sistema', ['sistema', 'planilhas', 'auditoria', 'conta']]];
 const botaoAba = (a) => document.querySelector(`#navAbas button[data-aba="${a}"]`);
 const ultimaDoGrupo = {};
 function desenharGrupos() {
@@ -437,6 +440,7 @@ document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('
   if (b.dataset.aba === 'financeiro') Financeiro.iniciar(Mukifo.usuario()?.modulos?.includes('financeiro') ?? Mukifo.usuario()?.papel === 'superadmin');
   if (b.dataset.aba === 'planilhas') Financeiro.planilhas(true);
   if (b.dataset.aba === 'perdas' && window.Perdas) Perdas.abrir();
+  if (b.dataset.aba === 'sistema' && window.Sistema) Sistema.abrir();
   if (b.dataset.aba === 'lista') carregarLista();
   if (b.dataset.aba === 'produtos') carregarProdutos();
   if (b.dataset.aba === 'conta') carregarConta();

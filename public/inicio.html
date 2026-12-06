@@ -20,6 +20,20 @@
       .boas { padding: 18px 20px; border-radius: 18px; margin: 0 0 18px; background: linear-gradient(135deg, var(--card), var(--input, var(--card))); border: 1px solid var(--line); border-left: 6px solid #f5a623; }
     .boas b { display: block; font-size: 22px; margin-bottom: 4px; }
     .boas span { color: var(--mut); font-size: 18px; }
+    .roda { padding: 16px 18px; border-radius: 18px; margin: 0 0 16px; border: 1px solid var(--line); background: var(--card); }
+    .roda .frase-dia { font-size: 21px; line-height: 1.35; font-weight: 600; margin: 0 0 12px; }
+    .roda .linha { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
+    .roda .corda { display: inline-block; width: 38px; height: 12px; border-radius: 6px; border: 1px solid #0006; flex: none; }
+    .roda .prog { height: 8px; border-radius: 4px; background: var(--line); margin: 10px 0 4px; overflow: hidden; }
+    .roda .prog i { display: block; height: 100%; background: #f5a623; border-radius: 4px; }
+    .roda .sobe { padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; background: #1f3a24; color: #b8f2c6; font-weight: 700; animation: rodaPulso 1.2s ease-out 2; }
+    @keyframes rodaPulso { 0% { transform: scale(.96); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+    .promos { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); margin-top: 12px; }
+    .promos h3 { margin: 0 0 4px; font-size: 19px; }
+    .promos .ideia { padding: 10px 0; border-top: 1px solid var(--line); }
+    .promos .ideia b { display: block; font-size: 17px; margin-bottom: 2px; }
+    .promos .ideia.cuidado b { color: #f5a623; }
+    .promos .ideia.info b, .promos .ideia.dado b { color: var(--mut); }
     .falta { padding: 14px 18px; border-radius: 16px; margin: 0 0 16px; background: var(--aviso-bg, #3a2a10); color: var(--aviso-txt, #ffd9a0); border: 1px solid #f5a62366; font-size: 17px; }
     .falta b { font-size: 19px; display: block; margin-bottom: 4px; }
     .falta a { color: inherit; font-weight: 700; display: inline-block; margin-top: 8px; min-height: 44px; line-height: 44px; }
@@ -44,17 +58,20 @@
     <p class="cargo" id="cargo"></p>
     <div id="boas" class="boas" hidden><b id="boasT"></b><span id="boasX"></span></div>
     <p id="frase" class="cargo" style="font-style:italic"></p>
+    <section id="roda" class="roda" hidden></section>
     <div id="falta" class="falta" hidden></div>
     <section id="painel" hidden style="margin-bottom:20px">
       <div id="clima" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
       <div id="meta" class="semanas" hidden style="padding:14px 16px;margin-bottom:12px"></div>
       <div id="semanas" class="semanas" hidden></div>
+      <div id="promos" class="promos" hidden></div>
     </section>
     <div id="aviso" class="aviso" hidden></div>
     <div id="vazio" class="vazio" hidden>Peça ao dono para liberar suas telas.</div>
   </main>
   <script src="/entrar.js"></script>
-  <script src="/menu.js"></script><script src="/ui.js"></script>
+  <script src="/menu.js"></script><script src="/frases.js"></script>
+<script src="/ui.js"></script>
   <script>
     (async () => {
       const params = new URLSearchParams(location.search);
@@ -89,6 +106,12 @@
         if (d.meta) { const m = d.meta, el = document.getElementById('meta'), w = Math.min(100, m.pct);
           el.hidden = false;
           el.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:19px">🎯 Meta de hoje</b><span>${brl(m.vendido)} de ${brl(m.meta)} · <b>${m.pct}%</b></span></div><div style="height:14px;border-radius:8px;background:var(--input,#333);margin:10px 0;overflow:hidden"><div style="height:100%;width:${w}%;background:${m.pct >= 100 ? '#2e9e5b' : '#f5a623'}"></div></div><div>${m.medalha ? `<span style="font-size:26px">${m.medalha.icone}</span> <b>${esc(m.medalha.texto)}</b>` : '<span class="mut">Bora! A meta é a média das últimas semanas.</span>'}${m.sequencia >= 2 ? ` · 🔥 <b>${m.sequencia} semanas seguidas crescendo</b>` : ''}</div>`; }
+        if (d.promocoes?.length) {
+          const el = document.getElementById('promos');
+          el.innerHTML = '<h3>💡 Ideias de promoção</h3><p class="mut" style="margin:0 0 4px">Calculadas dos últimos 56 dias: lucro e giro de cada produto, dias e horários fracos e o clima. Quem decide é você.</p>'
+            + d.promocoes.map((p) => `<div class="ideia ${esc(p.tipo)}"><b>${esc(p.titulo)}</b>${esc(p.texto)}</div>`).join('');
+          el.hidden = false; document.getElementById('painel').hidden = false;
+        }
         if (d.semanas) {
           const nome = new Date().toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' }), n = d.semanas.length;
           const tot = d.semanas.reduce((s, x) => s + x.faturamento, 0), ped = d.semanas.reduce((s, x) => s + x.pedidos, 0), media = tot / n, maior = Math.max(...d.semanas.map((x) => x.faturamento), 1);
@@ -98,8 +121,21 @@
             d.semanas.map((x) => { const v = media ? Math.round((x.faturamento / media - 1) * 100) : 0;
               return `<tr><td>${esc(dow(x.dia))}${x.feriado ? `<div style="font-size:14px;color:#f5a623;font-weight:600">🎉 Feriado: ${esc(x.feriado)}</div>` : ''}</td><td style="text-align:center;white-space:nowrap">${x.tempo ? `<span title="${esc(x.tempo.texto)}${x.tempo.mm ? ' · ' + x.tempo.mm + ' mm de chuva' : ''}" style="font-size:26px">${x.tempo.icone}</span><div style="font-size:13px;color:var(--mut)">${x.tempo.max != null ? x.tempo.max + '°' : ''}${x.tempo.mm >= 1 ? ' · ' + Math.round(x.tempo.mm) + 'mm' : ''}</div>` : '<span class="mut">—</span>'}</td><td class="fat">${brl(x.faturamento)}<span class="barra" style="width:${Math.round(x.faturamento / maior * 100)}%"></span></td><td class="opc">${x.pedidos}</td><td class="opc">${ticket(x.faturamento, x.pedidos)}</td><td class="${v > 0 ? 'sobe' : v < 0 ? 'desce' : ''}">${x.faturamento ? (v > 0 ? '▲ +' : v < 0 ? '▼ ' : '') + v + '%' : '—'}</td></tr>`; }).join('') +
             `<tr class="tot"><td>Média</td><td></td><td>${brl(media)}</td><td class="opc">${Math.round(ped / n)}</td><td class="opc">${ticket(tot, ped)}</td><td></td></tr></tbody></table>`; }
-        document.getElementById('painel').hidden = !(d.clima?.length || d.semanas);
+        document.getElementById('painel').hidden = !(d.clima?.length || d.semanas || d.promocoes?.length);
       }).catch(() => {});
+      // Frase do dia e a roda (corda de capoeira + dias seguidos). Fica no aparelho, por pessoa; a segunda não quebra a sequência.
+      try {
+        const F = window.Frases, nome = (u.nome || 'equipe').toLowerCase(), hojeTurno = F.hojeDoTurno();
+        const r = F.registrar(F.ler(nome), hojeTurno); F.gravar(nome, r.estado);
+        const e = r.estado, c = F.cordaDe(e.seq), prox = F.proxima(e.seq), el = document.getElementById('roda');
+        const esc2 = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+        const falta = prox ? prox.min - e.seq : 0, de = c ? c.min : 0;
+        el.innerHTML = (r.subiu && r.primeiraDoDia ? `<div class="sobe" role="status">🎉 Subiu de corda! Agora é a corda ${esc2(c.nome)}. ${esc2(c.frase)}</div>` : '')
+          + `<p class="frase-dia">“${esc2(F.doDia(hojeTurno))}”</p>`
+          + `<div class="linha"><span class="corda" style="background:${c.cor}" aria-hidden="true"></span><b>Corda ${esc2(c.nome)}</b><span>· ${e.seq} ${e.seq === 1 ? 'dia' : 'dias'} na roda</span><span class="mut">· melhor sequência ${e.melhor} · ${e.total} no total</span></div>`
+          + (prox ? `<div class="prog" aria-hidden="true"><i style="width:${Math.round(((e.seq - de) / (prox.min - de)) * 100)}%"></i></div><small class="mut">Faltam ${falta} ${falta === 1 ? 'dia' : 'dias'} para a corda ${esc2(prox.nome)}. Vir de terça a domingo mantém a roda; a segunda (bar fechado) não conta.</small>` : '<small class="mut">Você chegou à corda de mestre. Axé!</small>');
+        el.hidden = false;
+      } catch { /* sem a roda, o Início segue normal */ }
       // Aviso de falta de estoque: só para quem tem permissão no estoque (sem permissão, a API recusa e a faixa não aparece).
       fetch('/api/estoque/alertas', { headers: { authorization: 'Bearer ' + (window.Mukifo?.token?.() || '') } }).then((r) => (r.ok ? r.json() : null)).then((a) => {
         if (!a || !(a.acabou + a.vai_faltar)) return;

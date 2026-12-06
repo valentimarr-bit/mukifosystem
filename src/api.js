@@ -36,6 +36,7 @@ import { rotearSinucaApp } from './diretor_sinuca.js';
 import { rotearCancelamento } from './cancelamento.js';
 import { rotearPerdas } from './perdas.js';
 import { getAlertasEstoque } from './alertas_estoque.js';
+import { getSistemaInfo } from './versao.js';
 import { moduloDaRota } from './dominio/modulos.js';
 import {
   normalizarNome, painelEstoque, consumoPorVendas, cmv, produtosSemFicha, sugestaoCompra,
@@ -547,6 +548,7 @@ export async function rotearApi(request, env, url) {
   if (p === '/api/planilhas' || p.startsWith('/api/planilhas/')) return rotearPlanilhas(request, env, url);
   if (p === '/api/desempenho' && request.method === 'GET') return getDesempenho(request, env, url);
   if (p === '/api/combos' || p.startsWith('/api/combos/')) return rotearCombos(request, env, url);
+  if (m === 'GET' && p === '/api/sistema/info') return getSistemaInfo(request, env);
   if (m === 'GET' && p === '/api/estoque/alertas') return getAlertasEstoque(env);
   if (p === '/api/perdas') return rotearPerdas(request, env, url);
   if (m === 'GET' && p === '/api/estoque') return getEstoque(db, url);

@@ -1,5 +1,10 @@
 # Andamento
 
+## 2026-12-06 — frases do dia + roda, promoções com dados reais, aba Sistema (branch `frases-do-dia`)
+- Feito: `public/frases.js` (365 frases + roda de cordas), `src/promocoes.js` (sugestões e comentário de faturamento), `src/inicio.js` (`insight` com faturamento e `promocoes`), `src/versao.js` + `GET /api/sistema/info`, aba **Sistema** na Gestão (`public/sistema.js`). Sem migração. Testes: `test/frases_promocoes.test.js`. Corrigidos: happy hour na madrugada; Perdas por dia do turno.
+- Próximo: o dono revisar as frases e os limites (45%, 28°); "salve do dia" entre colegas e ranking da roda (precisam de migração); push/WhatsApp para alertas.
+- Em aberto: roda é por aparelho (trocar de celular zera).
+
 ## 2026-12-05 — aviso de falta de estoque + perdas e CMV (branch `alertas-perdas`)
 - Feito: `src/alertas_estoque.js` (`GET /api/estoque/alertas`: acabou / vai faltar antes da próxima compra / alerta, com quanto comprar), faixa no Início e na aba Estoque com botão "Gerar lista pelo estoque"; `src/perdas.js` (`POST /api/perdas`, `GET /api/perdas`), aba **Perdas** na Gestão (`public/perdas.js`): registrar perda por motivo, teórico × real por item, CMV e produtos caros. Sem migração. Teste: `test/alertas_perdas.test.js`.
 - Próximo: o dono confirmar a referência de CMV (35%) e se quer aviso também por push/WhatsApp; testar no celular do bar.

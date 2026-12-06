@@ -1,6 +1,6 @@
 {
   "name": "mukifo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Sistema do bar Mukifo: estoque por ficha técnica, compras, POS e pedidos pelo celular",
   "type": "module",
