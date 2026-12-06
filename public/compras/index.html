@@ -73,6 +73,7 @@
   </div>
 </header>
 <div id="offline" class="aviso" hidden></div>
+<div id="avisosCompra" class="aviso" hidden style="text-align:left"></div>
 <div id="mensagem"></div>
 <main id="conteudo"></main>
 <div class="rodape" id="rodape" hidden>
@@ -185,7 +186,19 @@ async function atualizar() {
     const r = await api('/api/listas/atual');
     lista = r.lista; guardar('mukifo_lista', lista); desenhar();
     Fotos.carregar().then(desenhar); // as fotos chegam depois; a lista já está na tela
+    avisosCompra();
   } catch (e) { if (!(e instanceof SemInternet)) aviso(e.message, 'erro'); mostrarOffline(); }
+}
+
+// Feriado, véspera de feriado e jogo do Grêmio/Inter nos próximos 7 dias: lembrete para comprar pensando no movimento.
+async function avisosCompra() {
+  try {
+    const { avisos } = await api('/api/previsao/avisos'), el = $('#avisosCompra'), ICONE = { feriado: '🎉', vespera: '🔜', jogo: '⚽' };
+    const quando = (a) => a.em_dias === 0 ? 'Hoje' : a.em_dias === 1 ? 'Amanhã' : new Date(a.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    el.innerHTML = avisos.map((a) => `<div><b>${esc(quando(a))}</b>: ${a.marcas.map((m) => `${ICONE[m.tipo] ?? '•'} ${esc(m.texto)}`).join(' · ')}</div>`).join('');
+    el.hidden = !avisos.length;
+  } catch { /* o aviso é extra: sem ele a lista funciona igual */ }
 }
 
 function mostrarOffline() {

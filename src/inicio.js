@@ -2,7 +2,9 @@
 import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { diaDoTurno } from './venda.js';
-import { feriadoDe, proximosFeriados } from './dominio/feriados.js';
+import { proximosFeriados } from './dominio/feriados.js';
+import { marcasDoDia, feriadoValido, lerCalendario } from './dominio/calendario.js';
+import { carregarCalendario } from './previsao.js';
 import { periodo } from './desempenho.js';
 import { sugerirPromocoes, comentarioFaturamento } from './promocoes.js';
 
@@ -90,7 +92,7 @@ const ELOGIOS = ['{nome}, nossa, como o teu trabalho tem sido bom! A casa sente.
 const FECHOS = ['Cada pedido certo é um cliente que volta.', 'Quem prepara antes serve melhor depois.', 'Time unido atende rápido e sorrindo.', 'Detalhe cuidado vira fama no bairro.', 'Um bom atendimento vale mais que qualquer promoção.', 'Organização hoje, tranquilidade na hora do aperto.', 'Cliente bem recebido volta e traz amigo.', 'Boteco bom é o que tem história e gente boa.', 'Limpo, rápido e simpático: a receita do sucesso.', 'Respira, sorri e serve. O resto flui.', 'A equipe que se ajuda não passa aperto.', 'Hoje a gente faz melhor do que ontem. Simples assim.'];
 
 /** Mensagem de boas-vindas que muda a cada dia e comenta o que está acontecendo (puro: testável sem banco). */
-export function montarInsight({ hoje, semanas, clima: tempo, nome: quem = '' }) {
+export function montarInsight({ hoje, semanas, clima: tempo, nome: quem = '', calendario = lerCalendario(null) }) {
   const [y, m, d] = hoje.split('-').map(Number), dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(), nome = NOME_DIA[dow];
   const n = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
   const pick = (lista) => lista[n % lista.length];
@@ -105,7 +107,7 @@ export function montarInsight({ hoje, semanas, clima: tempo, nome: quem = '' }) 
       else partes.push(`${aUlt} ${nome} fechou em ${brl(ultima)}, bem na média de ${brl(media)}. Hoje dá para passar!`);
     }
   }
-  const prox = proximosFeriados(hoje, 1)[0];
+  const prox = proximosFeriados(hoje, 30).find((f) => !calendario.feriados_desligados.includes(f.nome));   // só feriado que o gestor deixou valendo
   if (prox) {
     const dias = Math.round((Date.UTC(...prox.data.split('-').map((v, i) => (i === 1 ? Number(v) - 1 : Number(v)))) - Date.UTC(y, m - 1, d)) / 86400000);
     if (dias === 0) partes.push(`Hoje é feriado: ${prox.nome}. Casa cheia, prepare o estoque!`);
@@ -149,8 +151,12 @@ export async function rotearInicio(request, env, url) {
   const [tempo, semanas] = await Promise.all([clima(hoje, env), ver ? ultimasSemanas(env.DB, hoje, n) : null]);
   let metaHoje = null;
   if (ver && semanas) { const v = await env.DB.prepare(`SELECT COALESCE(SUM(p.total), 0) AS fat FROM pedido p WHERE ${VENDA} AND p.dia = ?`).bind(hoje).first(); metaHoje = metaDoDia(semanas, v?.fat ?? 0); }
-  const semanasComTempo = semanas?.map((x) => ({ ...x, tempo: tempo?.historico?.[x.dia] ?? null, feriado: feriadoDe(x.dia)?.nome ?? null })) ?? null;
+  const somaD = (iso, k) => { const [a, b, c] = iso.split('-').map(Number); return new Date(Date.UTC(a, b - 1, c + k)).toISOString().slice(0, 10); };
+  const { cfg: cal, jogos } = await carregarCalendario(env.DB, somaD(hoje, -7 * 12 - 2), somaD(hoje, 7));
+  // cada dia do comparativo leva as marcas: feriado, véspera de feriado ("a quinta bombou porque a sexta era feriado") e jogo da dupla
+  const semanasComTempo = semanas?.map((x) => ({ ...x, tempo: tempo?.historico?.[x.dia] ?? null, feriado: feriadoValido(x.dia, cal)?.nome ?? null, marcas: marcasDoDia(x.dia, cal, jogos) })) ?? null;
+  const climaComMarcas = tempo?.previsao?.map((c) => ({ ...c, marcas: c.dia ? marcasDoDia(c.dia, cal, jogos) : [] })) ?? null;
   let analiseAtual = null;
   if (ver) { try { analiseAtual = await analise(env.DB, hoje, tempo); } catch { analiseAtual = null; } }   // a análise nunca derruba o Início
-  return json({ dia: hoje, clima: tempo?.previsao ?? null, semanas: semanasComTempo, meta: metaHoje, insight: acrescentar(montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null, nome: eu.nome }), analiseAtual?.comentario), promocoes: analiseAtual?.promocoes ?? null });
+  return json({ dia: hoje, clima: climaComMarcas, semanas: semanasComTempo, meta: metaHoje, insight: acrescentar(montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null, nome: eu.nome, calendario: cal }), analiseAtual?.comentario), promocoes: analiseAtual?.promocoes ?? null });
 }

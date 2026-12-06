@@ -169,12 +169,20 @@
   <section id="perdas" hidden></section>
 
   <section id="lista" hidden>
-    <details id="prevBox" style="margin-bottom:10px"><summary class="btn" style="display:inline-block">🌧️ Feriados e dias de chuva</summary>
+    <details id="prevBox" style="margin-bottom:10px"><summary class="btn" style="display:inline-block">🌧️ Feriados, jogos e dias de chuva</summary>
       <p class="mut">Avise o sistema de um dia que vai vender mais ou menos que o normal. O recomendado daquele dia sobe ou desce na hora de calcular a compra. Escolha de 25% em 25%.</p>
       <div class="bar"><input type="date" id="prevData" aria-label="Data"><select id="prevTipo" aria-label="Motivo"><option value="feriado">Feriado</option><option value="chuva">Chuva</option><option value="outro">Outro</option></select><select id="prevPct" aria-label="Ajuste"></select><button class="btn prim" id="prevAdd" type="button">Adicionar</button></div>
       <h3 style="margin:14px 0 4px">📅 Próximos feriados</h3><p class="mut">Calendário pronto (nacionais, Porto Alegre e RS). Toque em “+25%” para o sistema comprar um pouco mais naquele dia; ajuste depois se precisar.</p><div id="prevFeriados"></div>
       <h3 style="margin:14px 0 4px">Dias anotados</h3><div id="prevLista"></div><div class="mut" id="prevMsg"></div>
+      <div id="calCfg">
+        <h3 style="margin:18px 0 4px">✅ Quais feriados contam</h3><p class="mut">Desmarque o feriado que não muda o movimento do bar. Feriado desmarcado some dos avisos de compra, do Início e da lista acima.</p><div id="calFeriados" class="bar" style="flex-direction:column;align-items:stretch"></div>
+        <h3 style="margin:18px 0 4px">⚽ Jogos do Grêmio e do Inter</h3>
+        <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="calJogos" style="width:24px;height:24px"> Considerar os jogos da dupla Gre-Nal (aviso de compra e comparativo do Início)</label>
+        <div class="bar"><input type="date" id="jgData" aria-label="Data do jogo"><input type="time" id="jgHora" aria-label="Hora do jogo"><select id="jgTime" aria-label="Time"><option value="gremio">Grêmio</option><option value="inter">Inter</option><option value="grenal">Gre-Nal</option></select><input id="jgAdv" maxlength="40" placeholder="Adversário" aria-label="Adversário"><select id="jgCasa" aria-label="Onde"><option value="1">Em casa</option><option value="0">Fora</option></select><button class="btn prim" id="jgAdd" type="button">Cadastrar jogo</button></div>
+        <div id="jgLista"></div><div class="mut" id="calMsg"></div>
+      </div>
     </details>
+    <div id="avisosCompra" class="forn" hidden style="border-color:#f5a623"></div>
     <p class="mut">Aqui fica o que o sistema <b>recomenda comprar</b>: o estoque recomendado de cada item menos o que você tem agora (as vendas já saíram do estoque). A <b>lista de compras</b> de verdade é a que sai daqui para o celular (/compras).</p>
     <div class="bar">
       <button class="btn" data-ld="segunda">Recomendado de segunda</button><button class="btn" data-ld="quinta">Recomendado de quinta</button><button class="btn" data-ld="estoque">📦 Gerar pelo estoque</button>
@@ -441,7 +449,7 @@ document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('
   if (b.dataset.aba === 'planilhas') Financeiro.planilhas(true);
   if (b.dataset.aba === 'perdas' && window.Perdas) Perdas.abrir();
   if (b.dataset.aba === 'sistema' && window.Sistema) Sistema.abrir();
-  if (b.dataset.aba === 'lista') carregarLista();
+  if (b.dataset.aba === 'lista') { carregarLista(); carregarAvisosCompra(); }
   if (b.dataset.aba === 'produtos') carregarProdutos();
   if (b.dataset.aba === 'conta') carregarConta();
   if (b.dataset.aba === 'fotos') carregarFotos();
@@ -546,7 +554,44 @@ async function carregarPrevisao() {
     $('#prevLista').innerHTML = d.ajustes.map((a) => `<div class="bar"><span style="flex:1">${new Date(a.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${esc(a.tipo)}${a.motivo ? ' · ' + esc(a.motivo) : ''} · <b>${a.percentual > 0 ? '+' : '−'}${Math.abs(a.percentual)}%</b></span><button class="btn" data-prevdel="${a.id}" type="button">Tirar</button></div>`).join('') || '<p class="mut">Nenhum ajuste marcado.</p>';
   } catch (e) { $('#prevLista').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
 }
-$('#prevBox').addEventListener('toggle', () => { if ($('#prevBox').open) { carregarPrevisao(); carregarFeriados(); } });
+$('#prevBox').addEventListener('toggle', () => { if ($('#prevBox').open) { carregarPrevisao(); carregarFeriados(); carregarCalendario(); } });
+// Calendário do bar: o gestor escolhe os feriados que valem e cadastra os jogos do Grêmio e do Inter.
+const NOME_TIME = { gremio: 'Grêmio', inter: 'Inter', grenal: 'Gre-Nal' };
+let calendario = null;
+async function carregarCalendario() {
+  try {
+    calendario = await chamar('/api/previsao/calendario', 'GET');
+    const pode = calendario.pode_mudar;
+    $('#calFeriados').innerHTML = calendario.feriados.map((f) => `<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" data-calf="${esc(f.nome)}" ${f.vale ? 'checked' : ''} ${pode ? '' : 'disabled'} style="width:22px;height:22px"> ${esc(f.nome)}${f.tipo === 'facultativo' ? ' <span class="mut">(facultativo)</span>' : ''}</label>`).join('');
+    $('#calJogos').checked = calendario.jogos_ligados; $('#calJogos').disabled = !pode;
+    document.querySelectorAll('#calCfg .bar input, #calCfg .bar select, #jgAdd').forEach((el) => { el.disabled = !pode; });
+    const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+    const futuros = calendario.jogos.filter((j) => j.data >= hoje);
+    $('#jgLista').innerHTML = futuros.length ? futuros.map((j) => `<div class="bar"><span style="flex:1">${new Date(j.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}${j.hora ? ' ' + esc(j.hora) : ''} · <b>${j.time === 'grenal' ? 'Gre-Nal' : esc(NOME_TIME[j.time]) + (j.adversario ? ' x ' + esc(j.adversario) : '')}</b>${j.time !== 'grenal' && !j.em_casa ? ' <span class="mut">(fora)</span>' : ''}</span>${pode ? `<button class="btn" data-jgdel="${j.id}" type="button">Tirar</button>` : ''}</div>`).join('') : '<p class="mut">Nenhum jogo cadastrado para os próximos dias.</p>';
+    $('#calMsg').textContent = pode ? '' : 'Só o gestor muda o calendário.';
+  } catch (e) { $('#calMsg').textContent = e.message; }
+}
+async function salvarCalendario() {
+  const desl = [...document.querySelectorAll('[data-calf]')].filter((i) => !i.checked).map((i) => i.dataset.calf);
+  try { await chamar('/api/previsao/calendario', 'PUT', { feriados_desligados: desl, jogos: $('#calJogos').checked }); $('#calMsg').textContent = 'Salvo ✓'; carregarFeriados(); carregarAvisosCompra(); } catch (e) { $('#calMsg').textContent = e.message; }
+}
+$('#calFeriados').addEventListener('change', salvarCalendario);
+$('#calJogos').addEventListener('change', salvarCalendario);
+$('#jgTime').addEventListener('change', () => { $('#jgAdv').hidden = $('#jgTime').value === 'grenal'; });
+$('#jgAdd').addEventListener('click', async () => {
+  try { await chamar('/api/previsao/jogos', 'POST', { data: $('#jgData').value, hora: $('#jgHora').value || null, time: $('#jgTime').value, adversario: $('#jgAdv').value, em_casa: $('#jgCasa').value === '1' }); $('#jgAdv').value = ''; $('#calMsg').textContent = 'Jogo cadastrado ✓'; carregarCalendario(); carregarAvisosCompra(); }
+  catch (e) { $('#calMsg').textContent = e.message; }
+});
+$('#jgLista').addEventListener('click', async (e) => { const b = e.target.closest('[data-jgdel]'); if (!b) return; try { await chamar('/api/previsao/jogos/' + b.dataset.jgdel, 'DELETE'); carregarCalendario(); carregarAvisosCompra(); } catch (er) { $('#calMsg').textContent = er.message; } });
+// Aviso de compra: feriado, véspera de feriado e jogo nos próximos 7 dias (dia de movimento diferente).
+async function carregarAvisosCompra() {
+  try {
+    const { avisos } = await chamar('/api/previsao/avisos', 'GET'), el = $('#avisosCompra');
+    const ICONE = { feriado: '🎉', vespera: '🔜', jogo: '⚽' };
+    el.hidden = !avisos.length;
+    el.innerHTML = avisos.length ? '<h3 style="margin:0 0 6px">📣 Atenção na compra: dias de movimento diferente</h3>' + avisos.map((a) => `<div style="margin:4px 0"><b>${a.em_dias === 0 ? 'Hoje' : a.em_dias === 1 ? 'Amanhã' : new Date(a.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}</b>: ${a.marcas.map((m) => `${ICONE[m.tipo] ?? '•'} ${esc(m.texto)}`).join(' · ')}</div>`).join('') : '';
+  } catch { $('#avisosCompra').hidden = true; }
+}
 $('#prevAdd').addEventListener('click', async () => {
   try { await chamar('/api/previsao/ajustes', 'POST', { data: $('#prevData').value, tipo: $('#prevTipo').value, percentual: Number($('#prevPct').value) }); $('#prevMsg').textContent = 'Anotado. Gere a lista de novo para ver o efeito.'; carregarPrevisao(); }
   catch (e) { $('#prevMsg').textContent = e.message; }

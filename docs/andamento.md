@@ -1,5 +1,10 @@
 # Andamento
 
+## 2026-12-06 — feriados que contam e jogos da dupla Gre-Nal (branch `feriados-jogos`)
+- Feito: `migrations/0058` (tabela `jogo_time` + `configuracao.calendario`); `src/dominio/calendario.js` (marcas do dia: feriado, véspera, jogo; avisos de compra; validação); rotas `GET/PUT /api/previsao/calendario`, `POST/DELETE /api/previsao/jogos`, `GET /api/previsao/avisos`; Início com marcas no comparativo e no clima; aviso na lista de compras (Gestão e `/compras/`). Teste: `test/feriados_jogos.test.js`.
+- Decisão: os jogos são **cadastrados pelo gestor** (sem serviço pago de tabela de futebol). Feriado é guardado pelo nome (a data muda a cada ano).
+- Próximo: usar a véspera e o jogo também no cálculo do recomendado (hoje o gestor ainda anota o +25% à mão); pensar em outros times/esportes só se o dono pedir.
+
 ## 2026-12-06 — ☰ Menu em todas as telas (branch `menu-em-todas`)
 - Feito: a pedido do dono, o botão flutuante vale para 100% das telas (saiu a lista `STAFF` de `public/menu.js`; todas as páginas carregam `entrar.js` + `menu.js`). Continua aparecendo só com login da equipe. Substitui a decisão antiga de deixar o Torneio sem o botão. Teste novo em `test/ux_telas.test.js`.
 - Em aberto: conferir no Telão (TV) e no Placar se o botão atrapalha; dá para arrastar para um canto.

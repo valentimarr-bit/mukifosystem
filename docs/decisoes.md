@@ -12,6 +12,7 @@
 | 2026-11-30 | Confirmação de e-mail não bloqueia nada: login e pedidos seguem sem confirmação. Só mostra aviso (cartão na conta do cliente, faixa na equipe). "Esqueci a senha" segue igual. |
 | 2026-11-24 | Deploy sem terminal: D1 criado pelo deploy e banco montado pelo próprio Worker no primeiro acesso (migrações + seed embutidos). Ficamos na Cloudflare em vez de migrar para a Vercel. |
 | 2026-11-24 | Fotos: enviadas pela própria tela (não baixadas da internet pelo sistema, por causa de direitos de imagem), reduzidas no navegador e guardadas no D1 em base64. Sem R2 por enquanto; se passar de ~50 MB, migrar para R2. |
+| 2026-12-06 | Jogos do Grêmio e do Inter: o gestor cadastra cada jogo à mão (escolha do dono), sem serviço pago de tabela de futebol. O gestor também escolhe quais feriados contam (guardados pelo nome). Véspera de feriado = o dia anterior a um feriado válido. |
 
 ## Em aberto
 - Confirmar a adquirente das DX8000.
