@@ -19,6 +19,10 @@ window.Menu = (() => {
     { rotulo: '🧾 Notas fiscais', emoji: '🧾', href: '/fiscal.html', modulos: ['financeiro'] },
     { rotulo: '🎱 Mesas de sinuca', emoji: '🎱', href: '/mesas.html', modulos: ['campeonato'] },
     { rotulo: '🏆 Campeonato', emoji: '🏆', href: '/torneio.html', modulos: ['campeonato'] },
+    { rotulo: '📈 Relatório de vendas', emoji: '📈', href: '/relatorios.html#vendas', modulos: ['desempenho', 'financeiro'] },
+    { rotulo: '🍹 Vendas por produto', emoji: '🍹', href: '/relatorios.html#produtos', modulos: ['desempenho', 'financeiro'] },
+    { rotulo: '🧭 Relatório gerencial', emoji: '🧭', href: '/relatorios.html#gerencial', modulos: ['desempenho', 'financeiro'] },
+    { rotulo: '⚙️ Configurações', emoji: '⚙️', href: '/gestao.html#sistema', modulos: ['estoque', 'recomendado', 'produtos', 'combos', 'fotos', 'niveis', 'registrar', 'fornecedores', 'caixa', 'clientes', 'desempenho', 'financeiro', 'excel'] },
     { rotulo: '📖 Manual', emoji: '📖', href: '/manual.html', modulos: [] },
   ];
   // Só o Dono vê esta tela, além de tudo.
@@ -29,7 +33,8 @@ window.Menu = (() => {
     ['📦 Estoque e compras', ['/atividades.html', '/compras/', '/gestao.html']],
     ['💰 Dinheiro e clientes', ['/gestao.html#financeiro', '/gestao.html#desempenho', '/pix.html', '/fiscal.html', '/gestao.html#clientes']],
     ['🎱 Jogos', ['/mesas.html', '/torneio.html']],
-    ['⚙️ Sistema', ['/manual.html', '/gestao.html#conta']],
+    ['📑 Relatórios', ['/relatorios.html#vendas', '/relatorios.html#produtos', '/relatorios.html#gerencial']],
+    ['⚙️ Sistema', ['/gestao.html#sistema', '/manual.html', '/gestao.html#conta']],
   ];
   const CARGO = { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
 

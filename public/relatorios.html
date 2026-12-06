@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
+<title>Mukifo · Relatórios</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:17px system-ui,sans-serif}
+header{background:var(--hdr);padding:12px 14px}header h1{margin:0;font-size:21px}
+main{max-width:1000px;margin:0 auto;padding:12px 12px 60px}.mut{color:var(--mut);font-size:14px}
+.abas,.periodo{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.abas button,.periodo button{min-height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer}
+.abas button.on,.periodo button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.periodo input{min-height:48px;font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:10px 0}
+.cartao{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.cartao b{display:block;font-size:22px;margin-top:4px}
+.bloco{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0;overflow-x:auto}.bloco h2{margin:0 0 6px;font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:12px;text-transform:uppercase;color:var(--mut);font-weight:600}.ruim{color:var(--bad,#ff8a80);font-weight:700}.bom{color:var(--ok,#3ecf8e)}
+.dica{background:var(--input);border-radius:12px;padding:10px;margin-top:8px;font-size:14px}
+</style></head><body>
+<header><h1>📑 Relatórios</h1></header>
+<main>
+  <div class="abas" id="abas" role="tablist"><button data-r="vendas" type="button">📈 Vendas</button><button data-r="produtos" type="button">🍹 Vendas por produto</button><button data-r="gerencial" type="button">🧭 Gerencial</button></div>
+  <div class="periodo" id="periodo"><button data-p="0" type="button">Hoje</button><button data-p="6" type="button">7 dias</button><button data-p="29" type="button">30 dias</button>
+    <input type="date" id="de" aria-label="De"><input type="date" id="ate" aria-label="Até"><button id="ver" type="button">Ver</button></div>
+  <p class="mut" id="msg">Carregando…</p>
+  <div id="corpo"></div>
+</main>
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ui.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = (n) => Number(n ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = (n) => Number(n ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const hojeSp = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+const menos = (iso, n) => new Date(new Date(iso + 'T12:00:00Z').getTime() - n * 864e5).toISOString().slice(0, 10);
+const dataBr = (iso) => new Date(iso + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+let aba = (location.hash.slice(1) || 'vendas'), dias = 6, cache = {};
+if (!['vendas', 'produtos', 'gerencial'].includes(aba)) aba = 'vendas';
+$('#ate').value = hojeSp(); $('#de').value = menos(hojeSp(), dias);
+
+async function api(url) {
+  const r = await fetch(url, { headers: { authorization: 'Bearer ' + Mukifo.token() } }), j = await r.json().catch(() => ({}));
+  if (r.status === 401) { Mukifo.pedir(carregar); throw new Error(j.erro || 'Entre de novo'); }
+  if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j;
+}
+const tabela = (cab, linhas, vazio) => linhas.length ? `<table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>` : `<p class="mut">${vazio}</p>`;
+const varia = (v) => v == null ? '' : `<span class="${v >= 0 ? 'bom' : 'ruim'}">${v >= 0 ? '▲ +' : '▼ '}${num(v)}%</span>`;
+
+function vendas(d) {
+  return `<div class="cards"><div class="cartao">Faturamento<b>${brl(d.fat)}</b>${varia(d.variacao?.fat_pct)}</div><div class="cartao">Vendas<b>${d.vendas}</b>${varia(d.variacao?.vendas_pct)}</div>
+    <div class="cartao">Ticket médio<b>${brl(d.ticket)}</b>${varia(d.variacao?.ticket_pct)}</div><div class="cartao">Lucro bruto<b>${d.lucro_bruto != null ? brl(d.lucro_bruto) : '—'}</b>${d.margem_pct != null ? `<span class="mut">margem ${num(d.margem_pct)}%</span>` : ''}</div>
+    <div class="cartao">Cancelamentos<b>${d.cancelamentos?.qtd ?? 0}</b><span class="mut">${brl(d.cancelamentos?.valor)}</span></div></div>
+    <p class="mut">Comparado com os ${d.dias_no_periodo} dias anteriores (${dataBr(d.anterior.de)} a ${dataBr(d.anterior.ate)}).</p>
+    <div class="bloco"><h2>Por dia</h2>${tabela(['Dia', 'Vendas', 'Faturamento', 'Ticket'], [...d.dias].reverse().map((x) => `<tr><td>${dataBr(x.dia)}</td><td>${x.vendas}</td><td>${brl(x.fat)}</td><td>${x.vendas ? brl(x.fat / x.vendas) : '—'}</td></tr>`), 'Nenhuma venda no período.')}</div>
+    <div class="bloco"><h2>Formas de pagamento</h2>${tabela(['Forma', 'Vendas', 'Valor'], (d.formas ?? []).map((f) => `<tr><td>${esc(f.pagamento ?? f.forma ?? '—')}</td><td>${f.vendas ?? f.n ?? ''}</td><td>${brl(f.fat)}</td></tr>`), 'Sem dados.')}</div>
+    <div class="bloco"><h2>Por canal</h2>${tabela(['Canal', 'Vendas', 'Valor'], (d.origens ?? []).map((o) => `<tr><td>${esc(o.origem)}</td><td>${o.vendas ?? o.n ?? ''}</td><td>${brl(o.fat)}</td></tr>`), 'Sem dados.')}</div>`;
+}
+function produtos(d) {
+  return `<div class="bloco"><h2>Todos os produtos vendidos</h2><p class="mut">Do que mais faturou para o que menos. Lucro só aparece em produto com ficha técnica.</p>
+    ${tabela(['Produto', 'Qtd', 'Faturamento', '% do total', 'Lucro', 'Margem'], (d.produtos ?? []).map((p) => `<tr><td>${esc(p.nome)}<div class="mut">${esc(p.categoria ?? '')}</div></td><td>${num(p.qtd)}</td><td>${brl(p.fat)}</td><td>${p.pct_fat != null ? num(p.pct_fat) + '%' : '—'}</td><td>${p.lucro != null ? brl(p.lucro) : '—'}</td><td class="${p.margem_pct != null && p.margem_pct < 50 ? 'ruim' : ''}">${p.margem_pct != null ? num(p.margem_pct) + '%' : '—'}</td></tr>`), 'Nenhum produto vendido no período.')}</div>
+    <div class="bloco"><h2>Por categoria</h2>${tabela(['Categoria', 'Qtd', 'Faturamento'], (d.categorias ?? []).map((c) => `<tr><td>${esc(c.categoria)}</td><td>${num(c.qtd)}</td><td>${brl(c.fat)}</td></tr>`), 'Sem dados.')}</div>`;
+}
+function gerencial(g) {
+  const a = g.atrasos;
+  const linha = (x) => `<tr><td>${esc(x.nome)}</td><td>${x.feitos}</td><td class="${x.atrasados ? 'ruim' : ''}">${x.atrasados}</td><td>${x.pct}%</td><td>${num(x.media_real)} min</td><td>${num(x.padrao)} min</td><td>${x.atrasados ? '+' + num(x.atraso_medio) + ' min' : '—'}</td><td>${x.pior ? '+' + num(x.pior) + ' min' : '—'}</td></tr>`;
+  const cab = (t) => [t, 'Feitos', 'Atrasados', '%', 'Tempo real (média)', 'Tempo padrão', 'Atraso médio', 'Pior atraso'];
+  const pessoaCab = ['Quem fez', 'Feitos', 'Atrasados', '%', 'Tempo real (média)', 'Padrão (média)', 'Atraso médio', 'Pior atraso'];
+  return `<div class="cards"><div class="cartao">Itens preparados<b>${a.itens}</b></div><div class="cartao">Com atraso<b class="${a.atrasados ? 'ruim' : ''}">${a.atrasados}</b><span class="mut">${a.pct}% do total</span></div>
+    <div class="cartao">Cancelamentos<b>${g.cancelamentos.qtd}</b><span class="mut">${brl(g.cancelamentos.valor)}</span></div></div>
+    <div class="dica">⏱️ <b>Como conta o atraso:</b> do toque em “▶ Começar a preparar” no KDS até o item ficar pronto, comparado com o <b>tempo de preparo</b> do produto (cadastro do produto). Produto sem tempo cadastrado usa o padrão geral de ${num(g.tempo_padrao_geral)} min. “Quem fez” é quem estava logado no KDS.</div>
+    <div class="bloco"><h2>🍹 Atrasos por bebida e prato</h2><p class="mut">Muito atraso no mesmo produto pede treino da receita ou rever o tempo combinado.</p>${tabela(cab('Produto'), a.por_produto.map(linha), 'Nenhum item preparado pelo KDS no período.')}</div>
+    <div class="bloco"><h2>🧑‍🍳 Atrasos por pessoa</h2><p class="mut">Para combinar treino com cada um. Atraso de todo mundo no mesmo horário costuma ser organização (limão longe, equipamento fora do lugar, pouca gente).</p>${tabela(pessoaCab, a.por_pessoa.map(linha), 'Sem dados.')}</div>
+    <div class="bloco"><h2>🕐 Atrasos por horário</h2>${tabela(cab('Hora'), a.por_hora.map(linha), 'Sem dados.')}</div>
+    <div class="bloco"><h2>🐢 Os 10 maiores atrasos</h2>${tabela(['Produto', 'Dia', 'Quem fez', 'Padrão', 'Levou', 'Atraso'], a.piores.map((x) => `<tr><td>${esc(x.nome)}</td><td>${dataBr(x.dia)}</td><td>${esc(x.quem ?? '—')}</td><td>${num(x.padrao)} min</td><td>${num(x.real)} min</td><td class="ruim">+${num(x.atraso)} min</td></tr>`), 'Nenhum atraso. 👏')}</div>
+    <div class="bloco"><h2>✖ Cancelamentos por motivo</h2>${tabela(['Motivo', 'Quantos', 'Valor'], g.cancelamentos.por_motivo.map((c) => `<tr><td>${esc(c.motivo)}</td><td>${c.qtd}</td><td>${brl(c.valor)}</td></tr>`), 'Nenhum cancelamento no período.')}</div>
+    ${g.sem_tempo_padrao.length ? `<div class="bloco"><h2>⚠️ Produtos sem tempo de preparo cadastrado</h2><p class="mut">Estão usando o padrão geral. Cadastre em Estoque e cardápio › Produtos e lucro para o atraso ficar justo.</p><p>${g.sem_tempo_padrao.map(esc).join(' · ')}</p></div>` : ''}`;
+}
+async function carregar() {
+  document.querySelectorAll('#abas button').forEach((b) => { b.classList.toggle('on', b.dataset.r === aba); b.setAttribute('aria-selected', String(b.dataset.r === aba)); });
+  document.querySelectorAll('#periodo [data-p]').forEach((b) => b.classList.toggle('on', Number(b.dataset.p) === dias && $('#ate').value === hojeSp()));
+  const de = $('#de').value, ate = $('#ate').value, chave = aba + de + ate;
+  $('#msg').textContent = 'Carregando…'; $('#msg').hidden = false;
+  try {
+    if (!cache[chave]) cache[chave] = aba === 'gerencial' ? await api(`/api/relatorios/gerencial?de=${de}&ate=${ate}`) : (cache['d' + de + ate] ??= await api(`/api/desempenho?de=${de}&ate=${ate}`));
+    const d = cache[chave];
+    $('#corpo').innerHTML = aba === 'vendas' ? vendas(d) : aba === 'produtos' ? produtos(d) : gerencial(d);
+    $('#msg').textContent = `De ${dataBr(de)} a ${dataBr(ate)}`;
+  } catch (e) { $('#corpo').innerHTML = ''; $('#msg').textContent = e.message; }
+}
+$('#abas').onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b) return; aba = b.dataset.r; history.replaceState(null, '', '#' + aba); carregar(); };
+$('#periodo').onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; dias = Number(b.dataset.p); $('#ate').value = hojeSp(); $('#de').value = menos(hojeSp(), dias); carregar(); };
+$('#ver').onclick = () => { dias = -1; carregar(); };
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['vendas', 'produtos', 'gerencial'].includes(h) && h !== aba) { aba = h; carregar(); } });
+if (!Mukifo.token()) Mukifo.pedir(carregar); else { Menu.barra(); carregar(); }
+</script></body></html>

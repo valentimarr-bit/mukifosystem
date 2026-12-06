@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-06 — **Relatórios** no ☰ Menu (grupo 📑 Relatórios): **Relatório de vendas**, **Vendas por produto** e **Relatório gerencial** com os atrasos no preparo por bebida, por pessoa e por horário, e os cancelamentos por motivo. O KDS passa a guardar quem começou o preparo e quem marcou cada item pronto. Novo atalho **⚙️ Configurações** no menu.
 - 2026-12-06 — **KDS: receita só ao começar**: na coluna RECEBIDO nenhum pedido mostra a receita, só os itens; ela aparece ao tocar em ▶ Começar a preparar (coluna EM PRODUÇÃO).
 - 2026-12-06 — **Fim dos botões flutuantes**: o ☰ Menu fica só em cima, à esquerda, em todas as telas (inclusive Tarefas e produções, Impressora, Telão, Placar e Campeonato). O botão redondo solto e o 🎨 do canto saíram; o 🎨 Visual agora fica dentro do ☰ Menu.
 - 2026-12-06 — **Compra aumenta sozinha em feriado, véspera e jogo**: em 🌧️ Feriados, jogos e dias de chuva › **📈 Quanto muda o movimento**, o gestor escolhe de 25 em 25 (de −100% a +200%) quanto muda cada tipo de dia (feriado, véspera, jogo, Gre-Nal). Também: **Tarefas e produções** e **Impressora** ganharam a barra do menu em cima, como as outras telas.
