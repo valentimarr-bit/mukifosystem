@@ -207,6 +207,8 @@ Qualquer pessoa logada lança **sangria** (tirar dinheiro do caixa) e **suprimen
 Tela `/salao.html` (menu **🪑 Salão (mesas)**), feita para o celular do garçom.
 - Mostra todas as mesas: **verde = livre**, **laranja = ocupada** (com total, quantidade de itens e há quanto tempo está aberta). Atualiza sozinha a cada 15 segundos.
 - **Mostrar:** três botões no alto, **Todas · Ocupadas · Livres** (o aparelho lembra a escolha).
+- **🗺️ Mapa do salão · ☰ Lista:** no **Mapa**, as mesas aparecem no desenho do salão, cada uma no seu lugar, numa grade (colunas × linhas). Na **Lista**, aparecem em fileira, como antes. O aparelho lembra a escolha. Com o filtro Ocupadas ou Livres, as outras mesas ficam apagadas no mapa.
+- **✏️ Arrumar o mapa** (só o gerente e o dono): escolha quantas **colunas** e **linhas** tem o salão (de 1 a 20, botões − e +). Toque numa mesa e depois na casa vazia para onde ela vai; tocar em outra mesa **troca as duas de lugar**; **Tirar do mapa** devolve a mesa para a lista "sem lugar". Toque em **Salvar o mapa**. Mesa nova começa sem lugar; mesa tirada do salão libera a casa. Não dá para encolher a grade se tiver mesa na última coluna ou linha.
 - **Mesa livre:** toque nela. O sistema pergunta **“Abrir Mesa X?”**; confirmando, abre a conta e leva para o **BALCÃO** já na conta dela, para lançar os itens.
 - **Mesa aberta há mais de 2 horas** fica com borda vermelha e o relógio ⏱ no aviso.
 - **Mesa ocupada:** toque nela e escolha o que fazer. Quando a conta é paga, a mesa volta a ficar livre.

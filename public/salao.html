@@ -16,13 +16,29 @@ input{min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:
 dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(94vw,440px)}dialog::backdrop{background:#0009}
 dialog h2{margin:0 0 4px}.acoes{display:grid;gap:8px;margin-top:10px}.acoes .btn{width:100%}select{min-height:50px;font-size:18px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);width:100%}
 .parte{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}.parte .btn{min-height:44px}
+.modo{display:flex;gap:8px;margin:0 0 10px}.modo button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer}.modo button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.mapa{display:grid;gap:6px;background:var(--input);border:2px solid var(--line);border-radius:16px;padding:8px;overflow-x:auto}
+.mapa .casa{aspect-ratio:1;min-width:52px;border-radius:12px;border:1px dashed transparent}
+.mapa .mesa{min-height:0;aspect-ratio:1;min-width:52px;padding:6px;border-radius:12px;justify-content:center;align-items:center;text-align:center;gap:2px;font-size:13px;line-height:1.15;overflow:hidden}
+.mapa .mesa b{font-size:clamp(13px,3.2vw,18px)}.mapa .mesa .tag{font-size:11px}.mapa .mesa.apagada{opacity:.3}
+.editando .casa{border-color:var(--line);background:var(--card);cursor:pointer}.editando .mesa.escolhida{outline:4px solid var(--acc);outline-offset:2px}
+.semlugar{margin-top:14px}.semlugar h2{font-size:16px;margin:0 0 8px}
+.passo{display:flex;align-items:center;gap:6px}.passo .btn{min-height:44px;min-width:44px;padding:0 10px}.passo b{min-width:28px;text-align:center}
 #ticket{display:none}@media print{body>*:not(#ticket){display:none!important}#ticket{display:block!important;width:58mm;color:#000;background:#fff;font:12px/1.3 monospace}#ticket h3{margin:0;text-align:center}#ticket .l{display:flex;justify-content:space-between;gap:6px}#ticket hr{border:0;border-top:1px dashed #000}}
 </style></head><body>
 <header><h1>🪑 Salão</h1></header>
 <main>
   <p class="mut" id="resumo">Carregando…</p>
   <div class="filtro" id="filtro" role="group" aria-label="Quais mesas mostrar"><button data-f="todas">Todas</button><button data-f="ocupadas">Ocupadas</button><button data-f="livres">Livres</button></div>
-  <div class="grade" id="grade"></div>
+  <div class="modo" id="modo" role="group" aria-label="Como ver as mesas"><button data-v="mapa" type="button">🗺️ Mapa do salão</button><button data-v="lista" type="button">☰ Lista</button></div>
+  <div id="edicao" class="card" hidden style="margin-top:0;margin-bottom:10px">
+    <p class="mut" style="margin-top:0" id="edDica">Toque numa mesa e depois no lugar para onde ela vai. Tocar em outra mesa troca as duas de lugar.</p>
+    <div class="bar"><span class="passo">Colunas <button class="btn sec" data-g="colunas" data-d="-1" type="button">−</button><b id="gCol"></b><button class="btn sec" data-g="colunas" data-d="1" type="button">+</button></span>
+      <span class="passo">Linhas <button class="btn sec" data-g="linhas" data-d="-1" type="button">−</button><b id="gLin"></b><button class="btn sec" data-g="linhas" data-d="1" type="button">+</button></span></div>
+    <div class="bar"><button class="btn sec" id="edTirar" type="button" hidden>Tirar do mapa</button><button class="btn" id="edSalvar" type="button">Salvar o mapa</button><button class="btn sec" id="edCancelar" type="button">Cancelar</button></div>
+  </div>
+  <div id="grade"></div>
+  <div class="bar" id="arrumarBar" hidden><button class="btn sec" id="arrumar" type="button">✏️ Arrumar o mapa</button></div>
   <details class="card" id="cfg" hidden><summary class="btn sec" style="display:inline-flex;align-items:center">⚙️ Cuidar das mesas</summary>
     <p class="mut">Crie várias de uma vez (Mesa 1, Mesa 2…) ou uma com nome próprio (ex.: Varanda 1). Só dá para tirar mesa livre.</p>
     <div class="bar"><input id="qtd" type="number" min="1" max="100" inputmode="numeric" placeholder="Quantas?"><button class="btn" id="criarN" type="button">Criar mesas</button></div>
@@ -40,7 +56,10 @@ const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace
 const brl = (n) => Number(n ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const aviso = (t) => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => (m.hidden = true), 3500); };
 const LIM_MESA_LONGA = 120;   // minutos: mesa aberta há mais que isso ganha destaque vermelho
-let token = Mukifo.token(), mesas = [], filtro = 'todas';
+let token = Mukifo.token(), mesas = [], filtro = 'todas', vista = 'mapa', grade = { colunas: 6, linhas: 5 };
+let ed = null;   // edição do mapa: { colunas, linhas, pos: Map(id → {x, y}), escolhida }
+try { vista = localStorage.getItem('mukifo_salao_vista') || 'mapa'; } catch {}
+const ehGerente = () => ['superadmin', 'gerente'].includes(Mukifo.usuario?.()?.papel);
 try { filtro = localStorage.getItem('mukifo_salao_filtro') || 'todas'; } catch {}
 const minutos = (iso) => Math.max(0, Math.round((Date.now() - new Date(iso.replace(' ', 'T') + 'Z').getTime()) / 60000));
 async function api(url, metodo = 'GET', corpo) {
@@ -56,16 +75,33 @@ function desenhar() {
   $('#resumo').textContent = mesas.length ? `${ocup.length} de ${mesas.length} mesas ocupadas · a abrir: toque na mesa livre; a conta abre no BALCÃO.` : 'Nenhuma mesa ainda. Abra “Cuidar das mesas” e crie as mesas do salão.';
   document.querySelectorAll('#filtro button').forEach((b) => { b.classList.toggle('on', b.dataset.f === filtro); b.setAttribute('aria-pressed', String(b.dataset.f === filtro)); });
   const vistas = mesas.filter((m) => filtro === 'ocupadas' ? m.ocupada : filtro === 'livres' ? !m.ocupada : true);
-  $('#grade').innerHTML = vistas.map((m) => { const longa = m.ocupada && minutos(m.comanda.desde) >= LIM_MESA_LONGA;
-    return `<button class="mesa ${m.ocupada ? 'ocupada' : 'livre'}${longa ? ' longa' : ''}" data-id="${m.id}" data-comanda="${m.comanda?.id ?? ''}"><b>${esc(m.nome)}</b>
-    ${m.ocupada ? `<span>${brl(m.comanda.total)} · ${m.comanda.itens} itens${m.comanda.garcom ? " · " + esc(m.comanda.garcom) : ""}</span><span class="tag">${longa ? '⏱ ' : ''}Ocupada há ${esc(tempo(m.comanda.desde))}</span>` : '<span class="tag">Livre</span>'}</button>`; }).join('') || '<p class="mut">Nenhuma mesa neste filtro.</p>';
+  const cartao = (m, extra = '', estilo = '') => { const longa = m.ocupada && minutos(m.comanda.desde) >= LIM_MESA_LONGA;
+    return `<button class="mesa ${m.ocupada ? 'ocupada' : 'livre'}${longa ? ' longa' : ''}${extra}" data-id="${m.id}" data-comanda="${m.comanda?.id ?? ''}" style="${estilo}" type="button"><b>${esc(m.nome)}</b>
+    ${m.ocupada ? `<span>${brl(m.comanda.total)}${vista === 'lista' ? ` · ${m.comanda.itens} itens${m.comanda.garcom ? ' · ' + esc(m.comanda.garcom) : ''}` : ''}</span><span class="tag">${longa ? '⏱ ' : ''}${vista === 'lista' ? 'Ocupada há ' : ''}${esc(tempo(m.comanda.desde))}</span>` : '<span class="tag">Livre</span>'}</button>`; };
+  document.querySelectorAll('#modo button').forEach((b) => { b.classList.toggle('on', b.dataset.v === vista); b.setAttribute('aria-pressed', String(b.dataset.v === vista)); });
+  $('#arrumarBar').hidden = vista !== 'mapa' || !ehGerente() || !!ed || !mesas.length;
+  $('#edicao').hidden = !ed;
+  if (vista === 'lista') { $('#grade').className = 'grade'; $('#grade').innerHTML = vistas.map((m) => cartao(m)).join('') || '<p class="mut">Nenhuma mesa neste filtro.</p>'; }
+  else {
+    const g = ed || grade, posDe = (m) => ed ? ed.pos.get(m.id) : (m.x && m.y && m.x <= g.colunas && m.y <= g.linhas ? { x: m.x, y: m.y } : null);
+    const ocupadas = new Set(), noMapa = [], fora = [];
+    for (const m of mesas) { const q = posDe(m); if (q) { noMapa.push([m, q]); ocupadas.add(q.x + ',' + q.y); } else fora.push(m); }
+    const some = (m) => !vistas.includes(m) ? ' apagada' : '', esc2 = (m) => ed && ed.escolhida === m.id ? ' escolhida' : '';
+    let casas = '';
+    for (let y = 1; y <= g.linhas; y++) for (let x = 1; x <= g.colunas; x++) if (!ocupadas.has(x + ',' + y)) casas += `<div class="casa" data-x="${x}" data-y="${y}" style="grid-column:${x};grid-row:${y}"></div>`;
+    $('#grade').className = '';
+    $('#grade').innerHTML = `<div class="mapa${ed ? ' editando' : ''}" style="grid-template-columns:repeat(${g.colunas},minmax(52px,1fr))">${casas}${noMapa.map(([m, q]) => cartao(m, some(m) + esc2(m), `grid-column:${q.x};grid-row:${q.y}`)).join('')}</div>`
+      + (fora.length ? `<div class="semlugar"><h2>${ed ? 'Sem lugar no mapa: toque e escolha a casa' : 'Mesas ainda sem lugar no mapa'}</h2><div class="grade">${fora.map((m) => cartao(m, some(m) + esc2(m))).join('')}</div></div>` : '')
+      + (!mesas.length ? '' : (!noMapa.length && !ed ? `<p class="mut">${ehGerente() ? 'Toque em “✏️ Arrumar o mapa” para desenhar o salão.' : 'O gerente ainda não desenhou o mapa do salão.'}</p>` : ''));
+    if (ed) { $('#gCol').textContent = ed.colunas; $('#gLin').textContent = ed.linhas; $('#edTirar').hidden = !(ed.escolhida && ed.pos.get(ed.escolhida)); }
+  }
   $('#tirar').innerHTML = mesas.filter((m) => !m.ocupada).map((m) => `<button class="btn sec" data-tirar="${m.id}" type="button">Tirar ${esc(m.nome)}</button>`).join('');
 }
 async function carregar() {
   if (!token) return Mukifo.pedir(() => { token = Mukifo.token(); carregar(); });
   window.Menu && Menu.barra();
   $('#cfg').hidden = !['superadmin', 'gerente'].includes(Mukifo.usuario?.()?.papel);   // só o gerente cria e tira mesa
-  try { mesas = (await api('/api/salao/mesas')).mesas; desenhar(); } catch (e) { if (!mesas.length) $('#resumo').textContent = e.message; }
+  try { const r = await api('/api/salao/mesas'); mesas = r.mesas; if (r.grade) grade = r.grade; desenhar(); } catch (e) { if (!mesas.length) $('#resumo').textContent = e.message; }
 }
 const irParaConta = (id, valor) => { location.href = '/venda.html?comanda=' + encodeURIComponent(id) + (valor ? '&valor=' + valor : ''); };
 let mesaAberta = null;   // a mesa ocupada que está no quadro de ações
@@ -78,12 +114,36 @@ function quadro(corpo = '', mais = false) {
   $('#dCorpo').innerHTML = corpo;
 }
 $('#grade').addEventListener('click', async (e) => {
+  if (ed) return editarClique(e);
   const b = e.target.closest('.mesa'); if (!b) return;
   try {
     if (!b.dataset.comanda) { const nome = mesas.find((x) => String(x.id) === b.dataset.id)?.nome ?? 'a mesa'; if (!(await Ui.confirmar('Abrir ' + nome + '?', 'Abre a conta desta mesa e vai para o BALCÃO.', 'Abrir mesa'))) return; const r = await api(`/api/salao/mesas/${b.dataset.id}/abrir`, 'POST', {}); return irParaConta(r.comanda_id); }
     mesaAberta = mesas.find((x) => String(x.id) === b.dataset.id); quadro(); $('#dMesa').showModal();
   } catch (er) { aviso(er.message); }
 });
+function editarClique(e) {   // arrumar o mapa: toca a mesa, depois o lugar
+  const b = e.target.closest('.mesa'), c = e.target.closest('.casa');
+  if (b) { const id = Number(b.dataset.id);
+    if (ed.escolhida && ed.escolhida !== id) {   // troca as duas de lugar
+      const a = ed.pos.get(ed.escolhida), d = ed.pos.get(id); ed.pos.set(ed.escolhida, d ?? null); ed.pos.set(id, a ?? null); ed.escolhida = null;
+    } else ed.escolhida = ed.escolhida === id ? null : id;
+  } else if (c && ed.escolhida) { ed.pos.set(ed.escolhida, { x: Number(c.dataset.x), y: Number(c.dataset.y) }); ed.escolhida = null; }
+  desenhar();
+}
+function mudarGrade(campo, d) {
+  const n = Math.max(1, Math.min(20, ed[campo] + d));
+  const corta = [...ed.pos.values()].some((q) => q && (campo === 'colunas' ? q.x : q.y) > n);
+  if (corta) return aviso('Tem mesa nessa ' + (campo === 'colunas' ? 'coluna' : 'linha') + '. Mude a mesa de lugar antes.');
+  ed[campo] = n; desenhar();
+}
+$('#arrumar').onclick = () => { ed = { colunas: grade.colunas, linhas: grade.linhas, escolhida: null, pos: new Map(mesas.map((m) => [m.id, m.x && m.y && m.x <= grade.colunas && m.y <= grade.linhas ? { x: m.x, y: m.y } : null])) }; desenhar(); };
+$('#edicao').addEventListener('click', (e) => { const g = e.target.closest('[data-g]'); if (g) mudarGrade(g.dataset.g, Number(g.dataset.d)); });
+$('#edTirar').onclick = () => { if (ed?.escolhida) { ed.pos.set(ed.escolhida, null); ed.escolhida = null; desenhar(); } };
+$('#edCancelar').onclick = () => { ed = null; desenhar(); };
+$('#edSalvar').onclick = async () => {
+  try { await api('/api/salao/mapa', 'PUT', { colunas: ed.colunas, linhas: ed.linhas, posicoes: [...ed.pos].map(([id, q]) => ({ id, x: q?.x ?? null, y: q?.y ?? null })) }); ed = null; aviso('Mapa do salão salvo ✓'); carregar(); } catch (er) { aviso(er.message); }
+};
+$('#modo').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; vista = b.dataset.v; if (vista === 'lista') ed = null; try { localStorage.setItem('mukifo_salao_vista', vista); } catch {} desenhar(); };
 $('#filtro').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; try { localStorage.setItem('mukifo_salao_filtro', filtro); } catch {} desenhar(); };
 $('#dFechar').onclick = () => $('#dMesa').close();
 $('#dMesa').addEventListener('click', async (e) => {
@@ -124,5 +184,5 @@ function imprimir(d) {   // cupom de 58 mm: o navegador/RawBT imprime só o #tic
 $('#criarN').onclick = async () => { try { await api('/api/salao/mesas', 'POST', { quantidade: Number($('#qtd').value) }); $('#qtd').value = ''; carregar(); } catch (e) { aviso(e.message); } };
 $('#criar1').onclick = async () => { try { await api('/api/salao/mesas', 'POST', { nome: $('#nome').value }); $('#nome').value = ''; carregar(); } catch (e) { aviso(e.message); } };
 $('#tirar').addEventListener('click', async (e) => { const b = e.target.closest('[data-tirar]'); if (!b) return; try { await api('/api/salao/mesas/' + b.dataset.tirar, 'DELETE'); carregar(); } catch (er) { aviso(er.message); } });
-carregar(); setInterval(() => { if (!document.hidden) carregar(); }, 15000);
+carregar(); setInterval(() => { if (!document.hidden && !ed) carregar(); }, 15000);   // não atualiza no meio da arrumação do mapa
 </script></body></html>

@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-06 — **Mapa do salão**: na tela Salão, o botão **🗺️ Mapa do salão** mostra as mesas no desenho do salão, numa grade configurável; o gerente usa **✏️ Arrumar o mapa** para escolher colunas e linhas e o lugar de cada mesa. A **☰ Lista** antiga continua.
 - 2026-12-06 — **☰ Menu em 100% do sistema**: o botão flutuante agora aparece em todas as telas (antes ficava fora do Torneio, Campeonato, Telão, Placar, Sinuca, Manual e telas do cliente), sempre que a pessoa está logada na equipe. Quem não está logado (cliente) não vê.
 - 2026-12-06 — **Tarefas e produções › Nova atividade**: a prioridade agora é **Alta, Média ou Baixa** (antes era um número de 1 a 9), e a lista **Item produzido** fica em ordem alfabética, sem contar acento (Água junto do A).
 - 2026-12-06 — **KDS compacto**: cartões com metade do tamanho; **horário previsto de entrega** em cada pedido (🕒 entrega 21:35; fica vermelho com "era" quando passa); no RECEBIDO só o primeiro pedido mostra a receita, os outros listam só os itens, recuados.

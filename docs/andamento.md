@@ -1,5 +1,10 @@
 # Andamento
 
+## 2026-12-06 — mapa 2D do salão (branch `salao-mapa`)
+- Feito: `migrations/0057` (`mesa_salao.pos_x/pos_y` + `configuracao.salao_grade`); `validarMapa`/`lerGrade` em `src/dominio/salao.js`; `PUT /api/salao/mapa` (só gerente); `GET /api/salao/mesas` devolve `grade` e `x/y`; tela Salão com Mapa/Lista e modo "Arrumar o mapa" (toca a mesa, toca a casa). Teste: `test/salao_mapa.test.js`.
+- Próximo: o dono desenhar o salão de verdade; talvez marcar balcão, porta e paredes no mapa.
+- Em aberto: jogos do Inter e do Grêmio na previsão de compra e no comparativo de dias (pedido do dono; falta escolher de onde vem a tabela de jogos).
+
 ## 2026-12-06 — ☰ Menu em todas as telas (branch `menu-em-todas`)
 - Feito: a pedido do dono, o botão flutuante vale para 100% das telas (saiu a lista `STAFF` de `public/menu.js`; todas as páginas carregam `entrar.js` + `menu.js`). Continua aparecendo só com login da equipe. Substitui a decisão antiga de deixar o Torneio sem o botão. Teste novo em `test/ux_telas.test.js`.
 - Em aberto: conferir no Telão (TV) e no Placar se o botão atrapalha; dá para arrastar para um canto.
