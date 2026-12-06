@@ -40,7 +40,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   <div id="aTarefa"><label>Tempo (minutos)</label><input id="aMin" inputmode="numeric"></div>
   <div id="aProd" hidden><label>Item produzido</label><select id="aInsumo"></select><label>Minutos por unidade</label><input id="aPorUn" inputmode="decimal" placeholder="Ex.: 10 (por garrafa de xarope)"></div>
   <label>Pronto até (horário limite)</label><input id="aLimite" type="time" value="18:00">
-  <label>Prioridade (1 = primeiro)</label><select id="aPrio"></select>
+  <label>Prioridade</label><select id="aPrio"></select>
   <label><input type="checkbox" id="aOpc" style="width:auto;min-height:0;margin:0 6px 0 0"> Tarefa opcional (não fica atrasada nem muda o horário de chegada)</label>
   <label>Foto ao concluir</label><select id="aFoto"><option value="nao">Sem foto</option><option value="opcional">Foto opcional</option><option value="obrigatoria">Foto obrigatória (só conclui com foto)</option></select>
   <label>Dias</label><div class="dias" id="aDias"></div>
@@ -58,6 +58,10 @@ const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace
 const fmt = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const hora = (t) => (t ? new Date(String(t).replace(' ', 'T') + 'Z').toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : '');
 const DIAS = [[2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb'], [0, 'Dom'], [1, 'Seg']];
+const PRIO = [[1, 'Alta'], [5, 'Média'], [9, 'Baixa']];   // o servidor guarda 1 a 9; a tela mostra só 3 níveis
+const prioNivel = (n) => (n <= 3 ? 1 : n <= 6 ? 5 : 9);
+const prioNome = (n) => PRIO.find(([v]) => v === prioNivel(n))[1];
+const porNome = (a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR', { sensitivity: 'base' });   // acento não conta: Água fica junto do A
 const dur = (m) => { const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ' ' + String(r).padStart(2, '0') : ''}` : `${r} min`; };
 let dados = null, cad = null, atual = null;
 async function api(url, corpo, metodo) {
@@ -117,7 +121,7 @@ async function carregarCadastro() {
   try { cad = await api('/api/atividades/cadastro'); } catch (e) { $('#atLista').innerHTML = `<p class="erro">${esc(e.message)}</p>`; return; }
   $('#eqLista').innerHTML = cad.equipe.map((p) => `<div class="linha" style="${p.ativo ? '' : 'opacity:.5'}"><span>${esc(p.nome)}</span><span><button class="btn sec" data-eqren="${p.id}" style="width:auto;padding:0 12px">✏️</button> <button class="btn sec" data-eqativo="${p.id}" style="width:auto;padding:0 12px">${p.ativo ? 'Tirar' : 'Voltar'}</button></span></div>`).join('') || '<p class="mut">Ninguém cadastrado.</p>';
   const nome = new Map(cad.equipe.map((p) => [p.id, p.nome]));
-  $('#atLista').innerHTML = cad.atividades.map((a) => `<div class="linha" data-at="${a.id}" style="cursor:pointer;${a.ativo ? '' : 'opacity:.5'}"><span><b>${esc(a.nome)}</b><div class="mut">${a.tipo === 'producao' ? `produção de ${esc(a.insumo || '?')} · ${fmt(a.minutos_por_unidade)} min/un.` : `${a.minutos} min`} · até ${esc(a.horario_limite)} · prioridade ${a.prioridade}${a.pessoas.length ? ' · ' + a.pessoas.map((id) => esc(nome.get(id) || '')).join(', ') : ''}</div></span><span>✏️</span></div>`).join('') || '<p class="mut">Nenhuma atividade ainda.</p>';
+  $('#atLista').innerHTML = cad.atividades.map((a) => `<div class="linha" data-at="${a.id}" style="cursor:pointer;${a.ativo ? '' : 'opacity:.5'}"><span><b>${esc(a.nome)}</b><div class="mut">${a.tipo === 'producao' ? `produção de ${esc(a.insumo || '?')} · ${fmt(a.minutos_por_unidade)} min/un.` : `${a.minutos} min`} · até ${esc(a.horario_limite)} · prioridade ${prioNome(a.prioridade)}${a.pessoas.length ? ' · ' + a.pessoas.map((id) => esc(nome.get(id) || '')).join(', ') : ''}</div></span><span>✏️</span></div>`).join('') || '<p class="mut">Nenhuma atividade ainda.</p>';
 }
 $('#eqAdd').onclick = async () => { try { await api('/api/equipe', { nome: $('#eqNome').value }); $('#eqNome').value = ''; carregarCadastro(); } catch (e) { aviso(e.message); } };
 $('#eqLista').onclick = async (e) => { const r = e.target.closest('[data-eqren]'), t = e.target.closest('[data-eqativo]'); const id = Number((r || t)?.dataset.eqren || (r || t)?.dataset.eqativo); if (!id) return;
@@ -130,8 +134,8 @@ function abrirAt(a) {
   const novo = !a; a = a || { tipo: 'tarefa', horario_limite: '18:00', prioridade: 5, pessoas: [], dias: null };
   $('#aTitulo').textContent = novo ? 'Nova atividade' : 'Editar atividade'; $('#aErro').textContent = '';
   $('#aNome').value = a.nome || ''; $('#aTipo').value = a.tipo; $('#aMin').value = a.minutos ?? ''; $('#aPorUn').value = a.minutos_por_unidade ?? ''; $('#aLimite').value = a.horario_limite; $('#aOpc').checked = !!a.opcional; $('#aFoto').value = a.foto_modo || 'nao';
-  $('#aPrio').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<option ${n === a.prioridade ? 'selected' : ''}>${n}</option>`).join('');
-  $('#aInsumo').innerHTML = cad.insumos.map((i) => `<option value="${i.id}" ${i.id === a.insumo_id ? 'selected' : ''}>${esc(i.nome)} (${esc(i.embalagem)})</option>`).join('');
+  $('#aPrio').innerHTML = PRIO.map(([v, t]) => `<option value="${v}" ${v === prioNivel(a.prioridade) ? 'selected' : ''}>${t}</option>`).join('');
+  $('#aInsumo').innerHTML = [...cad.insumos].sort(porNome).map((i) => `<option value="${i.id}" ${i.id === a.insumo_id ? 'selected' : ''}>${esc(i.nome)} (${esc(i.embalagem)})</option>`).join('');
   const dias = a.dias ? String(a.dias).split(',').map(Number) : [2, 3, 4, 5, 6, 0];
   $('#aDias').innerHTML = DIAS.map(([n, t]) => `<label><input type="checkbox" value="${n}" ${dias.includes(n) ? 'checked' : ''}> ${t}</label>`).join('');
   $('#aPessoas').innerHTML = cad.equipe.filter((p) => p.ativo).map((p) => `<label><input type="checkbox" value="${p.id}" ${a.pessoas.includes(p.id) ? 'checked' : ''}> ${esc(p.nome)}</label>`).join('') || '<span class="mut">Cadastre a equipe primeiro.</span>';
