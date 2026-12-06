@@ -196,7 +196,7 @@ async function avisosCompra() {
     const { avisos } = await api('/api/previsao/avisos'), el = $('#avisosCompra'), ICONE = { feriado: '🎉', vespera: '🔜', jogo: '⚽' };
     const quando = (a) => a.em_dias === 0 ? 'Hoje' : a.em_dias === 1 ? 'Amanhã' : new Date(a.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
     const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    el.innerHTML = avisos.map((a) => `<div><b>${esc(quando(a))}</b>: ${a.marcas.map((m) => `${ICONE[m.tipo] ?? '•'} ${esc(m.texto)}`).join(' · ')}</div>`).join('');
+    el.innerHTML = avisos.map((a) => `<div><b>${esc(quando(a))}</b>: ${a.marcas.map((m) => `${ICONE[m.tipo] ?? '•'} ${esc(m.texto)}${m.pct ? ` (${m.pct > 0 ? '+' : '−'}${Math.abs(m.pct)}%)` : ''}`).join(' · ')}</div>`).join('');
     el.hidden = !avisos.length;
   } catch { /* o aviso é extra: sem ele a lista funciona igual */ }
 }

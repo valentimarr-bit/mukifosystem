@@ -172,9 +172,11 @@
     <details id="prevBox" style="margin-bottom:10px"><summary class="btn" style="display:inline-block">🌧️ Feriados, jogos e dias de chuva</summary>
       <p class="mut">Avise o sistema de um dia que vai vender mais ou menos que o normal. O recomendado daquele dia sobe ou desce na hora de calcular a compra. Escolha de 25% em 25%.</p>
       <div class="bar"><input type="date" id="prevData" aria-label="Data"><select id="prevTipo" aria-label="Motivo"><option value="feriado">Feriado</option><option value="chuva">Chuva</option><option value="outro">Outro</option></select><select id="prevPct" aria-label="Ajuste"></select><button class="btn prim" id="prevAdd" type="button">Adicionar</button></div>
-      <h3 style="margin:14px 0 4px">📅 Próximos feriados</h3><p class="mut">Calendário pronto (nacionais, Porto Alegre e RS). Toque em “+25%” para o sistema comprar um pouco mais naquele dia; ajuste depois se precisar.</p><div id="prevFeriados"></div>
+      <h3 style="margin:14px 0 4px">📅 Próximos feriados</h3><p class="mut">Calendário pronto (nacionais, Porto Alegre e RS). O sistema já aumenta a compra sozinho nesses dias, com o percentual de “📈 Quanto muda o movimento” (mais abaixo). Só use “+25%” se quiser somar ainda mais num feriado específico.</p><div id="prevFeriados"></div>
       <h3 style="margin:14px 0 4px">Dias anotados</h3><div id="prevLista"></div><div class="mut" id="prevMsg"></div>
       <div id="calCfg">
+        <h3 style="margin:18px 0 4px">📈 Quanto muda o movimento</h3><p class="mut">A compra recomendada sobe (ou desce) sozinha nesses dias, do jeito do seu bar. Se o dia tem duas coisas (feriado e jogo), os percentuais somam.</p>
+        <div id="calPcts"></div>
         <h3 style="margin:18px 0 4px">✅ Quais feriados contam</h3><p class="mut">Desmarque o feriado que não muda o movimento do bar. Feriado desmarcado some dos avisos de compra, do Início e da lista acima.</p><div id="calFeriados" class="bar" style="flex-direction:column;align-items:stretch"></div>
         <h3 style="margin:18px 0 4px">⚽ Jogos do Grêmio e do Inter</h3>
         <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="calJogos" style="width:24px;height:24px"> Considerar os jogos da dupla Gre-Nal (aviso de compra e comparativo do Início)</label>
@@ -564,6 +566,9 @@ async function carregarCalendario() {
     const pode = calendario.pode_mudar;
     $('#calFeriados').innerHTML = calendario.feriados.map((f) => `<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" data-calf="${esc(f.nome)}" ${f.vale ? 'checked' : ''} ${pode ? '' : 'disabled'} style="width:22px;height:22px"> ${esc(f.nome)}${f.tipo === 'facultativo' ? ' <span class="mut">(facultativo)</span>' : ''}</label>`).join('');
     $('#calJogos').checked = calendario.jogos_ligados; $('#calJogos').disabled = !pode;
+    const PCT_OPC = [-100, -75, -50, -25, 0, 25, 50, 75, 100, 125, 150, 175, 200];
+    const PCT_NOME = [['feriado', '🎉 Feriado'], ['vespera', '🔜 Véspera de feriado'], ['jogo', '⚽ Jogo do Grêmio ou do Inter'], ['grenal', '🔥 Gre-Nal']];
+    $('#calPcts').innerHTML = PCT_NOME.map(([k, t]) => `<div class="bar"><span style="flex:1">${t}</span><select data-calpct="${k}" ${pode ? '' : 'disabled'} aria-label="${t}">${PCT_OPC.map((n) => `<option value="${n}" ${n === calendario.percentuais?.[k] ? 'selected' : ''}>${n === 0 ? 'não muda' : (n > 0 ? '+' : '−') + Math.abs(n) + '%'}</option>`).join('')}</select></div>`).join('');
     document.querySelectorAll('#calCfg .bar input, #calCfg .bar select, #jgAdd').forEach((el) => { el.disabled = !pode; });
     const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
     const futuros = calendario.jogos.filter((j) => j.data >= hoje);
@@ -573,10 +578,12 @@ async function carregarCalendario() {
 }
 async function salvarCalendario() {
   const desl = [...document.querySelectorAll('[data-calf]')].filter((i) => !i.checked).map((i) => i.dataset.calf);
-  try { await chamar('/api/previsao/calendario', 'PUT', { feriados_desligados: desl, jogos: $('#calJogos').checked }); $('#calMsg').textContent = 'Salvo ✓'; carregarFeriados(); carregarAvisosCompra(); } catch (e) { $('#calMsg').textContent = e.message; }
+  const percentuais = Object.fromEntries([...document.querySelectorAll('[data-calpct]')].map((el) => [el.dataset.calpct, Number(el.value)]));
+  try { await chamar('/api/previsao/calendario', 'PUT', { feriados_desligados: desl, jogos: $('#calJogos').checked, percentuais }); $('#calMsg').textContent = 'Salvo ✓'; carregarFeriados(); carregarAvisosCompra(); } catch (e) { $('#calMsg').textContent = e.message; }
 }
 $('#calFeriados').addEventListener('change', salvarCalendario);
 $('#calJogos').addEventListener('change', salvarCalendario);
+$('#calPcts').addEventListener('change', salvarCalendario);
 $('#jgTime').addEventListener('change', () => { $('#jgAdv').hidden = $('#jgTime').value === 'grenal'; });
 $('#jgAdd').addEventListener('click', async () => {
   try { await chamar('/api/previsao/jogos', 'POST', { data: $('#jgData').value, hora: $('#jgHora').value || null, time: $('#jgTime').value, adversario: $('#jgAdv').value, em_casa: $('#jgCasa').value === '1' }); $('#jgAdv').value = ''; $('#calMsg').textContent = 'Jogo cadastrado ✓'; carregarCalendario(); carregarAvisosCompra(); }
@@ -589,7 +596,7 @@ async function carregarAvisosCompra() {
     const { avisos } = await chamar('/api/previsao/avisos', 'GET'), el = $('#avisosCompra');
     const ICONE = { feriado: '🎉', vespera: '🔜', jogo: '⚽' };
     el.hidden = !avisos.length;
-    el.innerHTML = avisos.length ? '<h3 style="margin:0 0 6px">📣 Atenção na compra: dias de movimento diferente</h3>' + avisos.map((a) => `<div style="margin:4px 0"><b>${a.em_dias === 0 ? 'Hoje' : a.em_dias === 1 ? 'Amanhã' : new Date(a.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}</b>: ${a.marcas.map((m) => `${ICONE[m.tipo] ?? '•'} ${esc(m.texto)}`).join(' · ')}</div>`).join('') : '';
+    el.innerHTML = avisos.length ? '<h3 style="margin:0 0 6px">📣 Atenção na compra: dias de movimento diferente</h3>' + avisos.map((a) => `<div style="margin:4px 0"><b>${a.em_dias === 0 ? 'Hoje' : a.em_dias === 1 ? 'Amanhã' : new Date(a.data + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}</b>: ${a.marcas.map((m) => `${ICONE[m.tipo] ?? '•'} ${esc(m.texto)}${m.pct ? ` <b>(${m.pct > 0 ? '+' : '−'}${Math.abs(m.pct)}% na compra)</b>` : ''}`).join(' · ')}</div>`).join('') : '';
   } catch { $('#avisosCompra').hidden = true; }
 }
 $('#prevAdd').addEventListener('click', async () => {

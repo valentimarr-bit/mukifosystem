@@ -117,3 +117,8 @@ test('menu flutuante em 100% do sistema: toda tela carrega entrar.js e menu.js',
   const telas = readdirSync(new URL('../public/', import.meta.url)).filter((n) => n.endsWith('.html')).concat(['compras/index.html']);
   for (const t of telas) { const h = ler(t); assert.ok(h.includes('/menu.js'), `sem menu: ${t}`); assert.ok(h.includes('/entrar.js'), `sem entrar.js: ${t}`); }
 });
+
+test('telas da equipe têm a barra do menu em cima (Menu.barra), como as outras', () => {
+  for (const t of ['atividades.html', 'impressao.html', 'salao.html', 'venda.html', 'producao.html', 'gestao.html', 'inicio.html', 'mesas.html', 'canais.html', 'fiscal.html', 'pix.html', 'pagamentos.html', 'torneio.html', 'compras/index.html'])
+    assert.match(ler(t), /Menu\.barra\(\)/, `sem barra: ${t}`);
+});

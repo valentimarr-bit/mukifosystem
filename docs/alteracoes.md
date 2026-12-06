@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-06 — **Compra aumenta sozinha em feriado, véspera e jogo**: em 🌧️ Feriados, jogos e dias de chuva › **📈 Quanto muda o movimento**, o gestor escolhe de 25 em 25 (de −100% a +200%) quanto muda cada tipo de dia (feriado, véspera, jogo, Gre-Nal). Também: **Tarefas e produções** e **Impressora** ganharam a barra do menu em cima, como as outras telas.
 - 2026-12-06 — **Feriados que contam e jogos do Grêmio e do Inter**: em Gestão › lista (🌧️ Feriados, jogos e dias de chuva) o gestor escolhe quais feriados valem e cadastra os jogos da dupla Gre-Nal. O Início marca **véspera de feriado** e **jogo** embaixo de cada dia do comparativo e nos cartões do clima; a lista de compras (Gestão e celular) mostra o aviso **📣 Atenção na compra** dos próximos 7 dias.
 - 2026-12-06 — **Mapa do salão**: na tela Salão, o botão **🗺️ Mapa do salão** mostra as mesas no desenho do salão, numa grade configurável; o gerente usa **✏️ Arrumar o mapa** para escolher colunas e linhas e o lugar de cada mesa. A **☰ Lista** antiga continua.
 - 2026-12-06 — **☰ Menu em 100% do sistema**: o botão flutuante agora aparece em todas as telas (antes ficava fora do Torneio, Campeonato, Telão, Placar, Sinuca, Manual e telas do cliente), sempre que a pessoa está logada na equipe. Quem não está logado (cliente) não vê.

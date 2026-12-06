@@ -4,7 +4,7 @@ import { usuarioLogado } from './auth.js';
 import { partesSp } from './dominio/promocao.js';
 import { fatoresDaSemana, percentualValido } from './dominio/previsao.js';
 import { proximosFeriados } from './dominio/feriados.js';
-import { lerCalendario, nomesDeFeriados, validarJogo, avisosDeCompra } from './dominio/calendario.js';
+import { lerCalendario, nomesDeFeriados, validarJogo, avisosDeCompra, ajustesAutomaticos, PERCENTUAIS_PADRAO, pctOk } from './dominio/calendario.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const TIPOS = ['feriado', 'chuva', 'outro'];
@@ -13,8 +13,12 @@ const TIPOS = ['feriado', 'chuva', 'outro'];
 export async function carregarFatores(db) {
   try {
     const hoje = partesSp().data;
-    const { results } = await db.prepare('SELECT data, percentual FROM previsao_ajuste WHERE data >= ?').bind(hoje).all();
-    return results.length ? fatoresDaSemana(results, hoje) : null;
+    const { results } = await db.prepare('SELECT data, tipo, percentual FROM previsao_ajuste WHERE data >= ?').bind(hoje).all();
+    // feriado, véspera de feriado e jogo aumentam a compra sozinhos, com o percentual que o gestor configurou
+    const { cfg, jogos } = await carregarCalendario(db, hoje, somaDias(hoje, 8));
+    const auto = ajustesAutomaticos(hoje, cfg, jogos, new Set(results.filter((r) => r.tipo === 'feriado').map((r) => r.data)));
+    const todos = [...results, ...auto];
+    return todos.length ? fatoresDaSemana(todos, hoje) : null;
   } catch { return null; }
 }
 
@@ -37,14 +41,18 @@ export async function rotearPrevisao(request, env, url) {
 
   if (p === '/api/previsao/calendario' && m === 'GET') {   // quais feriados contam, se os jogos contam e os jogos cadastrados
     const hoje = partesSp().data, { cfg, jogos } = await carregarCalendario(db, somaDias(hoje, -120), somaDias(hoje, 400));
-    return json({ feriados_desligados: cfg.feriados_desligados, jogos_ligados: cfg.jogos, feriados: nomesDeFeriados().map((f) => ({ ...f, vale: !cfg.feriados_desligados.includes(f.nome) })), jogos, pode_mudar: gestor });
+    return json({ feriados_desligados: cfg.feriados_desligados, jogos_ligados: cfg.jogos, percentuais: cfg.percentuais, feriados: nomesDeFeriados().map((f) => ({ ...f, vale: !cfg.feriados_desligados.includes(f.nome) })), jogos, pode_mudar: gestor });
   }
   if (p === '/api/previsao/calendario' && m === 'PUT') {
     if (!gestor) return erro('Só o gestor muda o calendário.', 403);
     const c = await lerCorpo(); if (!c) return erro('Corpo da requisição não é JSON');
     const nomes = new Set(nomesDeFeriados().map((f) => f.nome));
     const desl = Array.isArray(c.feriados_desligados) ? [...new Set(c.feriados_desligados.filter((n) => nomes.has(n)))] : [];
-    const valor = JSON.stringify({ feriados_desligados: desl, jogos: c.jogos !== false });
+    const atual = (await carregarCalendario(db, '0000-00-00', '0000-00-00')).cfg, percentuais = { ...atual.percentuais };
+    for (const k of Object.keys(PERCENTUAIS_PADRAO)) if (c.percentuais?.[k] != null) {
+      const n = Number(c.percentuais[k]); if (!pctOk(n)) return erro('Escolha de 25 em 25: até 100% a menos ou até 200% a mais.'); percentuais[k] = n;
+    }
+    const valor = JSON.stringify({ feriados_desligados: desl, jogos: c.jogos !== false, percentuais });
     await db.prepare("INSERT INTO configuracao (chave, valor) VALUES ('calendario', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor").bind(valor).run();
     return json({ ok: true, ...lerCalendario(valor) });
   }
