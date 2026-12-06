@@ -168,6 +168,14 @@ Registro de compras, contagem de estoque e importação do relatório de vendas.
 ### Desempenho {modulo=desempenho}
 Relatórios e indicadores: vendas, tempos de preparo por etapa, CMV e comparativos.
 
+### Início: frase do dia, roda e ideias de promoção
+Ao abrir o Início aparece a **frase do dia** (são 365, uma por dia) e a **Roda**: cada dia em que você abre o sistema soma na sua sequência, e a corda sobe como na capoeira (Crua, Amarela, Laranja, Azul, Verde, Roxa, Marrom, Vermelha). A segunda-feira, com o bar fechado, não quebra a sequência. A roda fica guardada no seu aparelho.
+
+Para quem vê números, o comentário do Início também compara o **faturamento** do mês com o mês passado e com o mesmo mês do ano passado e lança o desafio do melhor mesmo dia da semana. Abaixo vem **Ideias de promoção**, calculadas só com dados reais: lucro de cada produto, quanto vende, clima (previsão e dias passados), dia e hora mais fracos. O desconto sugerido nunca deixa o custo passar de 45% do novo preço. É sugestão: quem decide é o dono. Precisa de pelo menos 2 semanas de vendas.
+
+### Sistema (configurações, versão e autores)
+Na Gestão, o grupo **Sistema** reúne todas as configurações em cartões (conta, fornecedores, alertas, lista de compras, Pix, fiscal, canais, impressão, mesas, planilhas, auditoria e este manual). Em **Sobre o sistema** ficam a versão atual, os autores e o contato do criador (V, WhatsApp +55 51 99609-1650).
+
 ### Atividades
 Aba para o superadmin: registro de quem fez o quê no sistema.
 

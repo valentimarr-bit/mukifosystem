@@ -35,10 +35,10 @@ export async function relatorioPerdas(db, de, ate) {
   const q = (sql, ...b) => db.prepare(sql).bind(...b).all().then((r) => r.results);
   const [mov, insumos, recentes, per] = await Promise.all([
     q(`SELECT insumo_id, tipo, SUM(quantidade) AS qtd, SUM(custo) AS custo FROM movimento_estoque
-       WHERE tipo IN ('venda', 'perda', 'diferenca_contagem') AND date(datetime(criado_em, '-3 hours')) BETWEEN ? AND ? GROUP BY insumo_id, tipo`, de, ate),
+       WHERE tipo IN ('venda', 'perda', 'diferenca_contagem') AND date(datetime(criado_em, '-12 hours')) BETWEEN ? AND ? GROUP BY insumo_id, tipo`, de, ate),
     q('SELECT id, nome, embalagem, preco_unidade, preco_referencia FROM insumo'),
     q(`SELECT m.id, m.criado_em, i.nome AS insumo, i.embalagem, -m.quantidade AS quantidade, -m.custo AS custo, m.motivo, m.usuario FROM movimento_estoque m JOIN insumo i ON i.id = m.insumo_id
-       WHERE m.tipo = 'perda' AND date(datetime(m.criado_em, '-3 hours')) BETWEEN ? AND ? ORDER BY m.id DESC LIMIT 30`, de, ate),
+       WHERE m.tipo = 'perda' AND date(datetime(m.criado_em, '-12 hours')) BETWEEN ? AND ? ORDER BY m.id DESC LIMIT 30`, de, ate),
     periodo(db, de, ate),
   ]);
   const porId = new Map(insumos.map((i) => [i.id, i]));
@@ -59,7 +59,7 @@ export async function relatorioPerdas(db, de, ate) {
   }).filter((l) => l.teorico || l.perda || l.contagem).sort((a, b) => b.fora_valor - a.fora_valor || b.teorico_valor - a.teorico_valor);
   const motivos = new Map();
   for (const r of await q(`SELECT COALESCE(NULLIF(trim(CASE WHEN instr(motivo, ':') > 0 THEN substr(motivo, 1, instr(motivo, ':') - 1) ELSE motivo END), ''), 'outro') AS m, COUNT(*) AS n, COALESCE(SUM(-custo), 0) AS valor
-      FROM movimento_estoque WHERE tipo = 'perda' AND date(datetime(criado_em, '-3 hours')) BETWEEN ? AND ? GROUP BY m`, de, ate)) motivos.set(r.m, { motivo: r.m, registros: r.n, valor: r2(r.valor) });
+      FROM movimento_estoque WHERE tipo = 'perda' AND date(datetime(criado_em, '-12 hours')) BETWEEN ? AND ? GROUP BY m`, de, ate)) motivos.set(r.m, { motivo: r.m, registros: r.n, valor: r2(r.valor) });
   const comCusto = per.cmv + per.lucro_bruto;
   const prods = per.produtos.filter((p) => p.cmv > 0 && p.fat > 0).map((p) => ({ nome: p.nome, qtd: p.qtd, fat: p.fat, cmv: p.cmv, cmv_pct: Math.round((p.cmv / p.fat) * 1000) / 10 }));
   const soma = (k) => r2(itens.reduce((t, x) => t + x[k], 0));

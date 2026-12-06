@@ -3,6 +3,8 @@ import { json } from './api.js';
 import { usuarioLogado } from './auth.js';
 import { diaDoTurno } from './venda.js';
 import { feriadoDe, proximosFeriados } from './dominio/feriados.js';
+import { periodo } from './desempenho.js';
+import { sugerirPromocoes, comentarioFaturamento } from './promocoes.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
@@ -41,6 +43,33 @@ export async function ultimasSemanas(db, hoje, n = 3) {
   const { results } = await db.prepare(`SELECT p.dia AS dia, COUNT(*) AS pedidos, COALESCE(SUM(p.total), 0) AS fat FROM pedido p WHERE ${VENDA} AND p.dia IN (${datas.map(() => '?').join(',')}) GROUP BY p.dia`).bind(...datas).all();
   const por = new Map(results.map((r) => [r.dia, r]));
   return datas.map((dia) => ({ dia, pedidos: por.get(dia)?.pedidos ?? 0, faturamento: Math.round((por.get(dia)?.fat ?? 0) * 100) / 100 }));
+}
+
+const somarDia = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const cacheAnalise = new Map();   // 10 minutos por dia: a análise de 56 dias é pesada e não muda a cada abertura
+
+/** Faturamento do mês até ontem, o mesmo trecho do mês passado e de um ano atrás, e o melhor mesmo-dia-da-semana das últimas semanas. */
+async function faturamentoAnterior(db, hoje, dias) {
+  const [y, m, d] = hoje.split('-').map(Number);
+  const soma = async (de, ate) => (de > ate ? 0 : (await db.prepare(`SELECT COALESCE(SUM(p.total), 0) AS f FROM pedido p WHERE ${VENDA} AND p.dia BETWEEN ? AND ?`).bind(de, ate).first())?.f ?? 0);
+  const pad = (n) => String(n).padStart(2, '0');
+  const trecho = (ano, mes) => { const ult = new Date(Date.UTC(ano, mes, 0)).getUTCDate(), fim = Math.min(d - 1, ult); return [`${ano}-${pad(mes)}-01`, `${ano}-${pad(mes)}-${pad(Math.max(fim, 0))}`]; };
+  const [mp, ma] = m === 1 ? [y - 1, 12] : [y, m - 1];
+  const [mes, ant, ano] = d > 1 ? await Promise.all([soma(`${y}-${pad(m)}-01`, somarDia(hoje, -1)), soma(...trecho(mp, ma)), soma(...trecho(y - 1, m))]) : [0, 0, 0];
+  const dowHoje = new Date(hoje + 'T12:00:00Z').getUTCDay();
+  const iguais = (dias ?? []).filter((x) => x.fat > 0 && x.dia < hoje && new Date(x.dia + 'T12:00:00Z').getUTCDay() === dowHoje).sort((a, b) => b.fat - a.fat);
+  return { hoje, mes, mesAnterior: ant, anoAnterior: ano, melhor: iguais[0] ? { dia: iguais[0].dia, fat: iguais[0].fat } : null };
+}
+
+async function analise(db, hoje, tempo) {
+  const k = hoje, c = cacheAnalise.get(k);
+  if (c && Date.now() - c.em < 600000) return c.v;
+  const per = await periodo(db, somarDia(hoje, -56), somarDia(hoje, -1));
+  const v = { per, ant: await faturamentoAnterior(db, hoje, per.dias) };
+  v.promocoes = sugerirPromocoes({ hoje, produtos: per.produtos, dias: per.dias, hora: per.hora, cobertura_ficha_pct: per.cobertura_ficha_pct, sem_ficha: per.sem_ficha, previsao: tempo?.previsao ?? [], historico: tempo?.historico ?? {} });
+  v.comentario = comentarioFaturamento(v.ant);
+  cacheAnalise.set(k, { em: Date.now(), v }); if (cacheAnalise.size > 5) cacheAnalise.delete(cacheAnalise.keys().next().value);
+  return v;
 }
 
 const brl = (n) => 'R$ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -109,6 +138,8 @@ export function metaDoDia(semanas, vendidoHoje) {
   return { meta, vendido: Math.round(vendidoHoje * 100) / 100, pct, medalha, sequencia };
 }
 
+const acrescentar = (insight, extra) => (extra ? { ...insight, texto: insight.texto + ' ' + extra } : insight);
+
 export async function rotearInicio(request, env, url) {
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha', 401);
@@ -119,5 +150,7 @@ export async function rotearInicio(request, env, url) {
   let metaHoje = null;
   if (ver && semanas) { const v = await env.DB.prepare(`SELECT COALESCE(SUM(p.total), 0) AS fat FROM pedido p WHERE ${VENDA} AND p.dia = ?`).bind(hoje).first(); metaHoje = metaDoDia(semanas, v?.fat ?? 0); }
   const semanasComTempo = semanas?.map((x) => ({ ...x, tempo: tempo?.historico?.[x.dia] ?? null, feriado: feriadoDe(x.dia)?.nome ?? null })) ?? null;
-  return json({ dia: hoje, clima: tempo?.previsao ?? null, semanas: semanasComTempo, meta: metaHoje, insight: montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null, nome: eu.nome }) });
+  let analiseAtual = null;
+  if (ver) { try { analiseAtual = await analise(env.DB, hoje, tempo); } catch { analiseAtual = null; } }   // a análise nunca derruba o Início
+  return json({ dia: hoje, clima: tempo?.previsao ?? null, semanas: semanasComTempo, meta: metaHoje, insight: acrescentar(montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null, nome: eu.nome }), analiseAtual?.comentario), promocoes: analiseAtual?.promocoes ?? null });
 }

@@ -16,3 +16,12 @@ dialog.confirma p{margin:0;color:var(--mut)}
 .filtro{display:flex;gap:8px;margin:10px 0}
 .filtro button{flex:1;min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
 .filtro button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+
+/* Gestão › Sistema */
+.sis-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.sis-cartao { display: flex; gap: 12px; align-items: flex-start; text-align: left; min-height: 64px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line, #2c2c2c); background: var(--card, #161616); color: inherit; font: inherit; cursor: pointer; }
+.sis-cartao:hover { border-color: #f5a623; }
+.sis-cartao b { display: block; font-size: 17px; }
+.sis-cartao small { display: block; font-size: 14px; opacity: .75; margin-top: 2px; }
+.sis-ic { font-size: 26px; line-height: 1; }
+.sis-autor { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line, #2c2c2c); }

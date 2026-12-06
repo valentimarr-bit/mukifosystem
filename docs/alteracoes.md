@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-06 — **Início com frase do dia e roda de capoeira** (365 frases, uma por dia; cordas Crua → Vermelha por dias seguidos de uso, segunda não quebra), **comentário com o faturamento** (mês contra mês, ano contra ano e o desafio do melhor mesmo dia da semana) e **Ideias de promoção** com dados reais (lucro, giro, clima, dia e hora fracos). Gestão › **Sistema**: todas as configurações em um lugar, versão (0.3.0), autores e contato do V. Correções: happy hour contava a madrugada como "antes do pico"; Perdas deixava de fora o que foi registrado depois da meia-noite.
 - 2026-12-05 — **Aviso de falta de estoque** (o que acabou ou vai acabar antes da próxima compra, com quanto comprar) na aba Estoque e no Início, e **aba Perdas** na Gestão: registrar perda por motivo e relatório de consumo teórico × real, perdas e CMV por produto.
 - 2026-12-05 — Início: removidos os botões grandes das telas e o botão Menu de embaixo; as telas ficam só no botão flutuante **☰ Menu**.
 - 2026-12-05 — O botão flutuante **☰ Menu** não aparece mais na tela Torneio (Mesa do campeonato), a pedido do dono.
