@@ -1,5 +1,8 @@
 # Andamento
 
+## 2026-12-07 — juntar ideias antigas + comentários + escola de samba (branch `sugestoes-juntar`)
+- Feito: `comentariosDosNumeros` em `src/dominio/sugestoes.js`; `juntarSugestoes` em `src/inicio.js` (motor novo + `sugerirPromocoes` antigo, sem repetir produto/assunto); Início com subtítulos "Para implementar agora" e "Comentários dos números". `public/frases.js`: `NIVEIS` da escola de samba no lugar das cordas (`cordaDe`/`CORDAS` ficam como apelido), 13 frases de capoeira reescritas; mesma chave `mukifo_roda_` no aparelho (ninguém perde a sequência).
+
 ## 2026-12-07 — sugestões inteligentes e botão Implementar (branch `sugestoes-inteligentes`)
 - Feito: `src/dominio/sugestoes.js` (motor puro: elasticidade por regressão log-log com encolhimento para a referência da categoria, `simular`/`melhorDesconto` com ponto de empate e faixa pessimista/otimista, janelas happy hour/dia fraco/clima, reajuste, combo pela cesta, `avaliarPromocoes`, estoque parado); `src/sugestoes.js` (consultas, `POST /api/inicio/sugestoes/aplicar` e `/desfazer`; o servidor recalcula a sugestão pelo id, a tela não manda preço); `migrations/0060` (`sugestao_aplicada`: desfazer e lucro previsto); `public/inicio.html` (selos de ganho/confiança, botão, Ui.confirmar, Desfazer). Se o motor falhar, o Início volta para `sugerirPromocoes` antigo. Teste: `test/sugestoes.test.js`.
 - Próximo: medir também os reajustes de preço aplicados (hoje só as promoções são avaliadas); mostrar um histórico "previsto × real" das sugestões aplicadas.

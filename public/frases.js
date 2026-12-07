@@ -1,12 +1,12 @@
-// Frase do dia + a "roda" (corda e sequência de dias) do Mukifo. Uma frase por dia do ano, as mesmas todo ano.
+// Frase do dia + a "escola de samba" (nível e sequência de dias) do Mukifo. Uma frase por dia do ano, as mesmas todo ano.
 // A roda guarda no próprio aparelho, por pessoa: nada vai para o banco. A segunda (bar fechado) não quebra a sequência.
 (function (g) {
   const MESES = [
  [
   "Hoje é dia de começar de novo. A casa está aberta e a roda é sua.",
-  "Chegou cedo? Já ganhou o primeiro axé do dia: tem gente contando com você.",
+  "Chegou cedo? Já ganhou o primeiro aplauso do dia: tem gente contando com você.",
   "Um sorriso na abertura vale mais que dez drinks perfeitos.",
-  "Cada dia é uma roda nova: entre com a ginga e respeite quem já está nela.",
+  "Cada dia é um desfile novo: entre no compasso e respeite quem já está na avenida.",
   "Quem abre o bar abre também a alegria de alguém que está precisando.",
   "Hoje alguém vai chegar cansado e sair leve por causa de você.",
   "Sem pressa e sem parar: o dia se faz um copo de cada vez.",
@@ -15,7 +15,7 @@
   "Comece o turno cumprimentando o primeiro colega pelo nome. Parece pouco, muda o dia.",
   "Balcão limpo é carinho com quem vem depois de você.",
   "Hoje a meta é simples: ninguém trabalha sozinho.",
-  "Quem aprende a ginga não cai: se desvia, se refaz e volta para o jogo.",
+  "Quem aprende o passo não cai: tropeça, se refaz e volta para o samba.",
   "Respire fundo. A noite é longa, mas o time é maior.",
   "Um bom dia sincero tem mais força que qualquer promoção.",
   "Todo grande turno começou com alguém arrumando uma mesa com capricho.",
@@ -57,7 +57,7 @@
   "Suor de trabalho também é brilho de festa.",
   "Bateu o cansaço? Peça reforço: a roda é de todos.",
   "Cada mesa é um camarote e você é o anfitrião.",
-  "Hoje a ordem é ginga: leveza no corpo, firmeza no atendimento.",
+  "Hoje a ordem é samba no pé: leveza no corpo, firmeza no atendimento.",
   "Samba no pé e atenção nas mãos: dá para fazer bem feito e feliz.",
   "Quem faz o outro rir fez o dia render.",
   "Brilho de verdade é aquele que a gente divide.",
@@ -67,9 +67,9 @@
  ],
  [
   "Roda boa é a que abre espaço para mais um. Hoje, abra espaço.",
-  "Quem joga capoeira sabe: o parceiro que te desafia é o que te faz crescer.",
+  "Quem toca em bateria sabe: o parceiro que te desafia é o que te faz crescer.",
   "Hoje você pode ser o motivo de alguém não desistir.",
-  "No berimbau, cada toque tem seu lugar; no bar, cada pessoa também.",
+  "Na bateria, cada instrumento tem seu lugar; no bar, cada pessoa também.",
   "Gentileza não custa nada e rende o dia inteiro.",
   "Seu colega também está cansado. Um obrigado hoje vale ouro.",
   "Equipe forte não é a que nunca erra, é a que se ajuda a consertar.",
@@ -83,7 +83,7 @@
   "Um café no meio da correria também é cuidado com o time.",
   "A luta do dia é boa quando a gente a enfrenta de braços dados.",
   "Palavra de incentivo no ouvido do colega vale mais que grito.",
-  "Respeito é a primeira corda de qualquer jogador.",
+  "Respeito é o primeiro passo de qualquer sambista.",
   "Se errar, assuma, aprenda e siga. A roda não para por isso.",
   "Há força em quem sabe pedir ajuda e em quem sabe oferecer.",
   "Dia de pouca gente também é dia de caprichar: quem chega merece o melhor.",
@@ -134,7 +134,7 @@
   "Trabalho honesto é motivo de orgulho, em qualquer lugar do bar.",
   "Hoje, o suor é de quem constrói: orgulhe-se dele.",
   "Ninguém é pequeno por servir. Servir é uma arte.",
-  "Cada turno cumprido é uma corda a mais no seu cinto.",
+  "Cada turno cumprido é mais um ensaio rumo à avenida.",
   "Seu esforço mantém as luzes acesas e as pessoas felizes. Obrigado.",
   "O bar não é só um lugar de trabalho, é o lugar onde a gente se encontra.",
   "Quem faz bem o simples vira mestre do difícil.",
@@ -209,7 +209,7 @@
   "Bah, que dia lindo para fazer alguém feliz!",
   "Tchê, cuida do colega que ele cuida de ti.",
   "Churrasco bom pede paciência e boa companhia: o bar também.",
-  "Persistência é a ginga de quem não desiste.",
+  "Persistência é o samba no pé de quem não desiste.",
   "Hoje, dê o mesmo carinho ao primeiro e ao último cliente da noite.",
   "Frio na rua, calor no balcão: o que a gente entrega é abrigo.",
   "Aprenda com cada dificuldade: ela é professora disfarçada.",
@@ -235,7 +235,7 @@
   "Quem pergunta evita erro; quem ensina evita retrabalho.",
   "Foco no copo, atenção na mesa, coração no time.",
   "O erro de hoje é a lição que o mestre de amanhã vai ensinar.",
-  "Corda a corda, a gente sobe: a evolução é diária e silenciosa.",
+  "Ala por ala, a gente sobe: a evolução é diária e silenciosa.",
   "Quando alguém acertar, aplauda. O reconhecimento é a gasolina do time.",
   "Hoje, chame alguém para aprender junto: dois cérebros resolvem mais rápido.",
   "Excelência não é perfeição, é cuidado repetido todos os dias.",
@@ -329,7 +329,7 @@
  [
   "Novembro lembra raízes: honre quem abriu o caminho para a gente chegar aqui.",
   "Resistência também é beleza: tem gente que fez história sem pedir permissão.",
-  "O berimbau chama, a roda responde. Hoje, responda ao chamado do time.",
+  "O apito do mestre chama, a bateria responde. Hoje, responda ao chamado do time.",
   "Cultura é o jeito que a gente se trata todos os dias.",
   "Cada pessoa tem sua história e sua dignidade: respeite as duas.",
   "A luta de ontem abriu a porta que a gente atravessa hoje. Agradeça.",
@@ -337,11 +337,11 @@
   "Diversidade no time é riqueza no copo, no prato e na conversa.",
   "Hoje, aprenda algo sobre a história de um colega.",
   "Quem faz parte de uma comunidade carrega a força de todos que vieram antes.",
-  "Ginga não é só dança: é jeito de driblar o dia com sabedoria.",
+  "Samba no pé não é só dança: é jeito de driblar o dia com sabedoria.",
   "A coragem de ser quem é torna qualquer time mais forte.",
   "Cultivar as raízes não impede de crescer para o alto.",
   "Toda bandeira de luta merece respeito, e a nossa é cuidar uns dos outros.",
-  "O samba, a capoeira e o bar têm algo em comum: precisam de gente reunida.",
+  "O samba e o bar têm algo em comum: os dois precisam de gente reunida.",
   "Quando a roda bate, a gente aprende que a força vem de todos.",
   "Hoje, escute uma história de vida. Uma conversa vale mais que um manual.",
   "Dignidade no trabalho é direito de todo mundo.",
@@ -393,16 +393,20 @@
  ]
 ];
   const BISSEXTO = "Hoje é um dia a mais de presente: use-o para fazer algo bom por alguém.";
-  const CORDAS = [
-    { min: 1, nome: 'Crua', cor: '#e8e2d0', frase: 'Todo mestre começou de corda crua.' },
-    { min: 3, nome: 'Amarela', cor: '#f5d90a', frase: 'Três dias de roda: a ginga está pegando!' },
-    { min: 7, nome: 'Laranja', cor: '#f59e0b', frase: 'Uma semana inteira junto com o time. Axé!' },
-    { min: 14, nome: 'Azul', cor: '#3b82f6', frase: 'Duas semanas de presença: o time conta com você.' },
-    { min: 30, nome: 'Verde', cor: '#22c55e', frase: 'Um mês de roda! Quem é de verdade, aparece.' },
-    { min: 60, nome: 'Roxa', cor: '#8b5cf6', frase: 'Dois meses de companheirismo. Respeito!' },
-    { min: 100, nome: 'Marrom', cor: '#a8602a', frase: 'Cem dias de luta boa. Você já ensina só de estar aqui.' },
-    { min: 200, nome: 'Vermelha', cor: '#ef4444', frase: 'Corda de mestre. A casa tem orgulho de você.' },
+  // Níveis da escola de samba (antes eram cordas de capoeira). Mesmos dias de antes, para ninguém perder o que já subiu.
+  // A trajetória segue a vida de quem entra numa escola: começa na ala, entra na bateria, vira passista, puxa o samba,
+  // conduz a bandeira, cuida da harmonia, rege a bateria e, no topo, vira Velha Guarda: quem guarda a história e ensina os novos.
+  const NIVEIS = [
+    { min: 1, nome: 'Componente da ala', icone: '🎭', cor: '#e8e2d0', frase: 'Toda escola começa na ala. Bem-vindo ao barracão!' },
+    { min: 3, nome: 'Ritmista', icone: '🥁', cor: '#f5d90a', frase: 'Três dias seguidos: você já pegou o ritmo da bateria!' },
+    { min: 7, nome: 'Passista', icone: '💃', cor: '#f59e0b', frase: 'Uma semana inteira sambando junto com o time!' },
+    { min: 14, nome: 'Puxador de samba', icone: '🎤', cor: '#3b82f6', frase: 'Duas semanas: agora você puxa o samba e o time responde.' },
+    { min: 30, nome: 'Mestre-sala', icone: '🚩', cor: '#22c55e', frase: 'Um mês! Você conduz a bandeira da casa com elegância.' },
+    { min: 60, nome: 'Diretor de harmonia', icone: '🎼', cor: '#8b5cf6', frase: 'Dois meses: é você quem mantém a escola andando junta.' },
+    { min: 100, nome: 'Mestre de bateria', icone: '🎶', cor: '#a8602a', frase: 'Cem dias: quem rege o ritmo da casa agora é você.' },
+    { min: 200, nome: 'Velha Guarda', icone: '👑', cor: '#ef4444', frase: 'Velha Guarda: você guarda a história da casa e os novos aprendem com você.' },
   ];
+  const CORDAS = NIVEIS;   // nome antigo, mantido para quem ainda chama por ele
   const dia = (iso) => new Date(iso + 'T12:00:00Z');
   const iso = (d) => d.toISOString().slice(0, 10);
   const somar = (s, n) => iso(new Date(dia(s).getTime() + n * 864e5));
@@ -410,8 +414,10 @@
 
   /** A frase do dia (AAAA-MM-DD): a mesma para toda a equipe. 29/02 tem a sua. */
   function doDia(data) { const [, m, d] = data.split('-').map(Number); return m === 2 && d === 29 ? BISSEXTO : MESES[m - 1][d - 1]; }
-  function cordaDe(seq) { let c = null; for (const x of CORDAS) if (seq >= x.min) c = x; return c; }
-  function proxima(seq) { return CORDAS.find((x) => x.min > seq) ?? null; }
+  /** Nível da escola de samba para uma sequência de dias. */
+  function nivelDe(seq) { let c = null; for (const x of NIVEIS) if (seq >= x.min) c = x; return c; }
+  const cordaDe = nivelDe;   // nome antigo
+  function proxima(seq) { return NIVEIS.find((x) => x.min > seq) ?? null; }
   /** A sequência continua se a última abertura foi ontem — ou anteontem, quando ontem foi segunda (bar fechado). */
   function continua(ultimo, hoje) {
     const ontem = somar(hoje, -1);
@@ -431,5 +437,5 @@
   /** Data do turno de agora: de madrugada ainda conta o dia anterior (igual ao servidor). */
   function hojeDoTurno(agora = Date.now()) { return iso(new Date(agora - 9 * 3600e3)); }
 
-  g.Frases = { MESES, BISSEXTO, CORDAS, doDia, cordaDe, proxima, continua, registrar, ler, gravar, hojeDoTurno };
+  g.Frases = { MESES, BISSEXTO, NIVEIS, CORDAS, doDia, nivelDe, cordaDe, proxima, continua, registrar, ler, gravar, hojeDoTurno };
 })(typeof window !== 'undefined' ? window : globalThis);

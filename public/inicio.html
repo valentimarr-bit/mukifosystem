@@ -23,7 +23,7 @@
     .roda { padding: 16px 18px; border-radius: 18px; margin: 0 0 16px; border: 1px solid var(--line); background: var(--card); }
     .roda .frase-dia { font-size: 21px; line-height: 1.35; font-weight: 600; margin: 0 0 12px; }
     .roda .linha { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; }
-    .roda .corda { display: inline-block; width: 38px; height: 12px; border-radius: 6px; border: 1px solid #0006; flex: none; }
+    .roda .corda { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 3px solid; font-size: 22px; flex: none; }
     .roda .prog { height: 8px; border-radius: 4px; background: var(--line); margin: 10px 0 4px; overflow: hidden; }
     .roda .prog i { display: block; height: 100%; background: #f5a623; border-radius: 4px; }
     .roda .sobe { padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; background: #1f3a24; color: #b8f2c6; font-weight: 700; animation: rodaPulso 1.2s ease-out 2; }
@@ -43,6 +43,7 @@
     .promos .feito { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #1f3a24; color: #b8f2c6; font-weight: 600; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .promos .feito button { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #b8f2c6; background: transparent; color: inherit; font: inherit; cursor: pointer; }
     .promos .falhou { margin-top: 8px; color: #f2b8b8; }
+    .promos .subt { margin: 14px 0 2px; font-size: 16px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); }
     .falta { padding: 14px 18px; border-radius: 16px; margin: 0 0 16px; background: var(--aviso-bg, #3a2a10); color: var(--aviso-txt, #ffd9a0); border: 1px solid #f5a62366; font-size: 17px; }
     .falta b { font-size: 19px; display: block; margin-bottom: 4px; }
     .falta a { color: inherit; font-weight: 700; display: inline-block; margin-top: 8px; min-height: 44px; line-height: 44px; }
@@ -123,7 +124,9 @@
           const CONF = { alta: 'confiança alta', media: 'confiança média', baixa: 'estimativa (pouco dado)' };
           const reais = (n) => 'R$ ' + Math.round(Math.abs(n)).toLocaleString('pt-BR');
           el.innerHTML = '<h3>💡 Sugestões para lucrar mais</h3><p class="mut" style="margin:0 0 4px">Calculadas dos últimos 56 dias: lucro de cada produto, quanto a venda reage ao preço, horários e dias fracos, o que sai junto no mesmo pedido e o clima. Só aparece o que dá lucro na conta. Toda promoção tem prazo e o sistema mede o resultado.</p>'
-            + d.promocoes.map((p, i) => `<div class="ideia ${esc(p.tipo)}"><b>${esc(p.titulo)}</b>`
+            // a lista vem em ordem: primeiro o que tem botão, depois avisos e comentários; um subtítulo separa as duas partes
+            + d.promocoes.map((p, i) => (i === d.promocoes.findIndex((x) => !x.acao) ? `<h4 class="subt">📝 Comentários dos números${i === 0 ? '' : ' (sem botão: é para ler e decidir)'}</h4>` : i === 0 ? '<h4 class="subt">⚡ Para implementar agora</h4>' : '')
+              + `<div class="ideia ${esc(p.tipo)}"><b>${esc(p.titulo)}</b>`
               + (p.ganho_semana != null || p.confianca ? `<div class="selos">${p.ganho_semana != null ? `<span class="selo ${p.tipo === 'pausar' ? 'perda' : 'ganho'}">${p.tipo === 'pausar' ? 'recupera' : '+'}${reais(p.ganho_semana)} ${p.por_dia ? 'no dia' : 'por semana'}</span>` : ''}${p.confianca ? `<span class="selo">${esc(CONF[p.confianca] ?? p.confianca)}</span>` : ''}</div>` : '')
               + esc(p.texto)
               + (p.acao ? `<button class="implementar" data-sug="${i}">${BOTAO[p.acao.tipo] ?? 'Implementar'}</button><div data-res="${i}"></div>` : '') + '</div>').join('');
@@ -162,17 +165,17 @@
             `<tr class="tot"><td>Média</td><td></td><td>${brl(media)}</td><td class="opc">${Math.round(ped / n)}</td><td class="opc">${ticket(tot, ped)}</td><td></td></tr></tbody></table>`; }
         document.getElementById('painel').hidden = !(d.clima?.length || d.semanas || d.promocoes?.length);
       }).catch(() => {});
-      // Frase do dia e a roda (corda de capoeira + dias seguidos). Fica no aparelho, por pessoa; a segunda não quebra a sequência.
+      // Frase do dia e a escola de samba (nível + dias seguidos). Fica no aparelho, por pessoa; a segunda não quebra a sequência.
       try {
         const F = window.Frases, nome = (u.nome || 'equipe').toLowerCase(), hojeTurno = F.hojeDoTurno();
         const r = F.registrar(F.ler(nome), hojeTurno); F.gravar(nome, r.estado);
-        const e = r.estado, c = F.cordaDe(e.seq), prox = F.proxima(e.seq), el = document.getElementById('roda');
+        const e = r.estado, c = F.nivelDe(e.seq), prox = F.proxima(e.seq), el = document.getElementById('roda');
         const esc2 = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
         const falta = prox ? prox.min - e.seq : 0, de = c ? c.min : 0;
-        el.innerHTML = (r.subiu && r.primeiraDoDia ? `<div class="sobe" role="status">🎉 Subiu de corda! Agora é a corda ${esc2(c.nome)}. ${esc2(c.frase)}</div>` : '')
+        el.innerHTML = (r.subiu && r.primeiraDoDia ? `<div class="sobe" role="status">🎉 Subiu na escola! Agora você é ${esc2(c.icone)} ${esc2(c.nome)}. ${esc2(c.frase)}</div>` : '')
           + `<p class="frase-dia">“${esc2(F.doDia(hojeTurno))}”</p>`
-          + `<div class="linha"><span class="corda" style="background:${c.cor}" aria-hidden="true"></span><b>Corda ${esc2(c.nome)}</b><span>· ${e.seq} ${e.seq === 1 ? 'dia' : 'dias'} na roda</span><span class="mut">· melhor sequência ${e.melhor} · ${e.total} no total</span></div>`
-          + (prox ? `<div class="prog" aria-hidden="true"><i style="width:${Math.round(((e.seq - de) / (prox.min - de)) * 100)}%"></i></div><small class="mut">Faltam ${falta} ${falta === 1 ? 'dia' : 'dias'} para a corda ${esc2(prox.nome)}. Vir de terça a domingo mantém a roda; a segunda (bar fechado) não conta.</small>` : '<small class="mut">Você chegou à corda de mestre. Axé!</small>');
+          + `<div class="linha"><span class="corda" style="border-color:${c.cor}" aria-hidden="true">${c.icone}</span><b>${esc2(c.nome)}</b><span>· ${e.seq} ${e.seq === 1 ? 'dia' : 'dias'} seguidos na escola</span><span class="mut">· melhor sequência ${e.melhor} · ${e.total} no total</span></div>`
+          + (prox ? `<div class="prog" aria-hidden="true"><i style="width:${Math.round(((e.seq - de) / (prox.min - de)) * 100)}%"></i></div><small class="mut">Faltam ${falta} ${falta === 1 ? 'dia' : 'dias'} para virar ${esc2(prox.icone)} ${esc2(prox.nome)}. Vir de terça a domingo mantém a sequência; a segunda (bar fechado) não conta.</small>` : '<small class="mut">Você chegou à Velha Guarda, o topo da escola. A casa tem orgulho!</small>');
         el.hidden = false;
       } catch { /* sem a roda, o Início segue normal */ }
       // Aviso de falta de estoque: só para quem tem permissão no estoque (sem permissão, a API recusa e a faixa não aparece).

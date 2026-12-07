@@ -69,15 +69,44 @@ async function analise(db, hoje, tempo) {
   if (c && Date.now() - c.em < 600000) return c.v;
   const per = await periodo(db, somarDia(hoje, -56), somarDia(hoje, -1));
   const v = { per, ant: await faturamentoAnterior(db, hoje, per.dias) };
-  try {   // motor novo: lucro estimado, elasticidade, janelas fracas, combos e botão Implementar
-    v.promocoes = await calcularSugestoes(db, { hoje, de: somarDia(hoje, -56), ate: somarDia(hoje, -1), base: per, tempo });
-  } catch (e) {   // se algo falhar, volta às ideias simples (sem botão): o Início nunca fica sem sugestão
+  // As ideias "antigas" (texto simples, sem botão): continuam valendo como comentários ao lado do motor novo.
+  const antigas = sugerirPromocoes({ hoje, produtos: per.produtos, dias: per.dias, hora: per.hora, cobertura_ficha_pct: per.cobertura_ficha_pct, sem_ficha: per.sem_ficha, previsao: tempo?.previsao ?? [], historico: tempo?.historico ?? {} });
+  try {   // motor novo: lucro estimado, elasticidade, janelas fracas, combos, comentários dos números e botão Implementar
+    const novas = await calcularSugestoes(db, { hoje, de: somarDia(hoje, -56), ate: somarDia(hoje, -1), base: per, tempo });
+    v.promocoes = juntarSugestoes(novas, antigas);
+  } catch (e) {   // se o motor novo falhar, ficam só as ideias simples: o Início nunca fica sem sugestão
     console.log('sugestoes: ' + (e?.message ?? e));
-    v.promocoes = sugerirPromocoes({ hoje, produtos: per.produtos, dias: per.dias, hora: per.hora, cobertura_ficha_pct: per.cobertura_ficha_pct, sem_ficha: per.sem_ficha, previsao: tempo?.previsao ?? [], historico: tempo?.historico ?? {} });
+    v.promocoes = antigas;
   }
   v.comentario = comentarioFaturamento(v.ant);
   cacheAnalise.set(k, { em: Date.now(), v }); if (cacheAnalise.size > 5) cacheAnalise.delete(cacheAnalise.keys().next().value);
   return v;
+}
+
+/**
+ * Junta as sugestões do motor novo (com botão) com as ideias antigas (só texto), sem repetir assunto:
+ * - ideia antiga sobre um produto que já tem sugestão com botão sai (o motor novo fez a conta completa e não pode haver conselho contraditório);
+ * - o combo antigo sai se o motor novo já sugeriu um combo;
+ * - calor, chuva e fichas técnicas: fica só uma versão (a nova, que é mais completa);
+ * - título igual: fica o primeiro.
+ * As antigas que sobram viram "comentários": aparecem depois das sugestões com botão e dos avisos.
+ */
+export function juntarSugestoes(novas = [], antigas = []) {
+  const nomes = novas.flatMap((s) => (s.acao ? s.nomes ?? [] : []));
+  const titulos = new Set(novas.map((s) => s.titulo));
+  const temNova = (re) => novas.some((s) => re.test(s.titulo));
+  const fica = antigas.filter((a) => {
+    if (titulos.has(a.titulo)) return false;
+    if (nomes.some((n) => n && a.titulo.includes(n))) return false;
+    if (/Combo/.test(a.titulo) && novas.some((s) => s.tipo === 'combo')) return false;
+    if (/Calor/.test(a.titulo) && temNova(/Calor/)) return false;
+    if (/Chuva/.test(a.titulo) && temNova(/Chuva/)) return false;
+    if (/fichas técnicas|Poucos dados/.test(a.titulo) && temNova(/fichas técnicas|Poucos dados/)) return false;
+    if (/dia mais fraco/.test(a.titulo) && temNova(/mais fraco/)) return false;
+    return true;
+  }).map((a) => ({ ...a, id: 'antiga:' + a.titulo, comentario: true }));
+  const comBotao = novas.filter((s) => s.acao), resto = novas.filter((s) => !s.acao);
+  return [...comBotao, ...resto, ...fica];
 }
 
 const brl = (n) => 'R$ ' + n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
