@@ -268,7 +268,7 @@ export function gerarSugestoes(d) {
       if (melhor && melhor.ganho >= 15) {
         const conf = confiancaDe(el), queda = pct((1 - melhor.m) * 100);
         candidatos.push({ score: melhor.ganho * 0.6 + melhor.pess * 0.4 - (conf === 'baixa' ? 10 : 0), produto_id: p.id, sug: {
-          id: `preco:${p.id}:${melhor.P1}`, tipo: 'preco', confianca: conf, ganho_semana: r2(melhor.ganho), ganho_faixa: [r2(melhor.pess), r2(melhor.otim)],
+          id: `preco:${p.id}:${melhor.P1}`, tipo: 'preco', nomes: [p.nome], confianca: conf, ganho_semana: r2(melhor.ganho), ganho_faixa: [r2(melhor.pess), r2(melhor.otim)],
           titulo: `💲 ${p.nome}: de ${brl(p.preco)} para ${brl(melhor.P1)}`,
           texto: `Vende ${um(semanal)} por semana${margem < 0.55 ? ` com margem de só ${pct(margem * 100)}%` : ''}. ${el.fonte === 'dados' ? 'Nas vendas do bar, a venda deste produto muda pouco com o preço' : `Pelo padrão de ${el.grupo}, a venda muda pouco com um aumento pequeno`}: com ${brl(melhor.P1 - p.preco)} a mais, mesmo que a venda caia uns ${Math.max(1, queda)}%, sobra mais dinheiro. Lucro estimado: +${reais(melhor.ganho)} por semana (entre ${reais(melhor.pess)} e ${reais(melhor.otim)}). Se a venda cair mais que isso, é só desfazer.`,
           acao: { tipo: 'preco', produto_id: p.id, preco_de: p.preco, preco: melhor.P1 },
@@ -306,7 +306,7 @@ export function gerarSugestoes(d) {
       if (vistos.has(A.id + '-' + B.id) || vistos.size >= 1) continue;
       vistos.add(A.id + '-' + B.id);
       candidatos.push({ score: ganho * 0.5, produto_id: null, sug: {
-        id: `combo:${A.id}-${B.id}:${Pc}`, tipo: 'combo', confianca: 'media', ganho_semana: r2(ganho), ganho_faixa: [r2(ganho * 0.4), r2(ganho * 1.5)],
+        id: `combo:${A.id}-${B.id}:${Pc}`, tipo: 'combo', nomes: [A.nome, B.nome], confianca: 'media', ganho_semana: r2(ganho), ganho_faixa: [r2(ganho * 0.4), r2(ganho * 1.5)],
         titulo: `🤝 Combo ${A.nome} + ${B.nome} por ${brl(Pc)}`,
         texto: `${A.nome} está em ${um(nA)} pedidos por semana, mas só ${pct(r * 100)}% deles levam ${B.nome}, que tem margem de ${pct(((B.preco - B.custo) / B.preco) * 100)}%. Separados custam ${brl(A.preco + B.preco)}; o combo por ${brl(Pc)} ainda deixa ${brl(Pc - A.custo - B.custo)} de lucro. Se ${pct(alvo * 100)}% passarem a levar os dois, ganho de +${reais(ganho)} por semana, já descontando quem compraria os dois de qualquer jeito.`,
         acao: { tipo: 'combo', nome: `Combo ${A.nome} + ${B.nome}`.slice(0, 80), preco: Pc, itens: [{ produto_id: A.id, quantidade: 1 }, { produto_id: B.id, quantidade: 1 }] },
@@ -318,7 +318,7 @@ export function gerarSugestoes(d) {
   const custos = new Map((d.produtos ?? []).filter((p) => p.custo > 0).map((p) => [p.id, p.custo]));
   for (const a of avaliarPromocoes(d.promos ?? [], d.vendasPromo ?? [], custos, new Set(dias.map((x) => x.dia)))) {
     if (a.ganhoSemana <= -10) candidatos.push({ score: -a.ganhoSemana + 20, produto_id: a.produto_id, sug: {
-      id: `pausar:${a.promocao_id}`, tipo: 'pausar', confianca: a.nDepois >= 6 ? 'alta' : 'media', ganho_semana: r2(-a.ganhoSemana), ganho_faixa: null,
+      id: `pausar:${a.promocao_id}`, tipo: 'pausar', nomes: [a.nome], confianca: a.nDepois >= 6 ? 'alta' : 'media', ganho_semana: r2(-a.ganhoSemana), ganho_faixa: null,
       titulo: `⛔ A promoção de ${a.nome} está dando prejuízo`,
       texto: `Nos ${a.nDepois} dias de promoção (${brl(a.preco)}) saíram ${um(a.qDep)} por dia no horário dela, contra ${um(a.qAnt)} antes, a preço cheio. O lucro caiu ${reais(-a.ganhoSemana)} por semana${a.previsto != null ? ` (a previsão era +${reais(a.previsto)})` : ''}: o desconto não trouxe gente suficiente. Pausar devolve esse dinheiro.`,
       acao: { tipo: 'pausar', promocao_id: a.promocao_id },
@@ -352,7 +352,99 @@ export function gerarSugestoes(d) {
   if (!prods.length) cuidados.push({ id: 'info:semficha', tipo: 'info', titulo: 'Sem fichas técnicas para analisar', texto: 'Para calcular promoções pelo lucro é preciso o custo de cada produto (ficha técnica) e pelo menos 3 vendas por produto.' });
   if (!escolhidos.length && prods.length) cuidados.unshift({ id: 'info:nada', tipo: 'info', titulo: 'Nenhuma promoção daria lucro agora', texto: 'O sistema testou descontos de 5% a 30% em cada produto, nos horários e dias fracos, e nenhum se paga com o movimento atual. Às vezes a melhor promoção é não fazer promoção.' });
 
-  return [...escolhidos, ...extrasOut.slice(0, 1), ...cuidados.slice(0, 3)];
+  // ordem na tela: primeiro o que tem botão (dinheiro na mesa), depois os avisos, depois os comentários dos números
+  const comentarios = comentariosDosNumeros({ ...d, dias, semanas, prods, historico: hist, escolhidos });
+  return [...escolhidos, ...extrasOut.slice(0, 2), ...cuidados.slice(0, 4), ...comentarios];
+}
+
+/**
+ * Comentários dos números (sem botão): leitura do que aconteceu nas últimas 8 semanas, em frases curtas.
+ * Cada comentário só aparece quando o dado é forte o bastante para valer a leitura (nada de "a diferença é pequena").
+ * Recebe o mesmo `d` do motor, mais `prods` (já filtrados com custo), `semanas` e `escolhidos` (para não repetir produto).
+ */
+export function comentariosDosNumeros(d) {
+  const out = [], prods = d.prods ?? [], dias = d.dias ?? [], semanas = d.semanas ?? 1;
+  const comBotao = new Set((d.escolhidos ?? []).flatMap((s) => s.nomes ?? []));
+
+  // 1) Carro-chefe de lucro e concentração: de onde vem o dinheiro
+  const porLucro = prods.map((p) => ({ ...p, lucro: p.qtd * (p.preco - p.custo) })).sort((a, b) => b.lucro - a.lucro);
+  const lucroTotal = porLucro.reduce((s, p) => s + p.lucro, 0);
+  if (porLucro.length >= 5 && lucroTotal > 0) {
+    const top = porLucro[0], top5 = porLucro.slice(0, 5).reduce((s, p) => s + p.lucro, 0);
+    out.push({ id: 'dado:carro-chefe', tipo: 'dado', titulo: `🏆 ${top.nome} é o carro-chefe do lucro`,
+      texto: `Deixou ${reais(top.lucro)} de lucro bruto em 8 semanas (${pct((top.lucro / lucroTotal) * 100)}% do lucro dos produtos com ficha).${porLucro.length >= 8 ? ` Os 5 primeiros somam ${pct((top5 / lucroTotal) * 100)}% de ${porLucro.length} produtos` : ''}: nunca pode faltar estoque deles, e o garçom deve oferecer primeiro.` });
+  }
+
+  // 2) Em alta e em queda: últimas 4 semanas contra as 4 anteriores (só produto com venda razoável)
+  const fim = dias.map((x) => x.dia).sort().at(-1);
+  if (fim) {
+    const corte = somarDia(fim, -27), inicio = somarDia(fim, -55);
+    const vol = new Map();
+    for (const x of d.diasProd ?? []) {
+      if (x.dia < inicio) continue;
+      const v = vol.get(x.produto_id) ?? { rec: 0, ant: 0 };
+      if (x.dia >= corte) v.rec += x.qtd; else v.ant += x.qtd;
+      vol.set(x.produto_id, v);
+    }
+    const nome = new Map((d.produtos ?? []).map((p) => [p.id, p.nome]));
+    const variacoes = [...vol.entries()].filter(([, v]) => v.ant >= 10 && v.rec + v.ant >= 25).map(([id, v]) => ({ id, nome: nome.get(id), v: (v.rec / v.ant - 1) * 100, ...v })).filter((x) => x.nome);
+    const sobe = variacoes.filter((x) => x.v >= 30).sort((a, b) => b.v - a.v)[0], cai = variacoes.filter((x) => x.v <= -30).sort((a, b) => a.v - b.v)[0];
+    if (sobe) out.push({ id: `dado:sobe:${sobe.id}`, tipo: 'dado', titulo: `📈 ${sobe.nome} está em alta: +${pct(sobe.v)}%`, texto: `Vendeu ${um(sobe.rec)} nas últimas 4 semanas contra ${um(sobe.ant)} nas 4 anteriores. Reforce o estoque e os insumos dele${comBotao.has(sobe.nome) ? '' : '; com a procura subindo, não é hora de dar desconto nele'}.` });
+    if (cai) out.push({ id: `dado:cai:${cai.id}`, tipo: 'cuidado', titulo: `📉 ${cai.nome} caiu ${pct(-cai.v)}%`, texto: `Vendeu ${um(cai.rec)} nas últimas 4 semanas contra ${um(cai.ant)} nas 4 anteriores. Vale conferir se faltou insumo, se o preço mudou ou se a receita/apresentação piorou, e segurar a compra dos insumos dele até entender.` });
+  }
+
+  // 3) Melhor e pior dia da semana (média de faturamento)
+  const porDow = new Map();
+  for (const x of dias) { const k = dowDe(x.dia); if (k === 1) continue; (porDow.get(k) ?? porDow.set(k, []).get(k)).push(x.fat); }
+  const mds = [...porDow.entries()].filter(([, l]) => l.length >= 2).map(([k, l]) => ({ k, m: media(l) })).sort((a, b) => b.m - a.m);
+  if (mds.length >= 4) {
+    const a = mds[0], b = mds.at(-1);
+    out.push({ id: 'dado:dias', tipo: 'dado', titulo: `📅 ${NOME_DIA[a.k][0].toUpperCase() + NOME_DIA[a.k].slice(1)} é o dia mais forte; ${NOME_DIA[b.k]}, o mais fraco`,
+      texto: `Média de ${reais(a.m)} por ${NOME_DIA[a.k]} contra ${reais(b.m)} por ${NOME_DIA[b.k]} (${um(a.m / Math.max(1, b.m))} vezes). Escala e compras devem seguir essa curva: equipe cheia e estoque reforçado no dia forte; no fraco, promoção de horário e evento (sinuca, música) para criar hábito.` });
+  }
+
+  // 4) Horário de pico (vendas com hora registrada)
+  const porHora = new Map(); for (const c of d.grade ?? []) porHora.set(c.hora, (porHora.get(c.hora) ?? 0) + c.fat);
+  const horas = [...porHora.entries()].filter(([, f]) => f > 0).sort((a, b) => b[1] - a[1]);
+  const totH = horas.reduce((s, [, f]) => s + f, 0);
+  if (horas.length >= 4 && totH > 0) {
+    const [h1, f1] = horas[0], [h2, f2] = horas[1];
+    const [a, b] = ordH(h1) < ordH(h2) ? [h1, h2] : [h2, h1];   // em ordem do turno (a madrugada vem depois das 23h)
+    const juntas = ordH(b) - ordH(a) === 1;                      // horas vizinhas viram faixa; separadas, "Xh e Yh"
+    out.push({ id: 'dado:pico', tipo: 'dado', titulo: juntas ? `⏰ Pico das ${a}h às ${(b + 1) % 24}h` : `⏰ Picos às ${a}h e às ${b}h`,
+      texto: `As duas horas mais fortes (${h1}h e ${h2}h) fazem ${pct(((f1 + f2) / totH) * 100)}% do faturamento. Nesse horário ninguém da equipe deve estar repondo estoque nem fazendo produção: gelo, limão cortado e copos prontos antes.` });
+  }
+
+  // 5) Chuva: o que a chuva fez com o movimento (histórico real de clima)
+  const hist = d.historico ?? {}, comTempo = dias.filter((x) => hist[x.dia]?.mm != null);
+  const chuvosos = comTempo.filter((x) => hist[x.dia].mm >= 5).map((x) => x.fat), secos = comTempo.filter((x) => hist[x.dia].mm < 1).map((x) => x.fat);
+  if (chuvosos.length >= 3 && secos.length >= 3) {
+    const v = pct((media(chuvosos) / media(secos) - 1) * 100), chuvaHoje = (d.previsao?.[0]?.chuva ?? 0) >= 60;
+    if (Math.abs(v) >= 8) out.push({ id: 'dado:chuva', tipo: 'dado', titulo: `🌧️ Chuva ${v < 0 ? 'derruba' : 'não derruba'} o movimento: ${v > 0 ? '+' : ''}${v}%`,
+      texto: `Em ${chuvosos.length} dias de chuva (5 mm ou mais) a média foi ${reais(media(chuvosos))}, contra ${reais(media(secos))} em ${secos.length} dias secos.${chuvaHoje && v < 0 ? ' Hoje a previsão é de chuva: compre menos perecível, reforce o delivery e o petisco quente.' : ''}` });
+  }
+
+  // 6) Quem "puxa" consumo: o produto cujo pedido vem com mais coisa junto (ótima porta de entrada)
+  const extras = d.extras ?? {};
+  const puxa = prods.filter((p) => (d.cesta?.porProduto?.[p.id] ?? 0) / semanas >= 2 && extras[p.id] > 0).sort((a, b) => extras[b.id] - extras[a.id])[0];
+  if (puxa) out.push({ id: `dado:puxa:${puxa.id}`, tipo: 'dado', titulo: `🧲 ${puxa.nome} puxa o resto do pedido`,
+    texto: `Quem pede ${puxa.nome} gasta em média mais ${reais(extras[puxa.id])} em outras coisas no mesmo pedido, o maior valor da casa. É o produto certo para chamar gente (cardápio, Instagram, sugestão do garçom), mesmo com margem menor.` });
+
+  // 7) Candidatos a sair do cardápio: vendem pouco E deixam pouco (o "cão" da engenharia de cardápio)
+  if (prods.length >= 8) {
+    const giroMed = media(prods.map((p) => p.qtd)), margens = prods.map((p) => (p.preco - p.custo) / p.preco).sort((a, b) => a - b), mMed = margens[Math.floor(margens.length / 2)];
+    const caes = prods.filter((p) => p.qtd < giroMed * 0.4 && (p.preco - p.custo) / p.preco < mMed && !comBotao.has(p.nome)).sort((a, b) => a.qtd - b.qtd).slice(0, 3);
+    if (caes.length) out.push({ id: 'dado:caes', tipo: 'cuidado', titulo: `🧹 Pensar em tirar do cardápio: ${caes.map((p) => p.nome).join(', ')}`,
+      texto: `Vendem pouco (${caes.map((p) => um(p.qtd / semanas)).join(', ')} por semana) e deixam menos margem que a média da casa. Cada item parado prende insumo no estoque e deixa o cardápio mais lento de ler. Ou sobe o preço, ou troca por algo novo, ou sai.` });
+  }
+
+  // 8) CMV médio da casa: termômetro geral
+  if (d.margemCasa != null && prods.length >= 5) {
+    const cmv = pct((1 - d.margemCasa) * 100);
+    out.push({ id: 'dado:cmv', tipo: cmv > 38 ? 'cuidado' : 'dado', titulo: `🧮 CMV médio da casa: ${cmv}%`,
+      texto: `De cada R$ 100 vendidos, R$ ${cmv} vão no custo dos produtos (pela ficha técnica). ${cmv > 38 ? 'Está acima do que bares costumam buscar (uns 30% a 35%): olhe primeiro os itens que mais vendem com margem baixa.' : cmv < 25 ? 'Está baixo, ótimo: confira se as fichas estão completas (insumo esquecido deixa o custo menor do que é).' : 'Está numa faixa saudável para bar.'}` });
+  }
+  return out;
 }
 
 function montarPromo(p, w, b, el, conf, st, hoje, q0, halo) {
@@ -361,7 +453,7 @@ function montarPromo(p, w, b, el, conf, st, hoje, q0, halo) {
   const onde = w.clima ? `${w.clima === 'gelado' ? '☀️' : '🧥'} ${w.nome}` : w.nome;
   const prazo = w.data ? (w.data === hoje ? 'só hoje' : 'só amanhã') : `por ${DURACAO_TESTE / 7} semanas (o sistema mede e avisa se não der certo)`;
   return {
-    id: `promocao:${p.id}:${w.chave}:${b.P1}`, tipo: 'promocao', confianca: conf, ganho_semana: r2(b.ganho), ganho_faixa: [r2(b.faixa[0]), r2(b.faixa[1])], por_dia: !w.porSemana,
+    id: `promocao:${p.id}:${w.chave}:${b.P1}`, tipo: 'promocao', nomes: [p.nome], confianca: conf, ganho_semana: r2(b.ganho), ganho_faixa: [r2(b.faixa[0]), r2(b.faixa[1])], por_dia: !w.porSemana,
     titulo: `⚡ ${p.nome} a ${brl(b.P1)} — ${onde}`,
     texto: `${p.nome} sai ${um(q0)} ${unidade} ${w.dias || w.h1 != null ? 'nesse horário' : ''} a ${brl(p.preco)} e deixa ${brl(p.preco - p.custo)} por unidade. Com ${b.d}% de desconto ainda sobram ${brl(b.P1 - p.custo)}. Para empatar, a venda precisa subir ${pct(b.empate * 100)}%; a estimativa é +${pct((b.m - 1) * 100)}% (${sens})${w.fraca && halo > 0 ? ', e quem vem pela promoção pede outras coisas' : ''}. Lucro estimado: +${reais(b.ganho)} ${unidade} (entre ${reais(b.faixa[0])} e ${reais(b.faixa[1])}).${w.fraca && !w.clima ? ' No horário cheio o preço continua normal: o desconto não canibaliza o pico.' : ''}${st ? ` Ainda gira ${st.insumo}, que tem ${brl(st.valor)} parados no estoque.` : ''} Vale ${prazo}.`.replace(/\s+/g, ' '),
     acao: { tipo: 'promocao', produto_id: p.id, preco: b.P1, ...janelaPromo(w, hoje) },

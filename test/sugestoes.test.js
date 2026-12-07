@@ -189,3 +189,20 @@ test('tela do Início tem o botão Implementar e chama as rotas', () => {
   const i = readFileSync(arq('../public/inicio.html'), 'utf8');
   assert.match(i, /Implementar promoção/); assert.match(i, /\/api\/inicio\/sugestoes\/aplicar/); assert.match(i, /\/api\/inicio\/sugestoes\/desfazer/); assert.match(i, /Desfazer/);
 });
+
+test('comentários dos números: carro-chefe, dias, pico, quem puxa o pedido e CMV', async () => {
+  const r = gerarSugestoes(cenario());
+  for (const id of ['dado:carro-chefe', 'dado:dias', 'dado:pico', 'dado:cmv']) assert.ok(r.some((x) => x.id === id), id);
+  assert.match(r.find((x) => x.id === 'dado:pico').titulo, /21h às 23h/);
+  assert.ok(r.some((x) => x.id.startsWith('dado:puxa:')));
+  assert.ok(r.findIndex((x) => !x.acao) > r.findLastIndex((x) => x.acao), 'com botão primeiro, comentários depois');
+});
+
+test('juntar: ideias antigas viram comentários sem repetir produto, combo, calor nem título', async () => {
+  const { juntarSugestoes } = await import('../src/inicio.js');
+  const novas = [{ id: 'promocao:1', tipo: 'promocao', titulo: '⚡ Chope a R$ 10', nomes: ['Chope'], acao: { tipo: 'promocao' } }, { id: 'combo:x', tipo: 'combo', titulo: '🤝 Combo A + B', nomes: ['A', 'B'], acao: { tipo: 'combo' } }, { id: 'dado:calor', tipo: 'dado', titulo: '🌡️ Calor ajuda: +12%' }];
+  const antigas = [{ tipo: 'promocao', titulo: '💡 Empurre Chope', texto: 'x' }, { tipo: 'promocao', titulo: '🤝 Combo: C + D', texto: 'x' }, { tipo: 'dado', titulo: '🌡️ Calor ajuda', texto: 'x' }, { tipo: 'promocao', titulo: '🍻 Happy hour das 18h às 20h', texto: 'x' }];
+  const r = juntarSugestoes(novas, antigas);
+  assert.deepEqual(r.map((x) => x.titulo), ['⚡ Chope a R$ 10', '🤝 Combo A + B', '🌡️ Calor ajuda: +12%', '🍻 Happy hour das 18h às 20h']);
+  assert.equal(r.at(-1).comentario, true); assert.equal(r.at(-1).acao, undefined);
+});

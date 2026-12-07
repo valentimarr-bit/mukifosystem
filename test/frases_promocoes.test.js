@@ -26,20 +26,21 @@ test('365 frases (uma por dia do ano), todas diferentes e curtas, mais a do dia 
   assert.equal(F.doDia('2027-03-01'), F.MESES[2][0]);
 });
 
-test('roda: sequência, segunda (bar fechado) não quebra, falta recomeça sem perder o melhor, corda sobe', () => {
+test('roda: sequência, segunda (bar fechado) não quebra, falta recomeça sem perder o melhor, nível da escola de samba sobe', () => {
   let r = F.registrar(null, '2026-12-01');   // terça
   assert.equal([r.estado.seq, r.estado.total, r.primeiraDoDia].join(), '1,1,true');
-  assert.equal(F.cordaDe(1).nome, 'Crua');
+  assert.equal(F.nivelDe(1).nome, 'Componente da ala');
   assert.equal(F.registrar(r.estado, '2026-12-01').primeiraDoDia, false, 'abrir de novo no mesmo dia não soma');
   r = F.registrar(r.estado, '2026-12-02'); r = F.registrar(r.estado, '2026-12-03');
-  assert.equal(r.estado.seq, 3); assert.equal(r.subiu, true); assert.equal(F.cordaDe(3).nome, 'Amarela');
+  assert.equal(r.estado.seq, 3); assert.equal(r.subiu, true); assert.equal(F.nivelDe(3).nome, 'Ritmista');
   r = F.registrar(r.estado, '2026-12-04'); r = F.registrar(r.estado, '2026-12-05'); r = F.registrar(r.estado, '2026-12-06');   // dom
   r = F.registrar(r.estado, '2026-12-08');   // terça: a segunda não conta
-  assert.equal(r.estado.seq, 7); assert.equal(F.cordaDe(7).nome, 'Laranja'); assert.equal(r.subiu, true);
+  assert.equal(r.estado.seq, 7); assert.equal(F.nivelDe(7).nome, 'Passista'); assert.equal(r.subiu, true);
   r = F.registrar(r.estado, '2026-12-10');   // pulou a quarta
   assert.equal(r.estado.seq, 1); assert.equal(r.estado.melhor, 7); assert.equal(r.estado.total, 8);
   assert.equal(F.registrar({ ultimo: '2026-12-07', seq: 4, melhor: 4, total: 4 }, '2026-12-08').estado.seq, 5, 'abriu na segunda e na terça: segue');
-  assert.equal(F.proxima(7).nome, 'Azul'); assert.equal(F.proxima(300), null);
+  assert.equal(F.proxima(7).nome, 'Puxador de samba'); assert.equal(F.nivelDe(200).nome, 'Velha Guarda'); assert.equal(F.cordaDe, F.nivelDe, 'nome antigo continua');
+  assert.ok(!F.MESES.flat().some((f) => /capoeira|berimbau|ginga|corda/i.test(f)), 'nada de capoeira nas frases'); assert.equal(F.proxima(300), null);
 });
 
 test('roda: guarda por pessoa no aparelho e o turno da madrugada conta o dia anterior', () => {
