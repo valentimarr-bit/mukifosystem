@@ -1,5 +1,9 @@
 # Andamento
 
+## 2026-12-07 — Sinuquinha, o joguinho do caixa (branch `sinuquinha-do-caixa`)
+- Feito: `public/sinuquinha.html` (jogo inteiro num arquivo, sem API nem banco; placar e ajustes no `localStorage` do aparelho: `sinuca-rec`, `sinuca-placar`, `sinuca-look`, `sinuca-fis`, `sinuca-maluca`). Entrada no `menu.js` (🎱 Jogos → 🎮 Sinuquinha, `modulos: []`, todos veem). Física com deslize → rolamento, giro (seguida/puxada/lateral), 7 formatos de mesa, 2 jogadores, Mesa maluca. A página recalcula o tamanho da mesa quando a barra ☰ Menu entra em cima. Manual e alterações atualizados.
+- Próximo (ideia do dono, não feito): ligar o jogo à gamificação dos gestores (XP, chefão da semana) e liberar o jogo só quando não houver pedido na fila.
+
 ## 2026-12-07 — sugestões inteligentes e botão Implementar (branch `sugestoes-inteligentes`)
 - Feito: `src/dominio/sugestoes.js` (motor puro: elasticidade por regressão log-log com encolhimento para a referência da categoria, `simular`/`melhorDesconto` com ponto de empate e faixa pessimista/otimista, janelas happy hour/dia fraco/clima, reajuste, combo pela cesta, `avaliarPromocoes`, estoque parado); `src/sugestoes.js` (consultas, `POST /api/inicio/sugestoes/aplicar` e `/desfazer`; o servidor recalcula a sugestão pelo id, a tela não manda preço); `migrations/0060` (`sugestao_aplicada`: desfazer e lucro previsto); `public/inicio.html` (selos de ganho/confiança, botão, Ui.confirmar, Desfazer). Se o motor falhar, o Início volta para `sugerirPromocoes` antigo. Teste: `test/sugestoes.test.js`.
 - Próximo: medir também os reajustes de preço aplicados (hoje só as promoções são avaliadas); mostrar um histórico "previsto × real" das sugestões aplicadas.
