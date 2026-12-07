@@ -19,6 +19,7 @@ window.Menu = (() => {
     { rotulo: '🧾 Notas fiscais', emoji: '🧾', href: '/fiscal.html', modulos: ['financeiro'] },
     { rotulo: '🎱 Mesas de sinuca', emoji: '🎱', href: '/mesas.html', modulos: ['campeonato'] },
     { rotulo: '🏆 Campeonato', emoji: '🏆', href: '/torneio.html', modulos: ['campeonato'] },
+    { rotulo: '🎮 Sinuquinha (joguinho)', emoji: '🎮', href: '/sinuquinha.html', modulos: [] },
     { rotulo: '📈 Relatório de vendas', emoji: '📈', href: '/relatorios.html#vendas', modulos: ['desempenho', 'financeiro'] },
     { rotulo: '🍹 Vendas por produto', emoji: '🍹', href: '/relatorios.html#produtos', modulos: ['desempenho', 'financeiro'] },
     { rotulo: '🧭 Relatório gerencial', emoji: '🧭', href: '/relatorios.html#gerencial', modulos: ['desempenho', 'financeiro'] },
@@ -32,7 +33,7 @@ window.Menu = (() => {
     ['🍸 Vender', ['/venda.html', '/salao.html', '/producao.html', '/canais.html', '/impressao.html', '/telao.html']],
     ['📦 Estoque e compras', ['/atividades.html', '/compras/', '/gestao.html']],
     ['💰 Dinheiro e clientes', ['/gestao.html#financeiro', '/gestao.html#desempenho', '/pix.html', '/fiscal.html', '/gestao.html#clientes']],
-    ['🎱 Jogos', ['/mesas.html', '/torneio.html']],
+    ['🎱 Jogos', ['/mesas.html', '/torneio.html', '/sinuquinha.html']],
     ['📑 Relatórios', ['/relatorios.html#vendas', '/relatorios.html#produtos', '/relatorios.html#gerencial']],
     ['⚙️ Sistema', ['/gestao.html#sistema', '/manual.html', '/gestao.html#conta']],
   ];

@@ -71,6 +71,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 | Fila da sinuca (cliente) | `/sinuca.html` | clientes |
 | Placar da sinuca (Hall da Fama, TV do bar) | `/placar.html` | todos, sem login |
 | Mesas e fila (equipe) | `/mesas.html` | equipe |
+| Sinuquinha (joguinho do caixa) | `/sinuquinha.html` | equipe, nas horas paradas |
 | Pagamentos | `/pagamentos.html` | financeiro |
 | Monitor de Pix | `/pix.html` | financeiro |
 | Notas fiscais | `/fiscal.html` | financeiro |
@@ -391,6 +392,13 @@ Todo cliente começa com 100 pontos. Perde: chamado que não aparece (−15), de
 ### Para a equipe (`/mesas.html`)
 - **Marcar a localização do bar:** fique no meio do salão e toque **Usar minha localização como a do bar**. Sem isso a fila não abre para clientes. Ajuste o raio permitido e o tempo para chegar.
 - Criar, desativar e **liberar** mesas; remover pessoas da fila; **penalizar** ou **perdoar** a conduta de um cliente; ligar e desligar a fila.
+
+### Sinuquinha, o joguinho do caixa (`/sinuquinha.html`)
+Joguinho de sinuca para passar o tempo quando o bar está parado. Abra pelo **☰ Menu → 🎱 Jogos → 🎮 Sinuquinha (joguinho)**. Não mexe em nada do sistema e não guarda nada no servidor: placar e ajustes ficam só no aparelho.
+- **Mirar:** toque na mesa para onde quer jogar; ◀ ▶ ajustam fino (toque = passo pequeno, segurando acelera).
+- **Força:** a barra embaixo da mesa. **Giro:** toque na bolinha branca ao lado do TACAR (em cima = seguida, embaixo = puxada, nos lados = efeito); volta ao centro a cada tacada. Depois toque em **TACAR**.
+- **Botão ⚙️ do jogo** (ao lado de Tacadas): 1 ou 2 jogadores, girar a mesa, tela cheia, reiniciar, **🎲 Mesa maluca** (a mesa muda de formato e tamanho a cada tacada), **Personalizar mesa** (formato, tamanho, caçapas, bolas, cores), **Placar** (nomes, vitórias e últimas 30 partidas) e **Ajustes da física** (quanto a bola corre, elasticidade das tabelas, força máxima, mostrar ou esconder a mira).
+- Com 2 jogadores: quem encaçapa joga de novo; quem erra ou mata a branca passa a vez.
 
 ## 9. Pagamentos e Monitor de Pix {modulo=financeiro}
 
