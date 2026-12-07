@@ -1,5 +1,9 @@
 # Andamento
 
+## 2026-12-07 — sugestões inteligentes e botão Implementar (branch `sugestoes-inteligentes`)
+- Feito: `src/dominio/sugestoes.js` (motor puro: elasticidade por regressão log-log com encolhimento para a referência da categoria, `simular`/`melhorDesconto` com ponto de empate e faixa pessimista/otimista, janelas happy hour/dia fraco/clima, reajuste, combo pela cesta, `avaliarPromocoes`, estoque parado); `src/sugestoes.js` (consultas, `POST /api/inicio/sugestoes/aplicar` e `/desfazer`; o servidor recalcula a sugestão pelo id, a tela não manda preço); `migrations/0060` (`sugestao_aplicada`: desfazer e lucro previsto); `public/inicio.html` (selos de ganho/confiança, botão, Ui.confirmar, Desfazer). Se o motor falhar, o Início volta para `sugerirPromocoes` antigo. Teste: `test/sugestoes.test.js`.
+- Próximo: medir também os reajustes de preço aplicados (hoje só as promoções são avaliadas); mostrar um histórico "previsto × real" das sugestões aplicadas.
+
 ## 2026-12-06 — conferência das telas: menu em cima à esquerda (branch `menu-canto`)
 - Feito: conferidas as 28 telas a 390 px (barra presente, ☰ Menu em x=12/y=8, sem rolagem lateral, sem flutuante). `menu.js` prende a barra no topo quando o `body` é flex/grid (tap, confirmar-email) e remove `#mkFab`/`#mkBtnVisual` deixados por script antigo em cache. `_headers`: `menu.js`, `tema.js`, `entrar.js`, `ui.js` com `no-cache`.
 

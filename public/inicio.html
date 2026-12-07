@@ -34,6 +34,15 @@
     .promos .ideia b { display: block; font-size: 17px; margin-bottom: 2px; }
     .promos .ideia.cuidado b { color: #f5a623; }
     .promos .ideia.info b, .promos .ideia.dado b { color: var(--mut); }
+    .promos .ideia .selos { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; }
+    .promos .selo { font-size: 14px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--mut); }
+    .promos .selo.ganho { background: #1f3a24; color: #b8f2c6; border-color: #2e9e5b; font-weight: 700; }
+    .promos .selo.perda { background: #3a1f1f; color: #f2b8b8; border-color: #d9534f; font-weight: 700; }
+    .promos .implementar { display: block; width: 100%; min-height: 52px; margin-top: 10px; border: 0; border-radius: 12px; background: #f5a623; color: #000; font: inherit; font-weight: 800; font-size: 18px; cursor: pointer; }
+    .promos .implementar:disabled { opacity: .6; cursor: wait; }
+    .promos .feito { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #1f3a24; color: #b8f2c6; font-weight: 600; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .promos .feito button { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #b8f2c6; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    .promos .falhou { margin-top: 8px; color: #f2b8b8; }
     .falta { padding: 14px 18px; border-radius: 16px; margin: 0 0 16px; background: var(--aviso-bg, #3a2a10); color: var(--aviso-txt, #ffd9a0); border: 1px solid #f5a62366; font-size: 17px; }
     .falta b { font-size: 19px; display: block; margin-bottom: 4px; }
     .falta a { color: inherit; font-weight: 700; display: inline-block; margin-top: 8px; min-height: 44px; line-height: 44px; }
@@ -110,8 +119,36 @@
           el.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:19px">🎯 Meta de hoje</b><span>${brl(m.vendido)} de ${brl(m.meta)} · <b>${m.pct}%</b></span></div><div style="height:14px;border-radius:8px;background:var(--input,#333);margin:10px 0;overflow:hidden"><div style="height:100%;width:${w}%;background:${m.pct >= 100 ? '#2e9e5b' : '#f5a623'}"></div></div><div>${m.medalha ? `<span style="font-size:26px">${m.medalha.icone}</span> <b>${esc(m.medalha.texto)}</b>` : '<span class="mut">Bora! A meta é a média das últimas semanas.</span>'}${m.sequencia >= 2 ? ` · 🔥 <b>${m.sequencia} semanas seguidas crescendo</b>` : ''}</div>`; }
         if (d.promocoes?.length) {
           const el = document.getElementById('promos');
-          el.innerHTML = '<h3>💡 Ideias de promoção</h3><p class="mut" style="margin:0 0 4px">Calculadas dos últimos 56 dias: lucro e giro de cada produto, dias e horários fracos e o clima. Quem decide é você.</p>'
-            + d.promocoes.map((p) => `<div class="ideia ${esc(p.tipo)}"><b>${esc(p.titulo)}</b>${esc(p.texto)}</div>`).join('');
+          const BOTAO = { promocao: '⚡ Implementar promoção', preco: '💲 Aplicar novo preço', combo: '🤝 Criar combo', pausar: '⛔ Pausar promoção' };
+          const CONF = { alta: 'confiança alta', media: 'confiança média', baixa: 'estimativa (pouco dado)' };
+          const reais = (n) => 'R$ ' + Math.round(Math.abs(n)).toLocaleString('pt-BR');
+          el.innerHTML = '<h3>💡 Sugestões para lucrar mais</h3><p class="mut" style="margin:0 0 4px">Calculadas dos últimos 56 dias: lucro de cada produto, quanto a venda reage ao preço, horários e dias fracos, o que sai junto no mesmo pedido e o clima. Só aparece o que dá lucro na conta. Toda promoção tem prazo e o sistema mede o resultado.</p>'
+            + d.promocoes.map((p, i) => `<div class="ideia ${esc(p.tipo)}"><b>${esc(p.titulo)}</b>`
+              + (p.ganho_semana != null || p.confianca ? `<div class="selos">${p.ganho_semana != null ? `<span class="selo ${p.tipo === 'pausar' ? 'perda' : 'ganho'}">${p.tipo === 'pausar' ? 'recupera' : '+'}${reais(p.ganho_semana)} ${p.por_dia ? 'no dia' : 'por semana'}</span>` : ''}${p.confianca ? `<span class="selo">${esc(CONF[p.confianca] ?? p.confianca)}</span>` : ''}</div>` : '')
+              + esc(p.texto)
+              + (p.acao ? `<button class="implementar" data-sug="${i}">${BOTAO[p.acao.tipo] ?? 'Implementar'}</button><div data-res="${i}"></div>` : '') + '</div>').join('');
+          const tk = () => ({ 'content-type': 'application/json', authorization: 'Bearer ' + (window.Mukifo?.token?.() || '') });
+          const QUE = (a) => a.tipo === 'promocao' ? `Criar a promoção: ${brl(a.preco)}${a.dias ? ' ' + a.dias.split(',').map((k) => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][k]).join(', ') : ''}${a.hora_inicio ? ` das ${a.hora_inicio} às ${a.hora_fim}` : ''}, de ${new Date(a.data_inicio + 'T12:00').toLocaleDateString('pt-BR')} até ${new Date(a.data_fim + 'T12:00').toLocaleDateString('pt-BR')}?`
+            : a.tipo === 'preco' ? `Mudar o preço de ${brl(a.preco_de)} para ${brl(a.preco)} em todos os canais?`
+            : a.tipo === 'combo' ? `Criar o produto "${a.nome}" por ${brl(a.preco)}?` : 'Pausar esta promoção agora?';
+          el.querySelectorAll('[data-sug]').forEach((b) => b.addEventListener('click', async () => {
+            const s = d.promocoes[Number(b.dataset.sug)], res = el.querySelector(`[data-res="${b.dataset.sug}"]`);
+            if (!(await Ui.confirmar(BOTAO[s.acao.tipo].replace(/^\S+ /, '') + '?', QUE(s.acao) + ' Dá para desfazer depois.', 'Sim, implementar', s.acao.tipo === 'pausar'))) return;
+            b.disabled = true; b.textContent = 'Aplicando…';
+            try {
+              const r = await fetch('/api/inicio/sugestoes/aplicar', { method: 'POST', headers: tk(), body: JSON.stringify({ id: s.id }) });
+              const j = await r.json().catch(() => ({}));
+              if (!r.ok) throw new Error(j.erro || 'Não deu certo.');
+              b.remove();
+              res.innerHTML = `<div class="feito">✅ ${esc(j.mensagem)} <button data-desfazer="${j.aplicada}">Desfazer</button></div>`;
+              res.querySelector('button').addEventListener('click', async (ev) => {
+                ev.target.disabled = true;
+                const r2 = await fetch('/api/inicio/sugestoes/desfazer', { method: 'POST', headers: tk(), body: JSON.stringify({ aplicada: j.aplicada }) });
+                const j2 = await r2.json().catch(() => ({}));
+                res.innerHTML = r2.ok ? '<div class="feito">↩️ Desfeito. Tudo voltou como estava.</div>' : `<div class="falhou">${esc(j2.erro || 'Não deu para desfazer.')}</div>`;
+              });
+            } catch (e) { b.disabled = false; b.textContent = BOTAO[s.acao.tipo] ?? 'Implementar'; res.innerHTML = `<div class="falhou">${esc(e.message)}</div>`; }
+          }));
           el.hidden = false; document.getElementById('painel').hidden = false;
         }
         if (d.semanas) {

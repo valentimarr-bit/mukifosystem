@@ -7,6 +7,7 @@ import { marcasDoDia, feriadoValido, lerCalendario } from './dominio/calendario.
 import { carregarCalendario } from './previsao.js';
 import { periodo } from './desempenho.js';
 import { sugerirPromocoes, comentarioFaturamento } from './promocoes.js';
+import { calcularSugestoes, rotearSugestoes } from './sugestoes.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
@@ -68,7 +69,12 @@ async function analise(db, hoje, tempo) {
   if (c && Date.now() - c.em < 600000) return c.v;
   const per = await periodo(db, somarDia(hoje, -56), somarDia(hoje, -1));
   const v = { per, ant: await faturamentoAnterior(db, hoje, per.dias) };
-  v.promocoes = sugerirPromocoes({ hoje, produtos: per.produtos, dias: per.dias, hora: per.hora, cobertura_ficha_pct: per.cobertura_ficha_pct, sem_ficha: per.sem_ficha, previsao: tempo?.previsao ?? [], historico: tempo?.historico ?? {} });
+  try {   // motor novo: lucro estimado, elasticidade, janelas fracas, combos e botão Implementar
+    v.promocoes = await calcularSugestoes(db, { hoje, de: somarDia(hoje, -56), ate: somarDia(hoje, -1), base: per, tempo });
+  } catch (e) {   // se algo falhar, volta às ideias simples (sem botão): o Início nunca fica sem sugestão
+    console.log('sugestoes: ' + (e?.message ?? e));
+    v.promocoes = sugerirPromocoes({ hoje, produtos: per.produtos, dias: per.dias, hora: per.hora, cobertura_ficha_pct: per.cobertura_ficha_pct, sem_ficha: per.sem_ficha, previsao: tempo?.previsao ?? [], historico: tempo?.historico ?? {} });
+  }
   v.comentario = comentarioFaturamento(v.ant);
   cacheAnalise.set(k, { em: Date.now(), v }); if (cacheAnalise.size > 5) cacheAnalise.delete(cacheAnalise.keys().next().value);
   return v;
@@ -145,8 +151,15 @@ const acrescentar = (insight, extra) => (extra ? { ...insight, texto: insight.te
 export async function rotearInicio(request, env, url) {
   const eu = await usuarioLogado(request, env);
   if (!eu) return erro('Entre com seu nome e senha', 401);
-  if (request.method !== 'GET' || url.pathname !== '/api/inicio/resumo') return null;
   const ver = eu.papel === 'superadmin' || ['desempenho', 'financeiro', 'caixa'].some((m) => eu.modulos?.includes(m));   // faturamento só para quem já vê números
+  if (url.pathname.startsWith('/api/inicio/sugestoes/')) {
+    return rotearSugestoes(request, env, url, async () => {
+      if (!ver) return null;
+      const hoje = diaDoTurno();
+      return (await analise(env.DB, hoje, await clima(hoje, env))).promocoes;
+    }, () => cacheAnalise.clear());
+  }
+  if (request.method !== 'GET' || url.pathname !== '/api/inicio/resumo') return null;
   const hoje = diaDoTurno(), n = Math.min(12, Math.max(3, Number(url.searchParams.get('semanas')) || 6));
   const [tempo, semanas] = await Promise.all([clima(hoje, env), ver ? ultimasSemanas(env.DB, hoje, n) : null]);
   let metaHoje = null;
