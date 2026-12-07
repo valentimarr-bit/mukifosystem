@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-07 — **Sugestões para lucrar mais** no Início (troca as "Ideias de promoção"): lucro estimado em R$ por semana, confiança, ponto de empate, promoção só no happy hour/dia fraco, reajuste de preço, combo pelo que sai junto, clima, pausa de promoção que dá prejuízo e estoque parado. Botão **⚡ Implementar promoção** (e Aplicar preço, Criar combo, Pausar) aplica na hora, com **Desfazer**.
 - 2026-12-06 — **☰ Menu sempre em cima, à esquerda**: conferidas as 28 telas no celular. Tap (cobrança no celular) e Confirmar e-mail tinham o menu no meio da tela; agora fica preso em cima, à esquerda. Celular com versão antiga guardada não mostra mais os botões flutuantes antigos (☰ redondo e 🎨): o sistema tira na hora e os scripts deixam de ficar guardados velhos.
 - 2026-12-06 — **Relatórios** no ☰ Menu (grupo 📑 Relatórios): **Relatório de vendas**, **Vendas por produto** e **Relatório gerencial** com os atrasos no preparo por bebida, por pessoa e por horário, e os cancelamentos por motivo. O KDS passa a guardar quem começou o preparo e quem marcou cada item pronto. Novo atalho **⚙️ Configurações** no menu.
 - 2026-12-06 — **KDS: receita só ao começar**: na coluna RECEBIDO nenhum pedido mostra a receita, só os itens; ela aparece ao tocar em ▶ Começar a preparar (coluna EM PRODUÇÃO).

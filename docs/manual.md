@@ -179,10 +179,20 @@ No ☰ Menu, grupo **📑 Relatórios** (quem tem Desempenho ou Financeiro). Esc
 - **🧭 Relatório gerencial:** **atrasos no preparo**. Cada produto tem um **tempo de preparo** (cadastro do produto; quem não tem usa o padrão geral). O atraso conta do toque em **▶ Começar a preparar** no KDS até o item ficar pronto. Exemplo: caipirinha combinada em 15 minutos que saiu em 20 = 5 minutos de atraso. Mostra os atrasos **por bebida e prato**, **por pessoa** (quem estava logado no KDS), **por horário** e os 10 maiores atrasos, para decidir se é caso de treino (a receita) ou de organização (limão longe, equipamento fora do lugar, pouca gente no horário). Também traz os **cancelamentos por motivo** e a lista de produtos sem tempo de preparo cadastrado.
 - **⚙️ Configurações** também está no ☰ Menu, grupo ⚙️ Sistema: leva direto para Gestão › Sistema.
 
-### Início: frase do dia, roda e ideias de promoção
+### Início: frase do dia, roda e sugestões para lucrar mais
 Ao abrir o Início aparece a **frase do dia** (são 365, uma por dia) e a **Roda**: cada dia em que você abre o sistema soma na sua sequência, e a corda sobe como na capoeira (Crua, Amarela, Laranja, Azul, Verde, Roxa, Marrom, Vermelha). A segunda-feira, com o bar fechado, não quebra a sequência. A roda fica guardada no seu aparelho.
 
-Para quem vê números, o comentário do Início também compara o **faturamento** do mês com o mês passado e com o mesmo mês do ano passado e lança o desafio do melhor mesmo dia da semana. Abaixo vem **Ideias de promoção**, calculadas só com dados reais: lucro de cada produto, quanto vende, clima (previsão e dias passados), dia e hora mais fracos. O desconto sugerido nunca deixa o custo passar de 45% do novo preço. É sugestão: quem decide é o dono. Precisa de pelo menos 2 semanas de vendas.
+Para quem vê números, o comentário do Início também compara o **faturamento** do mês com o mês passado e com o mesmo mês do ano passado e lança o desafio do melhor mesmo dia da semana. Abaixo vem **💡 Sugestões para lucrar mais**, calculadas só com dados reais dos últimos 56 dias. Cada sugestão mostra o **lucro estimado em R$ por semana** (com a faixa do pior ao melhor caso) e a **confiança** (alta quando o bar já vendeu o produto por preços diferentes, por exemplo numa promoção antiga; "estimativa" quando ainda usa o padrão da categoria). O que o sistema considera:
+- **Quanto a venda reage ao preço** de cada produto (medido nos dias em que ele foi vendido mais barato ou mais caro, corrigido pelo movimento do dia).
+- **Ponto de empate:** quanto a venda precisa subir para o desconto se pagar. Só sugere o desconto que dá mais lucro (não mais venda), de 5 em 5%, até 30%, sem deixar o custo passar de 45% do novo preço.
+- **Horário e dia fracos:** a promoção vale só no happy hour antes do pico ou no dia mais fraco, para não dar desconto a quem viria de qualquer jeito no horário cheio; conta também o que o cliente a mais pede junto.
+- **Reajuste de preço** do que vende bem e muda pouco com o preço (sem dado próprio, no máximo +5%).
+- **Combo** do produto mais pedido com um item de margem boa que quase nunca vai junto no mesmo pedido.
+- **Clima:** promoção de um dia só para bebida gelada no calor ou prato quente no frio.
+- **Promoções que já estão valendo:** compara o lucro do produto no horário da promoção antes e depois; se deu prejuízo, aparece **⛔ Pausar promoção**; se funcionou, aparece ✅.
+- **Estoque parado:** insumo para mais de 45 dias ganha prioridade nas promoções do produto que usa.
+
+Cada sugestão com ação tem um botão grande: **⚡ Implementar promoção**, **💲 Aplicar novo preço**, **🤝 Criar combo** ou **⛔ Pausar promoção**. O sistema mostra o que vai fazer e pede confirmação; ao confirmar, a mudança já vale no balcão, no salão e no app. Toda promoção sugerida tem **prazo de 4 semanas** (a de clima, só o dia). Depois de aplicar, aparece **Desfazer** (a promoção é pausada, o preço volta, o combo sai do cardápio). Para implementar promoção e preço é preciso a permissão **Produtos e lucro**; para combo, **Combos**. Tudo fica na Auditoria. Precisa de pelo menos 2 semanas de vendas e da ficha técnica (custo) do produto.
 
 ### Sistema (configurações, versão e autores)
 Na Gestão, o grupo **Sistema** reúne todas as configurações em cartões (conta, fornecedores, alertas, lista de compras, Pix, fiscal, canais, impressão, mesas, planilhas, auditoria e este manual). Em **Sobre o sistema** ficam a versão atual, os autores e o contato do criador (V, WhatsApp +55 51 99609-1650).
