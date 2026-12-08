@@ -133,3 +133,9 @@ test('menu em cima à esquerda em todas as telas: barra presa no topo em tela ce
   const h = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
   for (const f of ['/menu.js', '/tema.js', '/entrar.js', '/ui.js']) assert.match(h, new RegExp(f.replace('.', '\\.') + '\\n  Cache-Control: no-cache'), f);
 });
+
+test('Gestão: o ☰ Menu troca a aba mesmo já estando na Gestão (hashchange) e fecha o menu', () => {
+  const g = ler('gestao.html'), m = ler('menu.js');
+  assert.match(g, /addEventListener\('hashchange'/);
+  assert.match(m, /pathname === location\.pathname\) G\.abrir\(false\)/);
+});
