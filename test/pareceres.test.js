@@ -31,7 +31,7 @@ test('pareceres: passado com meses, dias da semana, horários, clima, feriados e
   assert.match(t(/fazem \d+% do dinheiro/).titulo, /Sexta e sábado/);
   assert.match(t(/fazem/).texto, /mais fraco é domingo/, 'segunda fechada não conta como dia fraco');
   assert.match(t(/Das 22h às 01h/).titulo, /entra \d+%/);
-  assert.match(t(/tempo mexe/).texto, /chuva .* vende -3\d%/);
+  assert.match(t(/tempo mexe/).texto, /chuva .* vende 3\d% a menos/);
   assert.match(t(/Recorde/).titulo, /17\/07\/26/);
 });
 
@@ -47,7 +47,7 @@ test('pareceres: futuro com 7 dias (chuva e feriado), projeção do mês, alavan
   assert.equal(seg.fechado, true);
   const t = (re) => r.futuro.find((x) => re.test(x.titulo));
   assert.ok(t(/Próximos 7 dias/)); assert.ok(t(/Dezembro deve fechar/)); assert.match(t(/Dezembro deve fechar/).texto, /dezembro do ano passado/);
-  assert.ok(t(/feriados nos próximos 60 dias|Feriado chegando/)); assert.ok(t(/Chuva prevista/)); assert.ok(t(/Calor chegando/));
+  assert.ok(t(/feriados nos próximos 60 dias|Feriado chegando/)); assert.ok(t(/Chuva prevista/)); assert.ok(t(/Calor \(sem chuva\)/)); assert.match(t(/Chuva prevista/).titulo, /terça 22\/12/);
   assert.ok(t(/\+R\$ 2 por venda/)); assert.match(t(/Domingo: \+20%/).titulo, /por mês/);
   assert.ok(t(/Das 18h às 21h/));
   assert.ok(r.futuro.every((x) => x.titulo && x.texto && x.icone));

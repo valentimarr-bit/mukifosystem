@@ -14,6 +14,7 @@ const NOME_DIAS = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sex
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const reais = (n) => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
 const pct = (n) => (n > 0 ? '+' : '') + Math.round(n) + '%';
+const rel = (n) => (Math.round(n) === 0 ? 'o mesmo que o normal' : Math.abs(Math.round(n)) + (n > 0 ? '% a mais' : '% a menos'));   // "11% a menos"
 const ddmm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const mediana = (l) => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 const media = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null);
@@ -123,18 +124,18 @@ export function montarPareceres({ hoje, dias = [], horas = [], clima = {}, previ
   const chuva = efeito(r, (d) => temClima(d) && clima[d].mm >= CHUVA_MM), seco = efeito(r, (d) => temClima(d) && (clima[d].mm ?? 0) < 1);
   const calor = efeito(r, (d) => temClima(d) && clima[d].max >= CALOR), frio = efeito(r, (d) => temClima(d) && clima[d].max <= FRIO);
   const partes = [];
-  if (chuva && chuva.n >= 5) partes.push(`dia de chuva (${chuva.n} dias) vende ${pct(chuva.pct)} do normal${seco && seco.n >= 5 ? `, dia seco ${pct(seco.pct)}` : ''}`);
-  if (calor && calor.n >= 5) partes.push(`dia de ${CALOR}° ou mais (${calor.n} dias): ${pct(calor.pct)}`);
-  if (frio && frio.n >= 5) partes.push(`dia frio, até ${FRIO}° (${frio.n} dias): ${pct(frio.pct)}`);
+  if (chuva && chuva.n >= 5) partes.push(`dia de chuva (${chuva.n} dias) vende ${rel(chuva.pct)}${seco && seco.n >= 5 ? `, dia seco ${rel(seco.pct)}` : ''}`);
+  if (calor && calor.n >= 5) partes.push(`dia de ${CALOR}° ou mais (${calor.n} dias): ${rel(calor.pct)}`);
+  if (frio && frio.n >= 5) partes.push(`dia frio, até ${FRIO}° (${frio.n} dias): ${rel(frio.pct)}`);
   if (partes.length) passado.push({ icone: '🌦️', titulo: 'Como o tempo mexe no caixa', texto: 'Comparando com o mesmo dia da semana: ' + partes.join('; ') + '.' });
 
   // 7. Feriados, vésperas e jogos.
   const fer = efeito(r, (d) => !!feriadoValido(d, cfg)), vesp = efeito(r, (d) => !feriadoValido(d, cfg) && !!feriadoValido(somar(d, 1), cfg));
   const diasJogo = new Set(jogos.map((j) => j.data)), jogo = efeito(r, (d) => diasJogo.has(d));
   const pf = [];
-  if (fer && fer.n >= 2) pf.push(`feriado (${fer.n}): ${pct(fer.pct)}`);
-  if (vesp && vesp.n >= 2) pf.push(`véspera de feriado (${vesp.n}): ${pct(vesp.pct)}`);
-  if (jogo && jogo.n >= 3) pf.push(`dia de jogo da dupla (${jogo.n}): ${pct(jogo.pct)}`);
+  if (fer && fer.n >= 2) pf.push(`feriado (${fer.n} dias): ${rel(fer.pct)}`);
+  if (vesp && vesp.n >= 2) pf.push(`véspera de feriado (${vesp.n} dias): ${rel(vesp.pct)}`);
+  if (jogo && jogo.n >= 3) pf.push(`dia de jogo da dupla (${jogo.n} dias): ${rel(jogo.pct)}`);
   if (pf.length) passado.push({ icone: '🎉', titulo: 'Feriados, vésperas e jogos', texto: 'Contra o mesmo dia da semana normal: ' + pf.join('; ') + '. Use isso para comprar e escalar a equipe.' });
 
   // 8. Recordes e concentração.
@@ -190,14 +191,15 @@ export function montarPareceres({ hoje, dias = [], horas = [], clima = {}, previ
   const vem = [];
   for (let i = 0; i <= 60; i++) { const d = somar(hoje, i); const f = feriadoValido(d, cfg); if (f) vem.push({ d, f }); }
   if (vem.length) futuro.push({ icone: '📌', titulo: `${vem.length === 1 ? 'Feriado chegando' : vem.length + ' feriados nos próximos 60 dias'}`,
-    texto: vem.slice(0, 5).map(({ d, f }) => `${f.nome} (${NOME_DIA[dow(d)]}, ${ddmm(d)})`).join('; ') + '.' + (fer && fer.n >= 2 ? ` Aqui, feriado costuma dar ${pct(fer.pct)}` + (vesp && vesp.n >= 2 ? ` e a véspera ${pct(vesp.pct)}` : '') + ' — reforce estoque e equipe na véspera.' : ' Reforce estoque e equipe na véspera.') });
+    texto: vem.slice(0, 5).map(({ d, f }) => `${f.nome} (${NOME_DIA[dow(d)]}, ${ddmm(d)})`).join('; ') + '.' + (fer && fer.n >= 2 ? ` Aqui, o feriado costuma vender ${rel(fer.pct)}` + (vesp && vesp.n >= 2 ? ` e a véspera ${rel(vesp.pct)}` : '') + ' — reforce estoque e equipe na véspera.' : ' Reforce estoque e equipe na véspera.') });
   const jogosVem = jogos.filter((j) => j.data >= hoje && j.data <= somar(hoje, 14));
-  if (jogosVem.length) futuro.push({ icone: '⚽', titulo: `${jogosVem.length} jogo(s) da dupla nas próximas 2 semanas`, texto: jogosVem.slice(0, 4).map((j) => `${ddmm(j.data)} ${j.time === 'grenal' ? 'Gre-Nal' : j.time === 'gremio' ? 'Grêmio' : 'Inter'}${j.adversario ? ' x ' + j.adversario : ''}${j.hora ? ' ' + String(j.hora).slice(0, 5) : ''}`).join('; ') + '.' + (jogo && jogo.n >= 3 ? ` Dia de jogo costuma dar ${pct(jogo.pct)} aqui.` : '') + ' Telão, balde de cerveja e petisco para dividir vendem mais nesses dias.' });
+  if (jogosVem.length) futuro.push({ icone: '⚽', titulo: `${jogosVem.length} jogo(s) da dupla nas próximas 2 semanas`, texto: jogosVem.slice(0, 4).map((j) => `${ddmm(j.data)} ${j.time === 'grenal' ? 'Gre-Nal' : j.time === 'gremio' ? 'Grêmio' : 'Inter'}${j.adversario ? ' x ' + j.adversario : ''}${j.hora ? ' ' + String(j.hora).slice(0, 5) : ''}`).join('; ') + '.' + (jogo && jogo.n >= 3 ? ` Aqui, dia de jogo costuma vender ${rel(jogo.pct)}.` : '') + ' Telão, balde de cerveja e petisco para dividir vendem mais nesses dias.' });
 
   // Tempo dos próximos dias.
-  const chuvosos = previsao.filter((p) => p.dia >= hoje && ((p.mm ?? 0) >= CHUVA_MM || (p.chuva ?? 0) >= 70)), quentes = previsao.filter((p) => p.dia >= hoje && p.max >= CALOR);
-  if (chuvosos.length) futuro.push({ icone: '🌧️', titulo: `Chuva prevista: ${chuvosos.map((p) => NOME_DIA[dow(p.dia)]).join(', ')}`, texto: `Aqui, dia de chuva costuma vender ${pct((fatorChuva - 1) * 100)}. Prepare menos perecível, reforce o delivery e o pedido pelo celular, e lembre os clientes fiéis (WhatsApp) de que a casa está aberta.` });
-  if (quentes.length) futuro.push({ icone: '🥵', titulo: `Calor chegando: ${quentes.map((p) => `${NOME_DIA[dow(p.dia)]} ${p.max}°`).join(', ')}`, texto: `Dias de ${CALOR}° ou mais costumam dar ${pct((fatorCalor - 1) * 100)}. Gelo, chope e drinks gelados em dobro; confira o freezer na véspera.` });
+  const sete = previsao.filter((p) => p.dia >= hoje && p.dia < somar(hoje, 7)), quando = (p) => `${NOME_DIA[dow(p.dia)]} ${ddmm(p.dia)}`;
+  const chuvosos = sete.filter((p) => (p.mm ?? 0) >= CHUVA_MM || (p.chuva ?? 0) >= 70), quentes = sete.filter((p) => p.max >= CALOR && !chuvosos.includes(p));
+  if (chuvosos.length) futuro.push({ icone: '🌧️', titulo: `Chuva prevista: ${chuvosos.map(quando).join(', ')}`, texto: `Aqui, dia de chuva costuma vender ${rel((fatorChuva - 1) * 100)}.${chuvosos.length >= 4 ? ' Semana molhada: ajuste a compra da semana toda, não só de um dia.' : ''} Prepare menos perecível, reforce o delivery e o pedido pelo celular, e lembre os clientes fiéis (WhatsApp) de que a casa está aberta.` });
+  if (quentes.length) futuro.push({ icone: '🥵', titulo: `Calor (sem chuva): ${quentes.map((p) => `${quando(p)} ${p.max}°`).join(', ')}`, texto: `Aqui, dia de ${CALOR}° ou mais costuma vender ${rel((fatorCalor - 1) * 100)}. Gelo, chope e drinks gelados em dobro; confira o freezer na véspera.` });
 
   // Alavancas de crescimento com valor em R$.
   const vendasMes = a.dias_n ? a.n / a.dias_n * (a.dias / 90 * 30) : 0, ticketAgora = a.n ? a.fat_n / a.n : 0;
