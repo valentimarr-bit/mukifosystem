@@ -1342,6 +1342,8 @@ async function iniciarTelas() {
   if (alvo.dataset.aba === 'estoque') carregarEstoque();   // só com o módulo de estoque
 }
 if (Mukifo.token()) window.addEventListener('load', iniciarTelas); else Mukifo.pedir(() => iniciarTelas());
+// Já na Gestão, o ☰ Menu só muda o #aba do endereço: abre a aba pedida (antes o endereço mudava e a tela ficava igual).
+window.addEventListener('hashchange', () => { const b = [...document.querySelectorAll('#navAbas button[data-aba]')].find((x) => !x.hidden && x.dataset.aba === location.hash.slice(1)); if (b) { b.click(); scrollTo(0, 0); } });
 </script>
 </body>
 </html>

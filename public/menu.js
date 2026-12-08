@@ -13,6 +13,7 @@ window.Menu = (() => {
     { rotulo: '🛒 Lista de compras', emoji: '🛒', href: '/compras/', modulos: ['registrar', 'recomendado'] },
     { rotulo: '📦 Estoque e cardápio', emoji: '📦', href: '/gestao.html', modulos: ['estoque', 'recomendado', 'produtos', 'combos', 'fotos', 'niveis', 'registrar', 'fornecedores'] },
     { rotulo: '💵 Caixa do dia', emoji: '💵', href: '/gestao.html#financeiro', modulos: ['caixa'] },
+    { rotulo: '📥 Importar planilhas', emoji: '📥', href: '/gestao.html#planilhas', modulos: ['excel'] },
     { rotulo: '📊 Relatórios e financeiro', emoji: '📊', href: '/gestao.html#desempenho', modulos: ['desempenho', 'financeiro'] },
     { rotulo: '👥 Clientes', emoji: '👥', href: '/gestao.html#clientes', modulos: ['clientes'] },
     { rotulo: '💳 Pix e pagamentos', emoji: '💳', href: '/pix.html', modulos: ['financeiro'] },
@@ -32,7 +33,7 @@ window.Menu = (() => {
   const GRUPOS = [
     ['🍸 Vender', ['/venda.html', '/salao.html', '/producao.html', '/canais.html', '/impressao.html', '/telao.html']],
     ['📦 Estoque e compras', ['/atividades.html', '/compras/', '/gestao.html']],
-    ['🗂️ Administrativo', ['/relatorios.html#produtos', '/relatorios.html#vendas', '/gestao.html#financeiro', '/gestao.html#clientes', '/relatorios.html#gerencial']],
+    ['🗂️ Administrativo', ['/relatorios.html#produtos', '/relatorios.html#vendas', '/gestao.html#financeiro', '/gestao.html#clientes', '/relatorios.html#gerencial', '/gestao.html#planilhas']],
     ['💰 Dinheiro', ['/gestao.html#desempenho', '/pix.html', '/fiscal.html']],
     ['🎱 Jogos', ['/mesas.html', '/torneio.html', '/sinuquinha.html']],
     ['⚙️ Sistema', ['/gestao.html#sistema', '/manual.html', '/gestao.html#conta']],
@@ -236,7 +237,9 @@ window.Menu = (() => {
         const u = await eu(); if (!u) return;
         const lista = permitidos(u), usados = new Set(), aqui = location.pathname + location.hash;
         const link = (it) => { usados.add(it.href); const a = document.createElement('a'); a.href = it.href; if (aqui === it.href || location.pathname === it.href) a.className = 'atual';
-          const em = document.createElement('span'); em.className = 'em'; em.textContent = it.emoji; const tx = document.createElement('span'); tx.textContent = it.rotulo.replace(/^\S+\s/, ''); a.append(em, tx); return a; };
+          const em = document.createElement('span'); em.className = 'em'; em.textContent = it.emoji; const tx = document.createElement('span'); tx.textContent = it.rotulo.replace(/^\S+\s/, ''); a.append(em, tx);
+          a.addEventListener('click', () => { if (new URL(a.href).pathname === location.pathname) G.abrir(false); });   // mesma página (só muda o #aba): fecha o menu
+          return a; };
         const grupos = GRUPOS.map(([nome, hrefs]) => [nome, hrefs.map((x) => lista.find((i) => i.href === x)).filter(Boolean)]);
         const resto = lista.filter((i) => !GRUPOS.some(([, hs]) => hs.includes(i.href)));
         if (resto.length) grupos.push(['Outras', resto]);

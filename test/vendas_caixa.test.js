@@ -76,5 +76,5 @@ test('vendas do caixa: erro em qualquer linha não grava nada; limite por parte'
 test('tela: CSV lido como texto, envio em partes, desfazer, e a planilha aparece na lista', () => {
   const p = readFileSync(arq('../public/planilhas.js'), 'utf8'), f = readFileSync(arq('../public/financeiro.js'), 'utf8');
   assert.match(p, /type: 'string', raw: true/); assert.match(p, /D\.lote/); assert.match(p, /Desfazer importação/);
-  assert.match(f, /'vendas_caixa'\]/);
+  assert.match(f, /'vendas_caixa', 'fornecedores'/);
 });
