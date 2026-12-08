@@ -20,8 +20,8 @@ window.Menu = (() => {
     { rotulo: '🎱 Mesas de sinuca', emoji: '🎱', href: '/mesas.html', modulos: ['campeonato'] },
     { rotulo: '🏆 Campeonato', emoji: '🏆', href: '/torneio.html', modulos: ['campeonato'] },
     { rotulo: '🎮 Sinuquinha (joguinho)', emoji: '🎮', href: '/sinuquinha.html', modulos: [] },
-    { rotulo: '📈 Relatório de vendas', emoji: '📈', href: '/relatorios.html#vendas', modulos: ['desempenho', 'financeiro'] },
-    { rotulo: '🍹 Vendas por produto', emoji: '🍹', href: '/relatorios.html#produtos', modulos: ['desempenho', 'financeiro'] },
+    { rotulo: '📈 Vendas por período', emoji: '📈', href: '/relatorios.html#vendas', modulos: ['desempenho', 'financeiro'] },
+    { rotulo: '🍹 Itens vendidos', emoji: '🍹', href: '/relatorios.html#produtos', modulos: ['desempenho', 'financeiro'] },
     { rotulo: '🧭 Relatório gerencial', emoji: '🧭', href: '/relatorios.html#gerencial', modulos: ['desempenho', 'financeiro'] },
     { rotulo: '⚙️ Configurações', emoji: '⚙️', href: '/gestao.html#sistema', modulos: ['estoque', 'recomendado', 'produtos', 'combos', 'fotos', 'niveis', 'registrar', 'fornecedores', 'caixa', 'clientes', 'desempenho', 'financeiro', 'excel'] },
     { rotulo: '📖 Manual', emoji: '📖', href: '/manual.html', modulos: [] },
@@ -32,9 +32,9 @@ window.Menu = (() => {
   const GRUPOS = [
     ['🍸 Vender', ['/venda.html', '/salao.html', '/producao.html', '/canais.html', '/impressao.html', '/telao.html']],
     ['📦 Estoque e compras', ['/atividades.html', '/compras/', '/gestao.html']],
-    ['💰 Dinheiro e clientes', ['/gestao.html#financeiro', '/gestao.html#desempenho', '/pix.html', '/fiscal.html', '/gestao.html#clientes']],
+    ['🗂️ Administrativo', ['/relatorios.html#produtos', '/relatorios.html#vendas', '/gestao.html#financeiro', '/gestao.html#clientes', '/relatorios.html#gerencial']],
+    ['💰 Dinheiro', ['/gestao.html#desempenho', '/pix.html', '/fiscal.html']],
     ['🎱 Jogos', ['/mesas.html', '/torneio.html', '/sinuquinha.html']],
-    ['📑 Relatórios', ['/relatorios.html#vendas', '/relatorios.html#produtos', '/relatorios.html#gerencial']],
     ['⚙️ Sistema', ['/gestao.html#sistema', '/manual.html', '/gestao.html#conta']],
   ];
   const CARGO = { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
@@ -73,7 +73,7 @@ window.Menu = (() => {
       color:var(--txt,#f2f2f2);font:inherit;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
     #mkBarra .quem{flex:1;min-width:140px;color:var(--mut,#a8a8a8)} #mkBarra .quem b{color:var(--txt,#f2f2f2)}
     #mkBarra .sair{border-color:var(--bad-bd,#5a2e2e);color:var(--bad,#ff8a80)}
-    #mkGaveta{position:fixed;inset:0 auto 0 0;width:min(96vw,960px);z-index:950;background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);border-right:1px solid var(--line,#2c2c2c);
+    #mkGaveta{position:fixed;inset:var(--mk-topo,0px) auto 0 0;width:min(96vw,960px);z-index:950;background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);border-right:1px solid var(--line,#2c2c2c);
       transform:translateX(-105%);transition:transform .22s ease;overflow:auto;padding:14px 12px 24px;box-shadow:4px 0 24px #0008}
     #mkGaveta.aberta{transform:none} #mkGaveta h3{margin:4px 6px 10px;font-size:18px}
     #mkGaveta a{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 12px;border-radius:12px;color:var(--txt,#f2f2f2);text-decoration:none;font-size:18px;margin-bottom:4px}
@@ -87,6 +87,15 @@ window.Menu = (() => {
     #mkGaveta .rodape{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#2c2c2c)}
     #mkGaveta .rodape button,#mkGaveta .rodape a{min-height:48px;border-radius:12px;border:1px solid var(--line,#2c2c2c);background:var(--input,#111);color:var(--txt,#f2f2f2);font:inherit;font-size:17px;cursor:pointer;justify-content:center;margin:0}
     #mkGaveta .rodape .sair{color:var(--bad,#ff8a80);border-color:var(--bad-bd,#5a2e2e)}
+    .mk-aberto #mkBarra{z-index:960} .mk-aberto #mkMenuBt{background:var(--acc,#ffb347);color:var(--on-acc,#000);border-color:var(--acc,#ffb347);font-weight:800}
+    #mkGaveta.sob-barra>h3{display:none}
+    /* Computador: tudo numa tela só, sem rolar (grupos lado a lado, itens mais baixos). No celular as colunas empilham e o menu rola. */
+    @media (min-width:900px){#mkGaveta{width:min(98vw,1400px);padding:10px 12px 12px;bottom:auto;max-height:calc(100vh - var(--mk-topo,0px));border-bottom-right-radius:16px;border-bottom:1px solid var(--line,#2c2c2c)}
+      #mkGaveta .grade{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+      #mkGaveta .grupo{padding:4px 4px 6px} #mkGaveta .grupo h4{font-size:19px;padding:7px 10px;margin-bottom:4px}
+      #mkGaveta .grupo a{min-height:40px;font-size:15px;gap:8px;padding:0 8px;margin-bottom:2px} #mkGaveta .em{font-size:20px;width:24px}
+      #mkGaveta .rodape{grid-template-columns:repeat(4,max-content);justify-content:end;margin-top:8px;padding-top:8px}
+      #mkGaveta .rodape button,#mkGaveta .rodape a{min-height:40px;padding:0 16px;font-size:15px}}
     @media print{#mkBarra,#mkGaveta,#mkVeu{display:none!important}}
     #mkSenhaDlg{border:none;border-radius:16px;background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);width:min(92vw,420px);padding:20px}
     #mkSenhaDlg::backdrop{background:#000c} #mkSenhaDlg h3{margin:0 0 8px}
@@ -186,6 +195,7 @@ window.Menu = (() => {
     const menuBt = document.createElement('button'); menuBt.type = 'button'; menuBt.id = 'mkMenuBt'; menuBt.textContent = '☰ Menu'; menuBt.setAttribute('aria-expanded', 'false'); menuBt.setAttribute('aria-controls', 'mkGaveta');
     const G = gaveta(); G.aoMudar((v) => menuBt.setAttribute('aria-expanded', String(v)));
     menuBt.onclick = () => G.abrir(!G.aberta());
+    G.aoMudar((v) => { menuBt.textContent = v ? '✕ Fechar menu' : '☰ Menu'; });
     const inicio = document.createElement('a'); inicio.href = '/inicio.html'; inicio.textContent = '← Início';
     const quem = document.createElement('span'); quem.className = 'quem';
     const senha = document.createElement('button'); senha.type = 'button'; senha.textContent = '🔑 Minha senha'; senha.onclick = abrirSenha;
@@ -244,7 +254,10 @@ window.Menu = (() => {
         rod.append(ini, sn, vi, sa); el.append(quem, rod);
       } catch {}
     };
-    const abrir = (v) => { aberta = v; el.classList.toggle('aberta', v); veu.classList.toggle('aberta', v); el.inert = !v; ouvintes.forEach((f) => f(v)); if (v) { montar().then(() => el.querySelector('a')?.focus()); } };
+    // O painel abre ABAIXO da barra e a barra fica por cima do véu: o mesmo botão ☰ Menu fecha.
+    const abrir = (v) => { const b = document.getElementById('mkBarra'); el.classList.toggle('sob-barra', !!b);
+      if (v && b) el.style.setProperty('--mk-topo', Math.max(0, Math.round(b.getBoundingClientRect().bottom)) + 'px');
+      document.documentElement.classList.toggle('mk-aberto', v); aberta = v; el.classList.toggle('aberta', v); veu.classList.toggle('aberta', v); el.inert = !v; ouvintes.forEach((f) => f(v)); if (v) { montar().then(() => el.querySelector('a')?.focus()); } };
     veu.onclick = () => abrir(false);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && aberta) abrir(false); });
     document.body.append(veu, el);
