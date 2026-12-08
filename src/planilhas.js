@@ -296,9 +296,58 @@ const DATASETS = {
       return results;
     },
   },
+  vendas_caixa: {
+    nome: 'Vendas do caixa (histórico)', super: true, lote: 1000,
+    descricao: 'Relatório de vendas do sistema de caixa (CSV ou Excel): uma linha por venda, com Venda, Data, Cliente e Total. Serve para o faturamento, a comparação com o ano passado, os melhores dias e horários e as sugestões. Não tem os itens, então não mexe no estoque. Importar de novo o mesmo arquivo não duplica. Dia que já tem vendas lançadas no Mukifo é pulado, para não contar em dobro.',
+    colunas: [C('venda', 'Venda', '021.1663 (comanda 2)', 'Número da venda no caixa'), C('data', 'Data', '08/12/2026 14:46', 'Dia e hora da venda'), C('cliente', 'Cliente', ''), C('total', 'Total R$', '24,90')],
+    async exportar(db) {
+      const { results } = await db.prepare(`SELECT numero AS venda, strftime('%d/%m/%Y %H:%M', datetime(pago_em, '-3 hours')) AS data, nome_cliente AS cliente, total
+        FROM pedido WHERE origem = 'caixa' ORDER BY pago_em DESC`).all();
+      return results;
+    },
+    async importar(db, linhas) {
+      const r = { stmts: [], criados: 0, atualizados: 0, erros: [], avisos: [] }, boas = [];
+      let rodape = null;
+      linhas.forEach((l, k) => {
+        const venda = txt(l.venda), quando = txt(l.data), total = num(l.total);
+        if (!venda && !quando) { if (Number.isFinite(total)) rodape = total; return; }   // linha do total geral, no fim do relatório
+        const m = quando.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T]+(\d{1,2}):(\d{2})/), cod = venda.match(/^[\w.-]+/)?.[0];
+        if (!cod) return r.erros.push({ linha: k + 2, erro: `falta o número da venda.` });
+        if (!m) return r.erros.push({ linha: k + 2, erro: `data "${quando}" não está no formato 31/12/2026 23:59.` });
+        if (!Number.isFinite(total) || total < 0) return r.erros.push({ linha: k + 2, erro: `total "${txt(l.total)}" inválido.` });
+        const utc = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4] + 3, +m[5]));   // hora de Porto Alegre (UTC−3) → UTC
+        if (Number.isNaN(utc.getTime())) return r.erros.push({ linha: k + 2, erro: `data "${quando}" não existe.` });
+        boas.push({ id: 'cx-' + cod, venda, terminal: cod.split('.')[0], cliente: txt(l.cliente) || null, total: r2(total), quando: utc.toISOString().slice(0, 19).replace('T', ' '), dia: diaDoTurno(utc) });
+      });
+      if (!boas.length) return r;
+      const dias = [...new Set(boas.map((b) => b.dia))];
+      const [{ results: ocup }, { results: ja }] = await Promise.all([
+        db.prepare(`SELECT dia, COUNT(*) AS n FROM pedido WHERE dia IN (SELECT value FROM json_each(?)) AND origem <> 'caixa'
+          AND status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento') AND total > 0 GROUP BY dia`).bind(JSON.stringify(dias)).all(),
+        db.prepare('SELECT id FROM pedido WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(boas.map((b) => b.id))).all(),
+      ]);
+      const pulados = new Set(ocup.map((o) => o.dia)), existem = new Set(ja.map((x) => x.id));
+      let puladas = 0;
+      for (const b of boas) {
+        if (pulados.has(b.dia)) { puladas++; continue; }
+        if (existem.has(b.id)) { r.atualizados++; continue; }   // já importada antes: fica como está
+        r.criados++;
+        r.stmts.push([`INSERT OR IGNORE INTO pedido (id, numero, dia, origem, status, nome_cliente, total, terminal, criado_em, pago_em, entregue_em)
+          VALUES (?, ?, ?, 'caixa', 'entregue', ?, ?, ?, ?, ?, ?)`, [b.id, b.venda, b.dia, b.cliente, b.total, b.terminal, b.quando, b.quando, b.quando]]);
+      }
+      const soma = r2(boas.reduce((t, b) => t + b.total, 0)), ord = dias.sort();
+      r.avisos.push(`Período: ${ord[0].split('-').reverse().join('/')} a ${ord.at(-1).split('-').reverse().join('/')} · ${boas.length} vendas · R$ ${soma.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.`);
+      if (rodape != null) r.avisos.push(Math.abs(rodape - soma) < 0.01 ? 'Total do relatório conferido: bate com a soma das vendas.' : `Atenção: o total do relatório (R$ ${rodape}) não bate com a soma das vendas (R$ ${soma}).`);
+      if (pulados.size) r.avisos.push(`${pulados.size} dia(s) pulado(s), ${puladas} venda(s), porque já têm vendas lançadas no Mukifo: ${[...pulados].sort().map((d) => d.split('-').reverse().slice(0, 2).join('/')).join(', ')}.`);
+      if (r.atualizados) r.avisos.push(`${r.atualizados} venda(s) já tinham sido importadas antes e ficaram como estavam.`);
+      r.resumo = { vendas: boas.length, soma, de: ord[0], ate: ord.at(-1), rodape, pulados: [...pulados], puladas };   // para juntar os lotes no navegador
+      return r;
+    },
+    async desfazer(db) { const x = await db.prepare("DELETE FROM pedido WHERE origem = 'caixa'").run(); return x.meta?.changes ?? 0; },
+  },
 };
 
-export const catalogo = () => Object.entries(DATASETS).map(([id, d]) => ({ id, nome: d.nome, descricao: d.descricao, importavel: !d.somenteExportar, super: d.super, colunas: d.colunas.map(({ titulo, exemplo, ajuda }) => ({ titulo, exemplo, ajuda })) }));
+export const catalogo = () => Object.entries(DATASETS).map(([id, d]) => ({ id, nome: d.nome, descricao: d.descricao, importavel: !d.somenteExportar, super: d.super, lote: d.lote ?? null, desfazer: !!d.desfazer, colunas: d.colunas.map(({ titulo, exemplo, ajuda }) => ({ titulo, exemplo, ajuda })) }));
 
 /** Lê as linhas do navegador (chaves = títulos das colunas) e devolve objetos com as chaves internas. */
 function mapear(def, linhas) {
@@ -324,13 +373,17 @@ export async function rotearPlanilhas(request, env, url) {
     if (def.somenteExportar) return erro('Essa planilha é só para baixar.');
     let c; try { c = await request.json(); } catch { return erro('Corpo da requisição não é JSON'); }
     const linhas = Array.isArray(c?.linhas) ? c.linhas : []; if (!linhas.length) return erro('A planilha está vazia.');
-    if (linhas.length > 5000) return erro('Planilha grande demais (máximo 5.000 linhas por vez).');
+    if (linhas.length > (def.lote ?? 5000)) return erro(`Planilha grande demais (máximo ${(def.lote ?? 5000).toLocaleString('pt-BR')} linhas por vez).`);
     const r = await def.importar(db, mapear(def, linhas).filter((o) => Object.values(o).some((v) => !vazio(v))), eu);
-    const resp = { criados: r.criados, atualizados: r.atualizados, erros: r.erros.slice(0, 100), total_erros: r.erros.length, avisos: r.avisos };
+    const resp = { criados: r.criados, atualizados: r.atualizados, erros: r.erros.slice(0, 100), total_erros: r.erros.length, avisos: r.avisos, ...(r.resumo ? { resumo: r.resumo } : {}) };
     if (r.erros.length) return json({ ok: false, simulado: true, ...resp });
     if (url.searchParams.get('simular') === '1') return json({ ok: true, simulado: true, ...resp });
     try { await aplicar(db, r); } catch (e) { return erro('Não consegui gravar tudo: ' + (e?.message ?? e), 500); }
     return json({ ok: true, simulado: false, ...resp });
+  }
+  if (request.method === 'DELETE' && def.desfazer) {
+    if (eu.papel !== 'superadmin') return erro('Só o superadmin desfaz uma importação.', 403);
+    return json({ ok: true, apagados: await def.desfazer(db) });
   }
   return null;
 }

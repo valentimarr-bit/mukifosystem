@@ -95,7 +95,7 @@ export async function periodo(db, de, ate) {
            FROM pedido p WHERE ${VENDA} AND dia BETWEEN ? AND ?`, de, ate, de, ate),
     q(`SELECT dia, COUNT(*) AS vendas, SUM(total) AS fat FROM pedido p WHERE ${VENDA} AND dia BETWEEN ? AND ? GROUP BY dia ORDER BY dia`, de, ate),
     q(`SELECT CAST(strftime('%H', datetime(pago_em, '-3 hours')) AS INTEGER) AS hora, COUNT(*) AS vendas, SUM(total) AS fat FROM pedido p
-       WHERE ${VENDA} AND origem IN ('balcao', 'celular') AND pago_em IS NOT NULL AND dia BETWEEN ? AND ? GROUP BY hora ORDER BY hora`, de, ate),
+       WHERE ${VENDA} AND origem IN ('balcao', 'celular', 'caixa') AND pago_em IS NOT NULL AND dia BETWEEN ? AND ? GROUP BY hora ORDER BY hora`, de, ate),
     q(`SELECT COALESCE(pagamento, 'sem informação') AS forma, COUNT(*) AS vendas, SUM(total) AS fat FROM pedido p WHERE ${VENDA} AND dia BETWEEN ? AND ? GROUP BY forma ORDER BY fat DESC`, de, ate),
     q(`SELECT COALESCE(m.nome, 'Sem maquininha (dinheiro/Pix)') AS maquininha, COUNT(*) AS cobrancas, SUM(c.valor) AS total FROM cobranca c
        JOIN pedido p ON p.id = c.pedido_id LEFT JOIN maquininha m ON m.id = c.maquininha_id WHERE c.status = 'paga' AND p.dia BETWEEN ? AND ? GROUP BY m.id ORDER BY total DESC`, de, ate),

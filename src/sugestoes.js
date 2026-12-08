@@ -29,7 +29,7 @@ export async function dadosSugestoes(db, de, ate, base) {
        WHERE ${VENDA} AND p.origem <> 'relatorio' AND p.dia BETWEEN ? AND ? GROUP BY a.produto_id, b.produto_id HAVING n >= 2 ORDER BY n DESC LIMIT 400`, de, ate),
     q(`SELECT ip.produto_id, COUNT(DISTINCT ip.pedido_id) AS n FROM item_pedido ip JOIN pedido p ON p.id = ip.pedido_id
        WHERE ${VENDA} AND p.origem <> 'relatorio' AND ip.produto_id IS NOT NULL AND p.dia BETWEEN ? AND ? GROUP BY ip.produto_id`, de, ate),
-    db.prepare(`SELECT COUNT(*) AS n FROM pedido p WHERE ${VENDA} AND p.origem <> 'relatorio' AND p.dia BETWEEN ? AND ?`).bind(de, ate).first(),
+    db.prepare(`SELECT COUNT(*) AS n FROM pedido p WHERE ${VENDA} AND p.origem NOT IN ('relatorio', 'caixa') AND p.dia BETWEEN ? AND ?`).bind(de, ate).first(),
     q(`SELECT ip.produto_id, AVG(p.total - ip.quantidade * ip.preco) AS extra FROM item_pedido ip JOIN pedido p ON p.id = ip.pedido_id
        WHERE ${VENDA} AND p.origem <> 'relatorio' AND ip.produto_id IS NOT NULL AND p.dia BETWEEN ? AND ? GROUP BY ip.produto_id`, de, ate),
     q(`SELECT pr.id, pr.produto_id, pr.preco, pr.dias, pr.hora_inicio, pr.hora_fim, pr.data_inicio, pr.data_fim, pr.criado_em, pd.nome,

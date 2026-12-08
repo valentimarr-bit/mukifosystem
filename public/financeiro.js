@@ -122,7 +122,7 @@ window.Financeiro = (() => {
     raiz.innerHTML = `<p>Para alimentar o sistema com os donos: <b>1)</b> baixe o modelo, <b>2)</b> preencha no Excel, <b>3)</b> importe. O sistema confere tudo antes de gravar — se houver erro, nada é gravado e ele diz a linha.</p>
       <p class="mut">Ordem sugerida: Fornecedores → Insumos → Produtos → Fichas → Combos → Contagem de estoque → Taxas → Despesas.${eSuper ? '' : ' Só o superadmin importa; você pode baixar modelos e exportar.'}</p>
       <div class="bar"><label>Vendas — de <input type="date" id="plDe"></label><label>até <input type="date" id="plAte"></label></div><div id="plLista"></div>`;
-    const ordem = ['fornecedores', 'insumos', 'produtos', 'fichas', 'combos', 'contagem', 'taxas', 'despesas', 'compras', 'vendas'];
+    const ordem = ['fornecedores', 'insumos', 'produtos', 'fichas', 'combos', 'contagem', 'taxas', 'despesas', 'compras', 'vendas', 'vendas_caixa'];
     $('#plLista').innerHTML = ordem.filter((id) => todas.some((d) => d.id === id)).map((id) => `<div class="card" style="margin-bottom:14px"><b>${esc(todas.find((d) => d.id === id).nome)}</b><p class="mut" style="margin:4px 0 8px">${esc(todas.find((d) => d.id === id).descricao)}</p><div data-pl="${id}"></div></div>`).join('');
     document.querySelectorAll('[data-pl]').forEach((el) => Planilhas.botoes(el, [el.dataset.pl]));
   }
