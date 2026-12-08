@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-08 — **☰ Menu**: o mesmo botão fecha o menu (vira ✕ Fechar menu); grupo novo **🗂️ Administrativo** com Itens vendidos, Vendas por período, Caixa do dia, Clientes e Relatório gerencial (o grupo Relatórios saiu; "Dinheiro e clientes" virou 💰 Dinheiro); no computador o menu cabe inteiro na tela, sem rolar.
 - 2026-12-07 — **🎮 Sinuquinha, o joguinho do caixa**: jogo de sinuca para as horas paradas, no ☰ Menu → 🎱 Jogos (`/sinuquinha.html`). Mira, força e giro na bola, 1 ou 2 jogadores, placar com nomes, mesa personalizável (formato, tamanho, caçapas, cores) e modo **Mesa maluca**. Tudo fica só no aparelho.
 - 2026-12-07 — **Sugestões para lucrar mais** no Início (troca as "Ideias de promoção"): lucro estimado em R$ por semana, confiança, ponto de empate, promoção só no happy hour/dia fraco, reajuste de preço, combo pelo que sai junto, clima, pausa de promoção que dá prejuízo e estoque parado. Botão **⚡ Implementar promoção** (e Aplicar preço, Criar combo, Pausar) aplica na hora, com **Desfazer**.
 - 2026-12-06 — **☰ Menu sempre em cima, à esquerda**: conferidas as 28 telas no celular. Tap (cobrança no celular) e Confirmar e-mail tinham o menu no meio da tela; agora fica preso em cima, à esquerda. Celular com versão antiga guardada não mostra mais os botões flutuantes antigos (☰ redondo e 🎨): o sistema tira na hora e os scripts deixam de ficar guardados velhos.

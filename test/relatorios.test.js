@@ -54,9 +54,10 @@ test('API: KDS guarda quem preparou e o relatório gerencial mostra o atraso e o
 
 test('menu: grupo Relatórios e Configurações; tela de relatórios protegida', () => {
   const m = readFileSync(new URL('../public/menu.js', import.meta.url), 'utf8');
-  assert.match(m, /\['📑 Relatórios', \['\/relatorios\.html#vendas', '\/relatorios\.html#produtos', '\/relatorios\.html#gerencial'\]\]/);
+  assert.match(m, /\['🗂️ Administrativo', \['\/relatorios\.html#produtos', '\/relatorios\.html#vendas', '\/gestao\.html#financeiro', '\/gestao\.html#clientes', '\/relatorios\.html#gerencial'\]\]/);
+  assert.match(m, /'📈 Vendas por período'/); assert.match(m, /'🍹 Itens vendidos'/);
   assert.match(m, /'⚙️ Configurações'.*'\/gestao\.html#sistema'/);
   assert.match(readFileSync(new URL('../src/portaria.js', import.meta.url), 'utf8'), /'\/relatorios\.html': \['desempenho', 'financeiro'\]/);
   const h = readFileSync(new URL('../public/relatorios.html', import.meta.url), 'utf8');
-  for (const t of ['📈 Vendas', '🍹 Vendas por produto', '🧭 Gerencial', '/api/relatorios/gerencial', 'Atrasos por pessoa']) assert.ok(h.includes(t), t);
+  for (const t of ['📈 Vendas por período', '🍹 Itens vendidos', '🧭 Gerencial', '/api/relatorios/gerencial', 'Atrasos por pessoa']) assert.ok(h.includes(t), t);
 });
