@@ -322,7 +322,9 @@ const DATASETS = {
       if (!boas.length) return r;
       const dias = [...new Set(boas.map((b) => b.dia))];
       const [{ results: ocup }, { results: ja }] = await Promise.all([
+        // Em modo teste, as vendas do app são testes: só o histórico importado (relatório) bloqueia o dia.
         db.prepare(`SELECT dia, COUNT(*) AS n FROM pedido WHERE dia IN (SELECT value FROM json_each(?)) AND origem <> 'caixa'
+          AND (origem = 'relatorio' OR NOT EXISTS (SELECT 1 FROM configuracao WHERE chave = 'modo_teste' AND valor = 'sim'))
           AND status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento') AND total > 0 GROUP BY dia`).bind(JSON.stringify(dias)).all(),
         db.prepare('SELECT id FROM pedido WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(boas.map((b) => b.id))).all(),
       ]);

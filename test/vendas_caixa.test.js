@@ -65,6 +65,17 @@ test('vendas do caixa: confere, grava sem estoque, pula dia já lançado, não d
   assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM pedido WHERE origem = 'caixa'").first()).n, 0);
 });
 
+test('vendas do caixa: em modo teste, as vendas de teste do app não bloqueiam o dia; o relatório importado bloqueia', async () => {
+  await env.DB.prepare("INSERT INTO configuracao (chave, valor) VALUES ('modo_teste', 'sim') ON CONFLICT (chave) DO UPDATE SET valor = 'sim'").run();
+  await env.DB.prepare(`INSERT INTO pedido (id, numero, dia, origem, status, total, pago_em) VALUES ('bal-t', 'T1', '2025-11-20', 'balcao', 'entregue', 15, '2025-11-21 00:00:00')`).run();
+  await env.DB.prepare(`INSERT INTO pedido (id, numero, dia, origem, status, total) VALUES ('rel-2025-11-21', 'R', '2025-11-21', 'relatorio', 'entregue', 500)`).run();
+  const r = await chamar('/api/planilhas/vendas_caixa?simular=1', 'POST', { linhas: [L('030.0001', '20/11/2025 22:00', '50,00'), L('030.0002', '21/11/2025 22:00', '60,00')] });
+  assert.equal(r.corpo.criados, 1); assert.deepEqual([...r.corpo.resumo.pulados], ['2025-11-21']);
+  await env.DB.prepare("UPDATE configuracao SET valor = 'nao' WHERE chave = 'modo_teste'").run();
+  const r2 = await chamar('/api/planilhas/vendas_caixa?simular=1', 'POST', { linhas: [L('030.0001', '20/11/2025 22:00', '50,00')] });
+  assert.equal(r2.corpo.criados, 0, 'fora do modo teste, venda do app bloqueia o dia');
+});
+
 test('vendas do caixa: erro em qualquer linha não grava nada; limite por parte', async () => {
   const r = await chamar('/api/planilhas/vendas_caixa', 'POST', { linhas: [L('010.0009', '14/11/2025 22:10', '10,00'), L('010.0010', '2025-11-14', '10,00'), L('010.0011', '14/11/2025 22:12', 'abc')] });
   assert.equal(r.corpo.ok, false); assert.equal(r.corpo.total_erros, 2); assert.equal(r.corpo.erros[0].linha, 3);
