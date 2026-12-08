@@ -8,12 +8,13 @@ import { carregarCalendario } from './previsao.js';
 import { periodo } from './desempenho.js';
 import { sugerirPromocoes, comentarioFaturamento } from './promocoes.js';
 import { calcularSugestoes, rotearSugestoes } from './sugestoes.js';
+import { carregarPareceres } from './pareceres.js';
 
 const erro = (m, s = 400) => json({ erro: m }, s);
 const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
 // Rua Mariante 627, Rio Branco, Porto Alegre (coordenadas aproximadas). Dá para ajustar com os segredos CLIMA_LAT e CLIMA_LON.
 const LAT = -30.0290, LON = -51.2085;
-const urlClima = (env) => `https://api.open-meteo.com/v1/forecast?latitude=${Number(env?.CLIMA_LAT) || LAT}&longitude=${Number(env?.CLIMA_LON) || LON}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=America%2FSao_Paulo&past_days=84&forecast_days=3`;
+const urlClima = (env) => `https://api.open-meteo.com/v1/forecast?latitude=${Number(env?.CLIMA_LAT) || LAT}&longitude=${Number(env?.CLIMA_LON) || LON}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=America%2FSao_Paulo&past_days=84&forecast_days=8`;
 
 /** Texto e ícone do código de tempo da Open-Meteo (WMO). */
 export function descreverTempo(codigo) {
@@ -36,7 +37,7 @@ async function clima(hoje, env) {
     if (!r.ok) return null;
     const d = (await r.json()).daily;
     const todos = d.time.map((dia, i) => ({ dia, ...descreverTempo(d.weather_code[i]), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), chuva: d.precipitation_probability_max?.[i] ?? null, mm: d.precipitation_sum?.[i] ?? null }));
-    return { previsao: todos.filter((x) => x.dia >= hoje).slice(0, 3), historico: Object.fromEntries(todos.filter((x) => x.dia < hoje).map((x) => [x.dia, { icone: x.icone, texto: x.texto, max: x.max, mm: x.mm }])) };
+    return { previsao: todos.filter((x) => x.dia >= hoje).slice(0, 3), previsao7: todos.filter((x) => x.dia >= hoje).slice(0, 8), historico: Object.fromEntries(todos.filter((x) => x.dia < hoje).map((x) => [x.dia, { icone: x.icone, texto: x.texto, max: x.max, mm: x.mm }])) };
   } catch { return null; }
 }
 
@@ -171,5 +172,7 @@ export async function rotearInicio(request, env, url) {
   const climaComMarcas = tempo?.previsao?.map((c) => ({ ...c, marcas: c.dia ? marcasDoDia(c.dia, cal, jogos) : [] })) ?? null;
   let analiseAtual = null;
   if (ver) { try { analiseAtual = await analise(env.DB, hoje, tempo); } catch { analiseAtual = null; } }   // a análise nunca derruba o Início
-  return json({ dia: hoje, clima: climaComMarcas, semanas: semanasComTempo, meta: metaHoje, insight: acrescentar(montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null, nome: eu.nome, calendario: cal }), analiseAtual?.comentario), promocoes: analiseAtual?.promocoes ?? null });
+  let pareceres = null;
+  if (ver) { try { pareceres = await carregarPareceres(env.DB, env, hoje, tempo); } catch (e) { console.log('pareceres: ' + (e?.message ?? e)); pareceres = null; } }   // idem
+  return json({ dia: hoje, clima: climaComMarcas, semanas: semanasComTempo, meta: metaHoje, insight: acrescentar(montarInsight({ hoje, semanas: semanas?.slice(0, 3) ?? null, clima: tempo?.previsao ?? null, nome: eu.nome, calendario: cal }), analiseAtual?.comentario), promocoes: analiseAtual?.promocoes ?? null, pareceres });
 }

@@ -195,6 +195,14 @@ Para quem vê números, o comentário do Início também compara o **faturamento
 
 Cada sugestão com ação tem um botão grande: **⚡ Implementar promoção**, **💲 Aplicar novo preço**, **🤝 Criar combo** ou **⛔ Pausar promoção**. O sistema mostra o que vai fazer e pede confirmação; ao confirmar, a mudança já vale no balcão, no salão e no app. Toda promoção sugerida tem **prazo de 4 semanas** (a de clima, só o dia). Depois de aplicar, aparece **Desfazer** (a promoção é pausada, o preço volta, o combo sai do cardápio). Para implementar promoção e preço é preciso a permissão **Produtos e lucro**; para combo, **Combos**. Tudo fica na Auditoria. Precisa de pelo menos 2 semanas de vendas e da ficha técnica (custo) do produto.
 
+### Início: pareceres (passado e futuro)
+Para quem vê números, o Início mostra dois quadros calculados com o histórico de vendas (inclusive o importado do caixa), o clima de cada dia e o calendário:
+
+- **🚀 Ideias para os próximos dias:** a previsão de faturamento de cada um dos próximos 7 dias (pelo normal daquele dia da semana nas últimas 8 semanas, ajustado pela chuva, pelo calor e pelos feriados, com o efeito que eles tiveram aqui), quanto o mês deve fechar e a comparação com o mês passado e o mesmo mês do ano passado, quanto falta por dia para bater o ano passado, como foi o mês que vem no ano passado, feriados e jogos que vêm, avisos de chuva e calor, e ideias com valor em R$ (subir o ticket, melhorar o dia mais fraco, happy hour, turno do dia).
+- **🔎 O que o passado mostra:** faturamento dos últimos 12 meses com o melhor e o pior mês, a tendência dos últimos 3 meses (separando movimento e ticket), se as últimas 2 semanas estão acima ou abaixo do normal, os dias da semana e os horários que mais rendem (com gráficos), quanto a chuva, o calor e o frio mudam o caixa, o efeito de feriados, vésperas e jogos, e o recorde.
+
+Os números são recalculados a cada 30 minutos.
+
 ### Sistema (configurações, versão e autores)
 Na Gestão, o grupo **Sistema** reúne todas as configurações em cartões (conta, fornecedores, alertas, lista de compras, Pix, fiscal, canais, impressão, mesas, planilhas, auditoria e este manual). Em **Sobre o sistema** ficam a versão atual, os autores e o contato do criador (V, WhatsApp +55 51 99609-1650).
 

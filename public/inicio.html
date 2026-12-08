@@ -28,6 +28,25 @@
     .roda .prog i { display: block; height: 100%; background: #f5a623; border-radius: 4px; }
     .roda .sobe { padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; background: #1f3a24; color: #b8f2c6; font-weight: 700; animation: rodaPulso 1.2s ease-out 2; }
     @keyframes rodaPulso { 0% { transform: scale(.96); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+    .parec { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); margin-top: 12px; }
+    .parec h3 { margin: 0 0 2px; font-size: 20px; }
+    .parec .sub { margin: 0 0 6px; color: var(--mut); font-size: 14px; }
+    .parec .item { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 10px; }
+    .parec .item > div { min-width: 0; overflow-wrap: anywhere; }
+    .parec .item .ic { font-size: 26px; line-height: 1.1; }
+    .parec .item b { display: block; font-size: 17px; margin-bottom: 3px; }
+    .parec .item.bom b { color: #6fd08c; } .parec .item.ruim b { color: #f2a7a7; }
+    .parec .item p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--txt); }
+    .parec .barras { grid-column: 2; display: flex; align-items: flex-end; gap: 3px; height: 70px; margin-top: 8px; min-width: 0; }
+    .parec .barras div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+    .parec .barras i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: #f5a623; opacity: .85; min-height: 2px; }
+    .parec .barras small { font-size: 11px; color: var(--mut); margin-top: 3px; white-space: nowrap; overflow: hidden; max-width: 100%; }
+    .parec .barras.muitas small { visibility: hidden; } .parec .barras.muitas div:nth-child(3n+1) small { visibility: visible; overflow: visible; }
+    .parec .prev7 { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+    .parec .prev7 div { border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; text-align: center; font-size: 13px; }
+    .parec .prev7 div b { display: block; font-size: 15px; margin: 2px 0 0; }
+    .parec .prev7 div.fech { opacity: .5; } .parec .prev7 div.marca { border-color: #f5a623; }
+    @media (max-width: 520px) { .parec .prev7 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .promos { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); margin-top: 12px; }
     .promos h3 { margin: 0 0 4px; font-size: 19px; }
     .promos .ideia { padding: 10px 0; border-top: 1px solid var(--line); }
@@ -73,6 +92,8 @@
       <div id="clima" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
       <div id="meta" class="semanas" hidden style="padding:14px 16px;margin-bottom:12px"></div>
       <div id="semanas" class="semanas" hidden></div>
+      <div id="parecerFuturo" class="parec" hidden></div>
+      <div id="parecerPassado" class="parec" hidden></div>
       <div id="promos" class="promos" hidden></div>
     </section>
     <div id="aviso" class="aviso" hidden></div>
@@ -117,6 +138,16 @@
         if (d.meta) { const m = d.meta, el = document.getElementById('meta'), w = Math.min(100, m.pct);
           el.hidden = false;
           el.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:19px">🎯 Meta de hoje</b><span>${brl(m.vendido)} de ${brl(m.meta)} · <b>${m.pct}%</b></span></div><div style="height:14px;border-radius:8px;background:var(--input,#333);margin:10px 0;overflow:hidden"><div style="height:100%;width:${w}%;background:${m.pct >= 100 ? '#2e9e5b' : '#f5a623'}"></div></div><div>${m.medalha ? `<span style="font-size:26px">${m.medalha.icone}</span> <b>${esc(m.medalha.texto)}</b>` : '<span class="mut">Bora! A meta é a média das últimas semanas.</span>'}${m.sequencia >= 2 ? ` · 🔥 <b>${m.sequencia} semanas seguidas crescendo</b>` : ''}</div>`; }
+        if (d.pareceres) {   // pareceres: o que o passado mostra e ideias para os próximos dias
+          const P = d.pareceres, DS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+          const barras = (g) => { const mx = Math.max(...g.map((x) => x.valor), 1), mn = Math.min(...g.map((x) => x.valor)), base = mn > mx * 0.6 ? mn * 0.6 : 0;   // meses parecidos: começa a régua abaixo do menor para a diferença aparecer
+            return `<div class="barras${g.length > 12 ? ' muitas' : ''}">${g.map((x) => `<div title="${esc(x.rotulo)}: ${brl(x.valor)}"><i style="height:${Math.max(3, Math.round((x.valor - base) / (mx - base || 1) * 100))}%"></i><small>${esc(x.rotulo)}</small></div>`).join('')}</div>`; };
+          const prev7 = () => `<div class="prev7">${(P.previsao7 ?? []).map((x) => `<div class="${x.fechado ? 'fech' : ''}${x.marcas?.length ? ' marca' : ''}" title="${esc([...(x.marcas ?? []), ...(x.motivos ?? [])].join(' · '))}">${DS[new Date(x.dia + 'T12:00').getDay()]} ${x.dia.slice(8)}/${x.dia.slice(5, 7)}<br>${x.icone ?? ''}${x.max != null ? ' ' + x.max + '°' : ''}<b>${x.fechado ? 'fechado' : brl(x.valor).replace(',00', '')}</b>${x.marcas?.length ? '<small style="color:#f5a623">🎉</small>' : ''}</div>`).join('')}</div>`;
+          const item = (x) => `<div class="item ${x.tom ?? ''}"><span class="ic">${x.icone}</span><div><b>${esc(x.titulo)}</b><p>${esc(x.texto)}</p></div>${x.grafico?.length ? barras(x.grafico) : ''}${x.previsao ? prev7() : ''}</div>`;
+          if (P.futuro?.length) { const el = document.getElementById('parecerFuturo'); el.innerHTML = '<h3>🚀 Ideias para os próximos dias</h3><p class="sub">Previsões e metas tiradas do histórico de vendas da casa, do clima e do calendário.</p>' + P.futuro.map(item).join(''); el.hidden = false; }
+          if (P.passado?.length) { const el = document.getElementById('parecerPassado'); el.innerHTML = '<h3>🔎 O que o passado mostra</h3><p class="sub">Um ano de vendas, dia a dia e hora a hora.</p>' + P.passado.map(item).join(''); el.hidden = false; }
+          if (P.futuro?.length || P.passado?.length) document.getElementById('painel').hidden = false;
+        }
         if (d.promocoes?.length) {
           const el = document.getElementById('promos');
           const BOTAO = { promocao: '⚡ Implementar promoção', preco: '💲 Aplicar novo preço', combo: '🤝 Criar combo', pausar: '⛔ Pausar promoção' };
@@ -160,7 +191,7 @@
             d.semanas.map((x) => { const v = media ? Math.round((x.faturamento / media - 1) * 100) : 0;
               return `<tr><td>${esc(dow(x.dia))}${marcasHtml(x.marcas ?? (x.feriado ? [{ tipo: 'feriado', texto: 'Feriado: ' + x.feriado }] : []))}</td><td style="text-align:center;white-space:nowrap">${x.tempo ? `<span title="${esc(x.tempo.texto)}${x.tempo.mm ? ' · ' + x.tempo.mm + ' mm de chuva' : ''}" style="font-size:26px">${x.tempo.icone}</span><div style="font-size:13px;color:var(--mut)">${x.tempo.max != null ? x.tempo.max + '°' : ''}${x.tempo.mm >= 1 ? ' · ' + Math.round(x.tempo.mm) + 'mm' : ''}</div>` : '<span class="mut">—</span>'}</td><td class="fat">${brl(x.faturamento)}<span class="barra" style="width:${Math.round(x.faturamento / maior * 100)}%"></span></td><td class="opc">${x.pedidos}</td><td class="opc">${ticket(x.faturamento, x.pedidos)}</td><td class="${v > 0 ? 'sobe' : v < 0 ? 'desce' : ''}">${x.faturamento ? (v > 0 ? '▲ +' : v < 0 ? '▼ ' : '') + v + '%' : '—'}</td></tr>`; }).join('') +
             `<tr class="tot"><td>Média</td><td></td><td>${brl(media)}</td><td class="opc">${Math.round(ped / n)}</td><td class="opc">${ticket(tot, ped)}</td><td></td></tr></tbody></table>`; }
-        document.getElementById('painel').hidden = !(d.clima?.length || d.semanas || d.promocoes?.length);
+        document.getElementById('painel').hidden = !(d.clima?.length || d.semanas || d.promocoes?.length || d.pareceres?.passado?.length);
       }).catch(() => {});
       // Frase do dia e a roda (corda de capoeira + dias seguidos). Fica no aparelho, por pessoa; a segunda não quebra a sequência.
       try {
