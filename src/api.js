@@ -487,13 +487,13 @@ export async function rotearApi(request, env, url) {
     }
     return json({ ativo: await modoTeste(db) });
   }
-  // Zerar testes (só superadmin): apaga pedidos, cobranças, carteira, caixa e pontos dos clientes. Mantém produtos, estoque, fotos, clientes, usuários e o histórico importado.
+  // Zerar testes (só superadmin): apaga pedidos, cobranças, carteira, caixa e pontos dos clientes. Mantém produtos, estoque, fotos, clientes, usuários e o histórico importado (relatórios e vendas do caixa).
   if (p === '/api/zerar-testes' && m === 'POST') {
     const eu = await usuarioLogado(request, env);
     if (!eu || eu.papel !== 'superadmin') return erro('Só o superadmin zera os testes.', 403);
     let c = {}; try { c = await request.json(); } catch { /* vazio */ }
     if (c.confirmar !== 'ZERAR') return erro('Confirmação ausente.');
-    const meus = "(SELECT id FROM pedido WHERE origem <> 'relatorio')";
+    const meus = "(SELECT id FROM pedido WHERE origem NOT IN ('relatorio', 'caixa'))";
     const passos = [
       ["movimento_estoque", `DELETE FROM movimento_estoque WHERE tipo = 'venda' AND referencia IN ${meus}`],
       ["cobranca", `DELETE FROM cobranca WHERE pedido_id IN ${meus}`],
@@ -507,7 +507,7 @@ export async function rotearApi(request, env, url) {
       ["caixa_mov", 'DELETE FROM caixa_mov'],
       ["caixa_fechamento", 'DELETE FROM caixa_fechamento'],
       ["item_pedido", `DELETE FROM item_pedido WHERE pedido_id IN ${meus}`],
-      ["pedido", "DELETE FROM pedido WHERE origem <> 'relatorio'"],
+      ["pedido", "DELETE FROM pedido WHERE origem NOT IN ('relatorio', 'caixa')"],
     ];
     const r = await db.batch(passos.map(([, sql]) => db.prepare(sql)));
     return json({ ok: true, apagado: Object.fromEntries(passos.map(([nome], i) => [nome, r[i]?.meta?.changes ?? 0])) });

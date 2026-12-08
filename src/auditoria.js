@@ -24,7 +24,7 @@ const ROTULOS = [
   ['POST', /^\/api\/fotos/, 'Enviou foto'], ['PUT', /^\/api\/fotos/, 'Alterou foto'], ['DELETE', /^\/api\/fotos/, 'Removeu foto'],
   ['POST', /^\/api\/fornecedores/, 'Criou fornecedor'], ['PUT', /^\/api\/fornecedores\//, 'Editou fornecedor'], ['DELETE', /^\/api\/fornecedores\//, 'Removeu fornecedor'],
   ['POST', /^\/api\/clientes\/[\w-]+\/codigo-senha$/, 'Gerou código de recuperação de senha de cliente'], ['POST', /^\/api\/clientes\/[\w-]+\/pontos$/, 'Ajustou pontos de cliente'], ['PUT', /^\/api\/clientes\//, 'Editou cliente'],
-  ['POST', /^\/api\/financeiro\//, 'Lançou no financeiro'], ['PUT', /^\/api\/financeiro\//, 'Alterou no financeiro'], ['DELETE', /^\/api\/financeiro\//, 'Removeu no financeiro'], ['POST', /^\/api\/planilhas\//, 'Importou planilha Excel'],
+  ['POST', /^\/api\/financeiro\//, 'Lançou no financeiro'], ['PUT', /^\/api\/financeiro\//, 'Alterou no financeiro'], ['DELETE', /^\/api\/financeiro\//, 'Removeu no financeiro'], ['POST', /^\/api\/planilhas\//, 'Importou planilha Excel'], ['DELETE', /^\/api\/planilhas\//, 'Desfez uma importação de planilha'],
   ['POST', /^\/api\/cliente\/pedidos$/, 'Fez um pedido pelo app'], ['POST', /^\/api\/conta\/cadastro$/, 'Criou conta de cliente'], ['POST', /^\/api\/conta\/entrar$/, 'Cliente entrou na conta'], ['POST', /^\/api\/conta\/google$/, 'Cliente entrou com Google'],
   ['POST', /^\/api\/conta\/esqueci$/, 'Cliente pediu código de senha'], ['POST', /^\/api\/conta\/redefinir$/, 'Cliente criou senha nova'], ['PUT', /^\/api\/conta\/eu$/, 'Cliente mudou o próprio nome'],
 ];

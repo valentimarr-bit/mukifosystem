@@ -447,6 +447,8 @@ Para Pix que cai **direto na chave**, sem gateway.
 ## 11. Excel {modulo=excel}
 Aba **Excel**: exporta e importa planilhas (fornecedores, insumos, produtos, fichas, combos, contagem, taxas, despesas, compras e vendas). Importar com o código preenchido atualiza o registro; em branco cria um novo.
 
+**Vendas do caixa (histórico):** no mesmo lugar, o cartão **Vendas do caixa (histórico)** recebe o relatório de vendas do sistema de caixa (arquivo CSV ou Excel com as colunas Venda, Data, Cliente e Total R$). Toque em **Importar CSV ou Excel** e escolha o arquivo: o sistema confere tudo em partes, mostra o período, o número de vendas, o total (e se bate com a linha de total do fim do relatório) e só grava depois de **Aplicar**. Cada venda entra com dia e hora, então o Início, os relatórios, o comparativo com o ano passado, os melhores horários e as sugestões passam a usar esse histórico. Não mexe no estoque (o relatório não tem os itens). Dia que já tem vendas lançadas no Mukifo é pulado, para não contar em dobro. Importar de novo o mesmo arquivo (ou um mais novo, que repete parte das vendas) não duplica. O superadmin pode apagar tudo o que foi importado com **↩️ Desfazer importação**. O **Zerar testes** não apaga esse histórico.
+
 ## 12. Problemas comuns
 - **Cliente pagou o Pix e o pedido não liberou:** abra o Monitor de Pix e veja se o aviso chegou. Se não, lance o Pix à mão. Sem monitor, confirme o pagamento no pedido.
 - **A fila da sinuca não abre:** falta marcar a localização do bar em `/mesas.html`.
