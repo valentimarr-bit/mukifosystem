@@ -19,6 +19,7 @@ export const MODULOS = [
   { id: 'desempenho', nome: 'Desempenho (relatórios e indicadores)', padrao: false },
   { id: 'financeiro', nome: 'Financeiro (resultado, contas, fluxo, taxas)', padrao: false },
   { id: 'excel', nome: 'Excel (importar e exportar)', padrao: false },
+  { id: 'funcionarios', nome: 'Funcionários (cadastro, escala de folgas, férias e avisos da CLT)', padrao: false },
 ];
 export const IDS = MODULOS.map((m) => m.id);
 export const PADRAO_GERENTE = MODULOS.filter((m) => m.padrao).map((m) => m.id);
@@ -68,6 +69,7 @@ function modulosDaPessoa(u) {
 export function moduloDaRota(p, m = 'GET') {
   if (p === '/api/venda/cardapio') return null;
   if (p === '/api/venda/tap/retorno') return null;   // público: o retorno do app InfinitePay leva só o token de uso único
+  if (/^\/api\/(funcionarios|escala|ferias)(\/|$)/.test(p)) return 'funcionarios';
   if (p.startsWith('/api/salao/')) return 'salao';
   if (p.startsWith('/api/venda/')) return 'venda';
   if (p === '/api/cancelamentos' || /^\/api\/pedidos\/[\w-]+\/cancelar$/.test(p)) return 'cancelar';

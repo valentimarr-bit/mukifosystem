@@ -147,7 +147,7 @@
     <button data-aba="registrar">Registrar</button>
     <button data-aba="clientes">Clientes</button>
     <button data-aba="fornecedores">Fornecedores</button>
-    <button data-aba="financeiro">Financeiro</button>
+    <button data-aba="financeiro">Caixa e financeiro</button>
     <button data-aba="sistema">Sistema</button>
     <button data-aba="planilhas">Excel</button>
     <button data-aba="auditoria" hidden>Atividades</button>
@@ -425,7 +425,7 @@ $('#dia').value = [5, 6, 0, 1].includes(hoje) ? 'segunda' : 'quinta';
 $('#relDia').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 
 // ---- menu em grupos (as abas reais continuam no <nav id="navAbas">, escondido) ----
-const GRUPOS = [['📦 Estoque', ['estoque', 'perdas', 'lista', 'registrar', 'fornecedores']], ['🍹 Cardápio', ['produtos', 'combos', 'adicionais', 'fotos']], ['💰 Resultado', ['desempenho', 'financeiro']], ['👥 Clientes', ['clientes', 'alertas']], ['⚙️ Sistema', ['sistema', 'planilhas', 'auditoria', 'conta']]];
+const GRUPOS = [['📦 Estoque', ['estoque', 'perdas', 'lista', 'registrar', 'fornecedores', 'alertas']], ['🍹 Cardápio', ['produtos', 'combos', 'adicionais', 'fotos']], ['💰 Resultado', ['desempenho']], ['💵 Caixa e clientes', ['financeiro', 'clientes']], ['⚙️ Sistema', ['sistema', 'planilhas', 'auditoria', 'conta']]];
 const botaoAba = (a) => document.querySelector(`#navAbas button[data-aba="${a}"]`);
 const ultimaDoGrupo = {};
 function desenharGrupos() {
@@ -1335,15 +1335,17 @@ async function iniciarTelas() {
   if (window.Menu && Mukifo.token()) Menu.barra();
   await aplicarPermissoes();
   const visiveis = [...document.querySelectorAll('#navAbas button[data-aba]')].filter((b) => !b.hidden);
-  const pedida = location.hash.slice(1);
-  const alvo = visiveis.find((b) => b.dataset.aba === pedida) ?? visiveis[0];
+  const alvo = abaDoEndereco(visiveis) ?? visiveis[0];
   if (!alvo) return;
   alvo.click();
   if (alvo.dataset.aba === 'estoque') carregarEstoque();   // só com o módulo de estoque
 }
 if (Mukifo.token()) window.addEventListener('load', iniciarTelas); else Mukifo.pedir(() => iniciarTelas());
 // Já na Gestão, o ☰ Menu só muda o #aba do endereço: abre a aba pedida (antes o endereço mudava e a tela ficava igual).
-window.addEventListener('hashchange', () => { const b = [...document.querySelectorAll('#navAbas button[data-aba]')].find((x) => !x.hidden && x.dataset.aba === location.hash.slice(1)); if (b) { b.click(); scrollTo(0, 0); } });
+// "#caixa-clientes" (☰ Menu › Caixa do dia e clientes): abre o Caixa; quem não tem o caixa cai em Clientes. As duas ficam juntas no grupo 💵 Caixa e clientes.
+const APELIDOS = { 'caixa-clientes': ['financeiro', 'clientes'] };
+function abaDoEndereco(visiveis) { const h = location.hash.slice(1), quer = APELIDOS[h] ?? [h]; for (const a of quer) { const b = visiveis.find((x) => x.dataset.aba === a); if (b) return b; } return null; }
+window.addEventListener('hashchange', () => { const b = abaDoEndereco([...document.querySelectorAll('#navAbas button[data-aba]')].filter((x) => !x.hidden)); if (b) { b.click(); scrollTo(0, 0); } });
 </script>
 </body>
 </html>

@@ -17,6 +17,7 @@ const MAPA = {
   '/impressao.html': ['producao', 'venda'],
   '/pix.html': ['financeiro'],
   '/relatorios.html': ['desempenho', 'financeiro'],
+  '/funcionarios.html': ['funcionarios'],
   '/pagamentos.html': ['financeiro'],
   '/fiscal.html': ['financeiro'],
   '/mesas.html': ['campeonato'],

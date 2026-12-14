@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
+<title>Mukifo · Funcionários</title><script src="/tema.js"></script><link rel="stylesheet" href="/ui.css">
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:17px system-ui,sans-serif;padding-bottom:60px}
+header{background:var(--hdr);padding:12px 14px}header h1{margin:0;font-size:21px}
+main{max-width:1200px;margin:0 auto;padding:12px}.mut{color:var(--mut);font-size:14px}
+.abas{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.abas button,.bt{min-height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;font-weight:700;cursor:pointer}
+.abas button[aria-pressed=true],.bt.prim{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.bt.mini{min-height:40px;padding:0 12px;font-size:15px;border-radius:12px}.bt.perigo{color:var(--bad);border-color:var(--bad-bd)}
+.barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.barra .sem{font-weight:800;font-size:18px;flex:1;min-width:180px;text-align:center}
+.regra{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:15px}
+.chave{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:24px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+.chave input{width:24px;height:24px;margin:0}.chave.off{border-color:var(--warn);color:var(--warn)}
+.grade{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table.esc{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
+.esc th,.esc td{border-bottom:1px solid var(--line);padding:4px;vertical-align:top}
+.esc thead th{font-size:13px;color:var(--mut);text-align:center;padding:8px 4px;position:sticky;top:0;background:var(--card)}
+.esc thead th.fer{color:var(--warn)}.esc thead th.hoje{color:var(--acc)}
+.esc th.nome{position:sticky;left:0;background:var(--card);z-index:2;text-align:left;min-width:130px;max-width:170px;font-size:16px;padding:8px}
+.esc th.nome small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:8px;padding:1px 6px;margin-top:3px;background:var(--input);border:1px solid var(--line)}
+.tag.extra{color:var(--warn);border-color:var(--warn)}
+.cel{width:100%;min-height:64px;border-radius:10px;border:2px solid var(--line);background:var(--input);color:var(--txt);font:inherit;font-size:14px;cursor:pointer;padding:4px;line-height:1.25}
+.cel b{display:block;font-size:15px}.cel.vazio{color:var(--mut);font-size:22px}
+.cel.folga{background:transparent;border-style:dashed;color:var(--ok)}.cel.ferias{background:transparent;color:var(--acc);border-style:dotted}
+.cel.falta,.cel.atestado{color:var(--mut)}
+.cel.erro{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}.cel.atencao{border-color:var(--warn)}
+.cel .ign{display:block;font-size:11px;color:var(--mut)}
+.esc td.res{font-size:13px;text-align:right;white-space:nowrap;color:var(--mut);min-width:90px}.esc td.res b{color:var(--txt);font-size:15px}
+.avisos{margin-top:14px}.av{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
+.av.erro{border-left-color:var(--bad)}.av.atencao{border-left-color:var(--warn)}.av.info{border-left-color:var(--acc)}.av.ign{opacity:.6}
+.av .ic{font-size:20px}.av .lei{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.lista .item{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
+.lista .item.inativo{opacity:.55}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(94vw,520px);max-height:92vh;overflow:auto}dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 6px;font-size:20px}
+label{color:var(--mut);font-size:14px;display:block;margin-top:8px}
+input,select,textarea{width:100%;min-height:50px;font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--input);color:var(--txt);margin:4px 0 4px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tipos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}.tipos button{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--txt);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.tipos button[aria-pressed=true]{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.check{display:flex;gap:10px;align-items:center;color:var(--txt);font-size:15px;min-height:48px;margin-top:8px}.check input{width:24px;height:24px;min-height:0;margin:0;flex:none}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.acoes .bt{flex:1}
+.conta{background:var(--input);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px;min-height:20px}
+.fere{background:var(--aviso-bg);color:var(--aviso-txt);border-radius:12px;padding:10px 12px;margin-top:10px}
+.fere ul{margin:6px 0 0;padding-left:20px}.fere li{margin:4px 0}
+.erro{color:var(--bad);min-height:20px;margin-top:6px}
+#msg{min-height:20px}
+@media (max-width:600px){.tipos{grid-template-columns:repeat(2,1fr)}.barra .sem{order:-1;flex-basis:100%}}
+@media print{header,.abas,.barra,.regra,.avisos,#msg,dialog,#mkBarra{display:none!important}body{background:#fff;color:#000}.grade{border:0}.cel{border:1px solid #999!important;background:#fff!important;color:#000!important;min-height:40px}.esc td.res,.esc th{color:#000!important;background:#fff!important}table.esc{min-width:0}.cel .ign{display:none}}
+</style></head><body>
+<header><h1>👷 Funcionários</h1></header>
+<main>
+  <div class="abas" id="abas"><button data-aba="escala" aria-pressed="true" type="button">📅 Escala</button><button data-aba="ferias" type="button">🏖️ Férias</button><button data-aba="pessoas" type="button">👥 Cadastro</button></div>
+  <p class="mut" id="msg"></p>
+
+  <section id="escala">
+    <div class="barra">
+      <button class="bt" id="semAnt" type="button" aria-label="Semana anterior">◀</button>
+      <span class="sem" id="semTxt"></span>
+      <button class="bt" id="semProx" type="button" aria-label="Próxima semana">▶</button>
+      <button class="bt mini" id="semHoje" type="button">Esta semana</button>
+    </div>
+    <div class="barra">
+      <button class="bt mini" id="copiar" type="button">📋 Copiar a semana anterior</button>
+      <button class="bt mini" id="imprimir" type="button">🖨️ Imprimir</button>
+      <label class="chave" id="cltChave"><input type="checkbox" id="cltLigada"> <span id="cltTxt">Regras da CLT ligadas</span></label>
+    </div>
+    <div class="regra" id="regra"></div>
+    <div class="grade"><table class="esc"><thead id="cab"></thead><tbody id="corpo"></tbody></table></div>
+    <p class="mut">Toque num dia para marcar trabalho, folga, falta ou atestado. Dia em branco conta como folga. As férias aparecem sozinhas (aba 🏖️ Férias).</p>
+    <div class="avisos" id="avisos"></div>
+  </section>
+
+  <section id="ferias" hidden>
+    <div class="barra"><button class="bt prim" id="novaFerias" type="button">＋ Marcar férias</button></div>
+    <p class="mut">Pela CLT: 30 dias por ano, em até 3 partes (uma com 14 dias ou mais, as outras com 5 ou mais), sem começar nos 2 dias antes de feriado ou da folga. Com a data de admissão no cadastro, o sistema avisa o prazo.</p>
+    <div class="avisos" id="ferAvisos"></div>
+    <div class="lista" id="ferLista"></div>
+  </section>
+
+  <section id="pessoas" hidden>
+    <div class="barra"><button class="bt prim" id="novaPessoa" type="button">＋ Novo funcionário</button></div>
+    <p class="mut">É a mesma equipe das Tarefas e produções. <b>Extra (sem CLT)</b>: os avisos da lei aparecem, mas não barram nada.</p>
+    <div class="lista" id="pesLista"></div>
+  </section>
+</main>
+
+<dialog id="dDia">
+  <h2 id="dTitulo"></h2><p class="mut" id="dSub"></p>
+  <div class="tipos" id="dTipos"><button type="button" data-t="trabalho">💼 Trabalho</button><button type="button" data-t="folga">😴 Folga</button><button type="button" data-t="falta">✖ Falta</button><button type="button" data-t="atestado">🩺 Atestado</button></div>
+  <div id="dHoras">
+    <div class="tres"><div><label for="dEnt">Chegada</label><input type="time" id="dEnt"></div><div><label for="dSai">Saída</label><input type="time" id="dSai"></div>
+      <div><label for="dInt">Intervalo</label><select id="dInt"><option value="0">Sem</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hora</option><option value="90">1h30</option><option value="120">2 horas</option><option value="180">3 horas</option></select></div></div>
+    <button class="bt mini" id="dPadrao" type="button">Usar o horário padrão</button>
+    <div class="conta" id="dConta"></div>
+  </div>
+  <label class="check"><input type="checkbox" id="dIgn"> Desconsiderar a CLT neste dia (extra, troca combinada…)</label>
+  <label for="dObs">Observação</label><input id="dObs" maxlength="120" placeholder="Opcional">
+  <div class="fere" id="dFere" hidden></div>
+  <div class="erro" id="dErro"></div>
+  <div class="acoes" id="dAcoes"><button class="bt" id="dVoltar" type="button">Voltar</button><button class="bt perigo" id="dLimpar" type="button">Limpar dia</button><button class="bt prim" id="dSalvar" type="button">Salvar</button></div>
+  <div class="acoes" id="dAcoesFere" hidden><button class="bt" id="dAjustar" type="button">Ajustar</button><button class="bt" id="dMesmo" type="button">Salvar mesmo assim</button><button class="bt prim" id="dDescons" type="button">Salvar e desconsiderar a CLT</button></div>
+</dialog>
+
+<dialog id="dFer">
+  <h2 id="fTitulo">Marcar férias</h2>
+  <label for="fPessoa">Quem</label><select id="fPessoa"></select>
+  <div class="dois"><div><label for="fIni">Primeiro dia</label><input type="date" id="fIni"></div><div><label for="fFim">Último dia</label><input type="date" id="fFim"></div></div>
+  <div class="conta" id="fConta"></div>
+  <label class="check"><input type="checkbox" id="fIgn"> Desconsiderar a CLT nestas férias</label>
+  <label for="fObs">Observação</label><input id="fObs" maxlength="120" placeholder="Opcional">
+  <div class="fere" id="fFere" hidden></div>
+  <div class="erro" id="fErro"></div>
+  <div class="acoes" id="fAcoes"><button class="bt" id="fVoltar" type="button">Voltar</button><button class="bt perigo" id="fApagar" type="button" hidden>Apagar</button><button class="bt prim" id="fSalvar" type="button">Salvar</button></div>
+  <div class="acoes" id="fAcoesFere" hidden><button class="bt" id="fAjustar" type="button">Ajustar</button><button class="bt" id="fMesmo" type="button">Salvar mesmo assim</button><button class="bt prim" id="fDescons" type="button">Salvar e desconsiderar a CLT</button></div>
+</dialog>
+
+<dialog id="dPes">
+  <h2 id="pTitulo">Funcionário</h2>
+  <label for="pNome">Nome</label><input id="pNome" maxlength="40">
+  <div class="dois"><div><label for="pFuncao">Função</label><input id="pFuncao" maxlength="40" placeholder="Ex.: Bartender, Cozinha"></div>
+    <div><label for="pContrato">Contrato</label><select id="pContrato"><option value="clt">CLT (com avisos da lei)</option><option value="extra">Extra (sem CLT)</option></select></div></div>
+  <label for="pAdm">Data de admissão (para o prazo das férias)</label><input type="date" id="pAdm">
+  <p class="mut" style="margin:10px 0 0">Horário padrão (sugestão ao montar a escala)</p>
+  <div class="tres"><div><label for="pEnt">Chegada</label><input type="time" id="pEnt"></div><div><label for="pSai">Saída</label><input type="time" id="pSai"></div><div><label for="pInt">Intervalo (min)</label><input id="pInt" inputmode="numeric" placeholder="60"></div></div>
+  <label class="check"><input type="checkbox" id="pDom"> Empregada mulher: folga em domingo a cada 15 dias (CLT art. 386)</label>
+  <label class="check"><input type="checkbox" id="pAtivo" checked> Ativo (aparece na escala)</label>
+  <div class="erro" id="pErro"></div>
+  <div class="acoes"><button class="bt" id="pVoltar" type="button">Voltar</button><button class="bt prim" id="pSalvar" type="button">Salvar</button></div>
+</dialog>
+
+<script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ui.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NOME_DIA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const utc = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const soma = (iso, n) => new Date(utc(iso) + n * 864e5).toISOString().slice(0, 10);
+const dds = (iso) => new Date(utc(iso)).getUTCDay();
+const segunda = (iso) => soma(iso, -((dds(iso) + 6) % 7));
+const hojeSp = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+const br = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const brAno = (iso) => `${br(iso)}/${iso.slice(0, 4)}`;
+const nDias = (a, b) => Math.round((utc(b) - utc(a)) / 864e5) + 1;
+const min = (h) => { const m = /^(\d{1,2}):(\d{2})/.exec(h || ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const hh = (m) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return r ? `${h}h${String(r).padStart(2, '0')}` : `${h}h`; };
+const ICONE = { erro: '⛔', atencao: '⚠️', info: 'ℹ️' };
+const TIPO = { trabalho: 'Trabalho', folga: 'Folga', falta: 'Falta', atestado: 'Atestado' };
+
+let aba = ['escala', 'ferias', 'pessoas'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'escala';
+let seg = segunda(hojeSp()), E = null, F = null, P = [];
+
+async function api(url, corpo, metodo) {
+  const op = { method: metodo || (corpo ? 'POST' : 'GET'), headers: { authorization: 'Bearer ' + Mukifo.token() } };
+  if (corpo) { op.body = JSON.stringify(corpo); op.headers['content-type'] = 'application/json'; }
+  const r = await fetch(url, op), j = await r.json().catch(() => ({}));
+  if (r.status === 401) { Mukifo.pedir(iniciar); throw new Error(j.erro || 'Entre de novo'); }
+  if (r.status === 409 && j.fere_clt) return { fere: j.avisos };
+  if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status);
+  return j;
+}
+const msg = (t) => { $('#msg').textContent = t || ''; };
+
+/** Conta do turno no navegador (mesma regra do servidor, só para mostrar na hora). */
+function conta(ent, sai, iv) {
+  const a = min(ent), b = min(sai); if (a == null || b == null || a === b) return null;
+  const fim = b > a ? b : b + 1440, trab = Math.max(0, fim - a - iv);
+  let not = 0; for (let base = -1440; base <= fim; base += 1440) for (const [x, y] of [[base, base + 300], [base + 1320, base + 1440]]) not += Math.max(0, Math.min(fim, y) - Math.max(a, x));
+  return { trab, not };
+}
+
+// ---------- Escala ----------
+async function carregarEscala() {
+  msg('Carregando…');
+  try { E = await api(`/api/escala?de=${seg}&ate=${soma(seg, 6)}`); desenharEscala(); msg(''); } catch (e) { msg(e.message); }
+}
+function desenharEscala() {
+  const dias = [...Array(7)].map((_, i) => soma(seg, i)), hoje = hojeSp();
+  $('#semTxt').textContent = `${br(seg)} a ${brAno(soma(seg, 6))}`;
+  const r = E.regras, nova = r.folgas === 2;
+  $('#regra').innerHTML = `<b>Regra desta semana:</b> até <b>${r.semanal}h</b> por semana, 8h por dia (mais até 2h extras), intervalo de 1h acima de 6h, 11h de descanso entre um dia e outro e <b>${nova ? 'duas folgas por semana' : 'uma folga por semana'}</b>${nova ? ' (uma de preferência no domingo)' : ''}. Domingo de folga pelo menos 1 vez a cada 3 semanas.`
+    + `<div class="mut" style="margin-top:4px">${nova ? 'Fim da escala 6x1 (Emenda Constitucional 141/2026): vale desde 16/12/2026. Em 16/12/2027 o limite cai para 40h.' : 'A partir de 16/12/2026 (Emenda Constitucional 141/2026, fim da 6x1): 42h por semana e duas folgas.'}</div>`;
+  $('#cltLigada').checked = !E.ignorar_clt;
+  $('#cltTxt').textContent = E.ignorar_clt ? 'Regras da CLT desligadas' : 'Regras da CLT ligadas';
+  $('#cltChave').classList.toggle('off', !!E.ignorar_clt);
+  const fer = Object.fromEntries(E.feriados.map((f) => [f.data, f]));
+  $('#cab').innerHTML = `<tr><th class="nome">Pessoa</th>${dias.map((d) => `<th class="${fer[d] ? 'fer' : ''} ${d === hoje ? 'hoje' : ''}">${NOME_DIA[dds(d)]}<br>${br(d)}${fer[d] ? `<br>🎉 ${esc(fer[d].nome.split(' (')[0])}` : ''}</th>`).join('')}<th>Semana</th></tr>`;
+  const ativos = E.funcionarios.filter((f) => f.ativo);
+  if (!ativos.length) { $('#corpo').innerHTML = `<tr><td colspan="9" style="padding:20px;text-align:center">Nenhum funcionário ainda. <button class="bt mini prim" type="button" onclick="trocarAba('pessoas');abrirPessoa()">＋ Cadastrar</button></td></tr>`; $('#avisos').innerHTML = ''; return; }
+  const doDia = (fid, d) => E.dias.find((x) => x.funcionario_id === fid && x.dia === d);
+  const feriasDe = (fid, d) => E.ferias.find((x) => x.funcionario_id === fid && d >= x.inicio && d <= x.fim);
+  const nivel = (fid, d) => { const a = E.avisos.filter((x) => x.funcionario_id === fid && x.dia === d && !x.ignorado); return a.some((x) => x.nivel === 'erro') ? 'erro' : a.some((x) => x.nivel === 'atencao') ? 'atencao' : ''; };
+  $('#corpo').innerHTML = ativos.map((f) => {
+    let tot = 0, trab = 0;
+    const cels = dias.map((d) => {
+      const t = doDia(f.id, d), fx = feriasDe(f.id, d), nv = nivel(f.id, d);
+      let cls = 'vazio', txt = '＋';
+      if (t?.tipo === 'trabalho') { const c = conta(t.entrada, t.saida, t.intervalo_min); tot += c?.trab ?? 0; trab++; cls = ''; txt = `<b>${t.entrada}–${t.saida}</b>${t.intervalo_min ? `int. ${hh(t.intervalo_min)}` : 'sem intervalo'}${c ? `<br>${hh(c.trab)}` : ''}`; }
+      else if (t) { cls = t.tipo; txt = `<b>${t.tipo === 'folga' ? '😴' : t.tipo === 'falta' ? '✖' : '🩺'} ${TIPO[t.tipo]}</b>`; }
+      else if (fx) { cls = 'ferias'; txt = '<b>🏖️ Férias</b>'; }
+      if (fx && t?.tipo === 'trabalho') txt += '<br>🏖️ férias!';
+      return `<td><button class="cel ${cls} ${nv}" type="button" data-f="${f.id}" data-d="${d}" aria-label="${esc(f.nome)}, ${NOME_DIA[dds(d)]} ${br(d)}">${txt}${t?.ignorar_clt ? '<span class="ign">sem CLT</span>' : ''}</button></td>`;
+    }).join('');
+    const folgas = 7 - trab;
+    return `<tr><th class="nome">${esc(f.nome)}${f.funcao ? `<small>${esc(f.funcao)}</small>` : ''}${f.contrato === 'extra' ? '<span class="tag extra">Extra · sem CLT</span>' : ''}</th>${cels}
+      <td class="res"><b>${hh(tot)}</b><br>${trab} dia${trab === 1 ? '' : 's'}<br>${folgas} folga${folgas === 1 ? '' : 's'}</td></tr>`;
+  }).join('');
+  desenharAvisos($('#avisos'), E.avisos.filter((a) => !a.dia || (a.dia >= seg && a.dia <= soma(seg, 6))), E.funcionarios);
+}
+function desenharAvisos(alvo, lista, pessoas) {
+  const nome = (id) => pessoas.find((p) => p.id === id)?.nome ?? '';
+  const linha = (a) => `<div class="av ${a.nivel} ${a.ignorado ? 'ign' : ''}"><span class="ic">${a.ignorado ? '🚫' : ICONE[a.nivel]}</span><div><b>${esc(nome(a.funcionario_id))}</b> · ${esc(a.texto)}${a.lei ? `<span class="lei">${esc(a.lei)}${a.ignorado ? ' · desconsiderado' : ''}</span>` : ''}</div></div>`;
+  const ativos = lista.filter((a) => !a.ignorado), ign = lista.filter((a) => a.ignorado);
+  const erros = ativos.filter((a) => a.nivel === 'erro'), aten = ativos.filter((a) => a.nivel === 'atencao'), info = ativos.filter((a) => a.nivel === 'info');
+  alvo.innerHTML = (erros.length ? `<h3>⛔ Fere a CLT (${erros.length})</h3>${erros.map(linha).join('')}` : `<p>✅ Nada ferindo a CLT${lista.length ? '' : ' nesta semana'}.</p>`)
+    + (aten.length ? `<h3>⚠️ Atenção (${aten.length})</h3>${aten.map(linha).join('')}` : '')
+    + (info.length ? `<details><summary class="mut">ℹ️ Para saber (${info.length})</summary>${info.map(linha).join('')}</details>` : '')
+    + (ign.length ? `<details><summary class="mut">🚫 Desconsiderados (${ign.length})</summary>${ign.map(linha).join('')}</details>` : '');
+}
+
+// diálogo do dia
+let dAtual = null, dTipo = 'trabalho';
+function abrirDia(fid, d) {
+  const f = E.funcionarios.find((x) => x.id === fid), t = E.dias.find((x) => x.funcionario_id === fid && x.dia === d);
+  const fx = E.ferias.find((x) => x.funcionario_id === fid && d >= x.inicio && d <= x.fim), fer = E.feriados.find((x) => x.data === d);
+  dAtual = { f, d, t };
+  $('#dTitulo').textContent = `${f.nome} · ${NOME_DIA[dds(d)]} ${br(d)}`;
+  $('#dSub').textContent = [fer ? `🎉 Feriado: ${fer.nome}` : '', fx ? `🏖️ De férias (${br(fx.inicio)} a ${br(fx.fim)})` : '', f.contrato === 'extra' ? 'Extra (sem CLT)' : ''].filter(Boolean).join(' · ');
+  dTipo = t?.tipo ?? 'trabalho';
+  $('#dEnt').value = t?.entrada ?? f.entrada_padrao ?? ''; $('#dSai').value = t?.saida ?? f.saida_padrao ?? '';
+  const iv = String(t?.intervalo_min ?? f.intervalo_padrao ?? 60);
+  if (![...$('#dInt').options].some((o) => o.value === iv)) $('#dInt').add(new Option(iv + ' min', iv));
+  $('#dInt').value = iv;
+  $('#dIgn').checked = !!t?.ignorar_clt; $('#dObs').value = t?.obs ?? '';
+  $('#dPadrao').hidden = !(f.entrada_padrao && f.saida_padrao);
+  $('#dLimpar').hidden = !t;
+  modoFere('d', null); $('#dErro').textContent = '';
+  marcarTipo(); $('#dDia').showModal();
+}
+function marcarTipo() {
+  document.querySelectorAll('#dTipos button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === dTipo)));
+  $('#dHoras').hidden = dTipo !== 'trabalho'; mostrarConta();
+}
+function mostrarConta() {
+  if (dTipo !== 'trabalho') { $('#dConta').textContent = ''; return; }
+  const iv = Number($('#dInt').value), c = conta($('#dEnt').value, $('#dSai').value, iv);
+  if (!c) { $('#dConta').textContent = 'Escolha a chegada e a saída.'; return; }
+  const av = [];
+  if (c.trab > 600) av.push('⛔ passa de 10h');
+  else if (c.trab > 480) av.push(`⚠️ ${hh(c.trab - 480)} de hora extra`);
+  if (c.trab > 360 && iv < 30) av.push('⛔ precisa de 1h de intervalo'); else if (c.trab > 360 && iv < 60) av.push('⚠️ intervalo menor que 1h só com acordo coletivo');
+  else if (c.trab > 240 && c.trab <= 360 && iv < 15) av.push('⛔ precisa de 15 min de intervalo');
+  if (c.not) av.push(`🌙 ${hh(c.not)} noturnas (+20%)`);
+  $('#dConta').innerHTML = `<b>${hh(c.trab)}</b> de trabalho${$('#dSai').value < $('#dEnt').value ? ' (sai no dia seguinte)' : ''}${av.length ? ' · ' + av.join(' · ') : ''}`;
+}
+function modoFere(p, avisos) {
+  const box = $(`#${p}Fere`);
+  box.hidden = !avisos;
+  $(`#${p}Acoes`).hidden = !!avisos; $(`#${p}AcoesFere`).hidden = !avisos;
+  if (avisos) box.innerHTML = `<b>⛔ Isso fere a CLT:</b><ul>${avisos.map((a) => `<li>${esc(a.texto)} <span class="mut">(${esc(a.lei)})</span></li>`).join('')}</ul><div style="margin-top:6px">Ajuste, salve mesmo assim (o aviso fica na lista) ou salve desconsiderando a CLT (extra, troca combinada…).</div>`;
+}
+async function salvarDia(extra = {}) {
+  const { f, d } = dAtual;
+  const corpo = { funcionario_id: f.id, dia: d, tipo: dTipo, entrada: $('#dEnt').value, saida: $('#dSai').value, intervalo_min: Number($('#dInt').value), ignorar_clt: $('#dIgn').checked, obs: $('#dObs').value, ...extra };
+  $('#dErro').textContent = '';
+  try {
+    const r = await api('/api/escala/dia', corpo);
+    if (r.fere) { modoFere('d', r.fere); return; }
+    $('#dDia').close(); await carregarEscala();
+    if (r.atencao?.length) msg('⚠️ ' + r.atencao.map((a) => a.texto).join(' '));
+  } catch (e) { $('#dErro').textContent = e.message; }
+}
+$('#dTipos').onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { dTipo = b.dataset.t; marcarTipo(); } };
+['#dEnt', '#dSai', '#dInt'].forEach((s) => $(s).addEventListener('input', mostrarConta));
+$('#dPadrao').onclick = () => { const f = dAtual.f; $('#dEnt').value = f.entrada_padrao; $('#dSai').value = f.saida_padrao; if (f.intervalo_padrao != null) { const v = String(f.intervalo_padrao); if (![...$('#dInt').options].some((o) => o.value === v)) $('#dInt').add(new Option(v + ' min', v)); $('#dInt').value = v; } mostrarConta(); };
+$('#dVoltar').onclick = () => $('#dDia').close();
+$('#dSalvar').onclick = () => salvarDia();
+$('#dAjustar').onclick = () => modoFere('d', null);
+$('#dMesmo').onclick = () => salvarDia({ confirmar: true });
+$('#dDescons').onclick = () => { $('#dIgn').checked = true; salvarDia({ ignorar_clt: true, confirmar: true }); };
+$('#dLimpar').onclick = async () => { try { await api('/api/escala/dia', { funcionario_id: dAtual.f.id, dia: dAtual.d, tipo: 'limpar' }); $('#dDia').close(); carregarEscala(); } catch (e) { $('#dErro').textContent = e.message; } };
+$('#corpo').onclick = (e) => { const b = e.target.closest('.cel'); if (b) abrirDia(Number(b.dataset.f), b.dataset.d); };
+$('#semAnt').onclick = () => { seg = soma(seg, -7); carregarEscala(); };
+$('#semProx').onclick = () => { seg = soma(seg, 7); carregarEscala(); };
+$('#semHoje').onclick = () => { seg = segunda(hojeSp()); carregarEscala(); };
+$('#imprimir').onclick = () => print();
+$('#copiar').onclick = async () => {
+  const temAlgo = E.dias.length > 0;
+  if (temAlgo && !confirm('Esta semana já tem dias marcados. Copiar só para os dias em branco?')) return;
+  try {
+    const r = await api('/api/escala/copiar', { de: soma(seg, -7), para: seg });
+    await carregarEscala();
+    msg(`Copiado (${r.copiados} dias).` + (r.avisos.length ? ` ⛔ ${r.avisos.length} aviso(s) da CLT, veja abaixo.` : ''));
+  } catch (e) { msg(e.message); }
+};
+$('#cltLigada').onchange = async (e) => {
+  const desligar = !e.target.checked;
+  if (desligar && !confirm('Desligar as regras da CLT? Os avisos continuam aparecendo, mas nada mais é barrado.')) { e.target.checked = true; return; }
+  try { await api('/api/escala/clt', { ignorar: desligar }); carregarEscala(); } catch (er) { msg(er.message); }
+};
+
+// ---------- Férias ----------
+async function carregarFerias() {
+  msg('Carregando…');
+  try { F = await api('/api/ferias'); P = F.funcionarios; desenharFerias(); msg(''); } catch (e) { msg(e.message); }
+}
+function desenharFerias() {
+  const nome = (id) => F.funcionarios.find((p) => p.id === id)?.nome ?? '?';
+  desenharAvisos($('#ferAvisos'), F.avisos, F.funcionarios);
+  const lista = [...F.ferias].sort((a, b) => b.inicio.localeCompare(a.inicio));
+  $('#ferLista').innerHTML = lista.length ? lista.map((x) => {
+    const av = F.avisos.filter((a) => a.ferias_id === x.id && !a.ignorado && a.nivel === 'erro');
+    return `<div class="item"><div><b>${esc(nome(x.funcionario_id))}</b> · ${brAno(x.inicio)} a ${brAno(x.fim)} · ${nDias(x.inicio, x.fim)} dias${x.ignorar_clt ? ' · <span class="mut">sem CLT</span>' : ''}${x.fim < F.hoje ? ' <span class="mut">(já foram)</span>' : ''}${av.length ? `<div style="color:var(--bad);font-size:14px">⛔ ${av.map((a) => esc(a.texto)).join(' ')}</div>` : ''}${x.obs ? `<div class="mut">${esc(x.obs)}</div>` : ''}</div>
+      <button class="bt mini" type="button" data-fer="${x.id}">Editar</button></div>`;
+  }).join('') : '<p class="mut">Nenhuma férias marcada.</p>';
+}
+let fAtual = null;
+function abrirFerias(x = null) {
+  fAtual = x;
+  const pessoas = (F?.funcionarios ?? P).filter((p) => p.ativo || p.id === x?.funcionario_id);
+  $('#fPessoa').innerHTML = pessoas.map((p) => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  $('#fTitulo').textContent = x ? 'Editar férias' : 'Marcar férias';
+  if (x) $('#fPessoa').value = x.funcionario_id;
+  $('#fIni').value = x?.inicio ?? ''; $('#fFim').value = x?.fim ?? ''; $('#fIgn').checked = !!x?.ignorar_clt; $('#fObs').value = x?.obs ?? '';
+  $('#fApagar').hidden = !x; $('#fErro').textContent = ''; modoFere('f', null); contaFerias();
+  $('#dFer').showModal();
+}
+function contaFerias() {
+  const a = $('#fIni').value, b = $('#fFim').value;
+  if (!a || !b) { $('#fConta').textContent = 'Escolha o primeiro e o último dia.'; return; }
+  if (b < a) { $('#fConta').textContent = 'O último dia vem antes do primeiro.'; return; }
+  const n = nDias(a, b), volta = soma(b, 1);
+  $('#fConta').innerHTML = `<b>${n} dias</b> · começa ${NOME_DIA[dds(a)]} · volta ${NOME_DIA[dds(volta)]} ${br(volta)}${n < 5 ? ' · ⛔ cada parte precisa de 5 dias ou mais' : ''}${[5, 6].includes(dds(a)) ? ' · ⛔ não pode começar 2 dias antes do domingo' : ''}`;
+}
+['#fIni', '#fFim'].forEach((s) => $(s).addEventListener('input', () => { if (s === '#fIni' && $('#fIni').value && !$('#fFim').value) $('#fFim').value = soma($('#fIni').value, 29); contaFerias(); }));
+async function salvarFerias(extra = {}) {
+  const corpo = { funcionario_id: Number($('#fPessoa').value), inicio: $('#fIni').value, fim: $('#fFim').value, ignorar_clt: $('#fIgn').checked, obs: $('#fObs').value, ...extra };
+  $('#fErro').textContent = '';
+  try {
+    const r = await api(fAtual ? `/api/ferias/${fAtual.id}` : '/api/ferias', corpo, fAtual ? 'PUT' : 'POST');
+    if (r.fere) { modoFere('f', r.fere); return; }
+    $('#dFer').close(); carregarFerias();
+  } catch (e) { $('#fErro').textContent = e.message; }
+}
+$('#novaFerias').onclick = () => abrirFerias();
+$('#ferLista').onclick = (e) => { const b = e.target.closest('[data-fer]'); if (b) abrirFerias(F.ferias.find((x) => x.id === Number(b.dataset.fer))); };
+$('#fVoltar').onclick = () => $('#dFer').close();
+$('#fSalvar').onclick = () => salvarFerias();
+$('#fAjustar').onclick = () => modoFere('f', null);
+$('#fMesmo').onclick = () => salvarFerias({ confirmar: true });
+$('#fDescons').onclick = () => { $('#fIgn').checked = true; salvarFerias({ ignorar_clt: true, confirmar: true }); };
+$('#fApagar').onclick = async () => { if (!confirm('Apagar estas férias?')) return; try { await api(`/api/ferias/${fAtual.id}`, null, 'DELETE'); $('#dFer').close(); carregarFerias(); } catch (e) { $('#fErro').textContent = e.message; } };
+
+// ---------- Cadastro ----------
+async function carregarPessoas() {
+  msg('Carregando…');
+  try { P = (await api('/api/funcionarios')).funcionarios; desenharPessoas(); msg(''); } catch (e) { msg(e.message); }
+}
+function desenharPessoas() {
+  $('#pesLista').innerHTML = P.length ? P.map((p) => `<div class="item ${p.ativo ? '' : 'inativo'}"><div><b>${esc(p.nome)}</b>${p.funcao ? ` · ${esc(p.funcao)}` : ''}
+    <div class="mut">${p.contrato === 'extra' ? 'Extra (sem CLT)' : 'CLT'}${p.admissao ? ` · desde ${brAno(p.admissao)}` : ''}${p.entrada_padrao ? ` · ${p.entrada_padrao}–${p.saida_padrao}` : ''}${p.domingo_quinzenal ? ' · domingo a cada 15 dias' : ''}${p.ativo ? '' : ' · inativo'}</div></div>
+    <button class="bt mini" type="button" data-p="${p.id}">Editar</button></div>`).join('') : '<p class="mut">Nenhum funcionário ainda.</p>';
+}
+let pAtual = null;
+function abrirPessoa(p = null) {
+  pAtual = p;
+  $('#pTitulo').textContent = p ? 'Editar funcionário' : 'Novo funcionário';
+  $('#pNome').value = p?.nome ?? ''; $('#pFuncao').value = p?.funcao ?? ''; $('#pContrato').value = p?.contrato ?? 'clt'; $('#pAdm').value = p?.admissao ?? '';
+  $('#pEnt').value = p?.entrada_padrao ?? ''; $('#pSai').value = p?.saida_padrao ?? ''; $('#pInt').value = p?.intervalo_padrao ?? '';
+  $('#pDom').checked = !!p?.domingo_quinzenal; $('#pAtivo').checked = p ? p.ativo : true; $('#pErro').textContent = '';
+  $('#dPes').showModal(); $('#pNome').focus();
+}
+$('#novaPessoa').onclick = () => abrirPessoa();
+$('#pesLista').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) abrirPessoa(P.find((x) => x.id === Number(b.dataset.p))); };
+$('#pVoltar').onclick = () => $('#dPes').close();
+$('#pSalvar').onclick = async () => {
+  const c = { nome: $('#pNome').value, funcao: $('#pFuncao').value, contrato: $('#pContrato').value, admissao: $('#pAdm').value || null, entrada_padrao: $('#pEnt').value || null,
+    saida_padrao: $('#pSai').value || null, intervalo_padrao: $('#pInt').value === '' ? null : Number($('#pInt').value), domingo_quinzenal: $('#pDom').checked, ativo: $('#pAtivo').checked };
+  try { await api(pAtual ? `/api/funcionarios/${pAtual.id}` : '/api/funcionarios', c, pAtual ? 'PUT' : 'POST'); $('#dPes').close(); carregarPessoas(); } catch (e) { $('#pErro').textContent = e.message; }
+};
+
+// ---------- abas ----------
+function trocarAba(a) {
+  aba = a; history.replaceState(null, '', '#' + a);
+  document.querySelectorAll('#abas button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.aba === a)));
+  document.querySelectorAll('main > section').forEach((s) => { s.hidden = s.id !== a; });
+  if (a === 'escala') carregarEscala(); else if (a === 'ferias') carregarFerias(); else carregarPessoas();
+}
+$('#abas').onclick = (e) => { const b = e.target.closest('[data-aba]'); if (b) trocarAba(b.dataset.aba); };
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['escala', 'ferias', 'pessoas'].includes(h) && h !== aba) trocarAba(h); });
+function iniciar() { window.Menu && Menu.barra(); trocarAba(aba); }
+if (!Mukifo.token()) Mukifo.pedir(iniciar); else iniciar();
+</script></body></html>
