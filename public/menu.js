@@ -12,10 +12,10 @@ window.Menu = (() => {
     { rotulo: '🛵 iFood e 99', emoji: '🛵', href: '/canais.html', modulos: ['venda'] },
     { rotulo: '🛒 Lista de compras', emoji: '🛒', href: '/compras/', modulos: ['registrar', 'recomendado'] },
     { rotulo: '📦 Estoque e cardápio', emoji: '📦', href: '/gestao.html', modulos: ['estoque', 'recomendado', 'produtos', 'combos', 'fotos', 'niveis', 'registrar', 'fornecedores'] },
-    { rotulo: '💵 Caixa do dia', emoji: '💵', href: '/gestao.html#financeiro', modulos: ['caixa'] },
+    { rotulo: '💵 Caixa do dia e clientes', emoji: '💵', href: '/gestao.html#caixa-clientes', modulos: ['caixa', 'clientes'] },
+    { rotulo: '👷 Funcionários e escala', emoji: '👷', href: '/funcionarios.html', modulos: ['funcionarios'] },
     { rotulo: '📥 Importar planilhas', emoji: '📥', href: '/gestao.html#planilhas', modulos: ['excel'] },
     { rotulo: '📊 Relatórios e financeiro', emoji: '📊', href: '/gestao.html#desempenho', modulos: ['desempenho', 'financeiro'] },
-    { rotulo: '👥 Clientes', emoji: '👥', href: '/gestao.html#clientes', modulos: ['clientes'] },
     { rotulo: '💳 Pix e pagamentos', emoji: '💳', href: '/pix.html', modulos: ['financeiro'] },
     { rotulo: '🧾 Notas fiscais', emoji: '🧾', href: '/fiscal.html', modulos: ['financeiro'] },
     { rotulo: '🎱 Mesas de sinuca', emoji: '🎱', href: '/mesas.html', modulos: ['campeonato'] },
@@ -33,7 +33,7 @@ window.Menu = (() => {
   const GRUPOS = [
     ['🍸 Vender', ['/venda.html', '/salao.html', '/producao.html', '/canais.html', '/impressao.html', '/telao.html']],
     ['📦 Estoque e compras', ['/atividades.html', '/compras/', '/gestao.html']],
-    ['🗂️ Administrativo', ['/relatorios.html#produtos', '/relatorios.html#vendas', '/gestao.html#financeiro', '/gestao.html#clientes', '/relatorios.html#gerencial', '/gestao.html#planilhas']],
+    ['🗂️ Administrativo', ['/relatorios.html#produtos', '/relatorios.html#vendas', '/gestao.html#caixa-clientes', '/funcionarios.html', '/relatorios.html#gerencial', '/gestao.html#planilhas']],
     ['💰 Dinheiro', ['/gestao.html#desempenho', '/pix.html', '/fiscal.html']],
     ['🎱 Jogos', ['/mesas.html', '/torneio.html', '/sinuquinha.html']],
     ['⚙️ Sistema', ['/gestao.html#sistema', '/manual.html', '/gestao.html#conta']],
@@ -97,6 +97,18 @@ window.Menu = (() => {
       #mkGaveta .grupo a{min-height:40px;font-size:15px;gap:8px;padding:0 8px;margin-bottom:2px} #mkGaveta .em{font-size:20px;width:24px}
       #mkGaveta .rodape{grid-template-columns:repeat(4,max-content);justify-content:end;margin-top:8px;padding-top:8px}
       #mkGaveta .rodape button,#mkGaveta .rodape a{min-height:40px;padding:0 16px;font-size:15px}}
+    /* Celular e tablet: duas colunas compactas que cabem na tela sem rolar. O tamanho das linhas vem de --mk-item/--mk-fs/--mk-h4, que encaixar() vai diminuindo até caber. */
+    @media (max-width:899px){#mkGaveta{width:100vw;padding:8px 8px 10px;bottom:auto;max-height:calc(100dvh - var(--mk-topo,0px));border-bottom:1px solid var(--line,#2c2c2c);border-bottom-right-radius:16px}
+      #mkGaveta .grade{display:flex;gap:8px;align-items:flex-start} #mkGaveta .grade>.col{flex:1;min-width:0}
+      #mkGaveta .grupo{margin:0 0 8px;padding:4px}
+      #mkGaveta .grupo h4{font-size:var(--mk-h4,18px);padding:5px 8px;margin:0 0 3px}
+      #mkGaveta .grupo a{min-height:var(--mk-item,44px);font-size:var(--mk-fs,16px);gap:6px;padding:2px 6px;margin-bottom:2px;line-height:1.15}
+      #mkGaveta .em{font-size:calc(var(--mk-fs,16px) + 3px);width:22px;flex:none}
+      #mkGaveta .rodape{grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px;padding-top:6px}
+      #mkGaveta .rodape button,#mkGaveta .rodape a{min-height:var(--mk-item,44px);font-size:var(--mk-fs,16px);padding:0 4px;text-align:center;line-height:1.1}}
+    /* Celular: a barra de cima numa linha só (Minha senha fica no fim do menu; o nome encolhe). */
+    @media (max-width:600px){#mkBarra{flex-wrap:nowrap;gap:6px;padding:6px 8px}#mkBarra a,#mkBarra button{padding:0 10px;white-space:nowrap}
+      #mkBarra .senha{display:none}#mkBarra .quem{min-width:0;flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
     @media print{#mkBarra,#mkGaveta,#mkVeu{display:none!important}}
     #mkSenhaDlg{border:none;border-radius:16px;background:var(--card,#1b1b1b);color:var(--txt,#f2f2f2);width:min(92vw,420px);padding:20px}
     #mkSenhaDlg::backdrop{background:#000c} #mkSenhaDlg h3{margin:0 0 8px}
@@ -199,7 +211,7 @@ window.Menu = (() => {
     G.aoMudar((v) => { menuBt.textContent = v ? '✕ Fechar menu' : '☰ Menu'; });
     const inicio = document.createElement('a'); inicio.href = '/inicio.html'; inicio.textContent = '← Início';
     const quem = document.createElement('span'); quem.className = 'quem';
-    const senha = document.createElement('button'); senha.type = 'button'; senha.textContent = '🔑 Minha senha'; senha.onclick = abrirSenha;
+    const senha = document.createElement('button'); senha.type = 'button'; senha.className = 'senha'; senha.textContent = '🔑 Minha senha'; senha.onclick = abrirSenha;
     const saida = document.createElement('button'); saida.type = 'button'; saida.className = 'sair'; saida.textContent = 'Sair'; saida.onclick = sair;
     b.append(menuBt, inicio, quem, senha, saida);
     document.body.prepend(b);
@@ -259,9 +271,34 @@ window.Menu = (() => {
     };
     // O painel abre ABAIXO da barra e a barra fica por cima do véu: o mesmo botão ☰ Menu fecha.
     const abrir = (v) => { const b = document.getElementById('mkBarra'); el.classList.toggle('sob-barra', !!b);
+      document.documentElement.classList.toggle('mk-aberto', v); aberta = v; el.classList.toggle('aberta', v); veu.classList.toggle('aberta', v); el.inert = !v; ouvintes.forEach((f) => f(v));
+      // a altura da barra é medida depois do botão virar "✕ Fechar menu" (no celular o texto maior pode mudar a barra)
       if (v && b) el.style.setProperty('--mk-topo', Math.max(0, Math.round(b.getBoundingClientRect().bottom)) + 'px');
-      document.documentElement.classList.toggle('mk-aberto', v); aberta = v; el.classList.toggle('aberta', v); veu.classList.toggle('aberta', v); el.inert = !v; ouvintes.forEach((f) => f(v)); if (v) { montar().then(() => el.querySelector('a')?.focus()); } };
+      if (v) { montar().then(() => { encaixar(); el.querySelector('a')?.focus(); }); } };
     veu.onclick = () => abrir(false);
+    // Celular: diminui um pouco as linhas até o menu inteiro caber na tela (sem barra de rolagem). Computador já cabe pelo CSS.
+    const NIVEIS = [[44, 16, 18], [40, 15, 17], [36, 14, 16], [33, 13.5, 15], [30, 13, 14], [27, 12.5, 13], [25, 12, 12.5]];
+    // Celular: os grupos vão para 2 colunas (3 com o celular deitado), cada grupo na coluna mais vazia, para as duas ficarem do mesmo tamanho.
+    const colunas = () => {
+      const grade = el.querySelector('.grade'); if (!grade) return;
+      const grupos = [...grade.querySelectorAll(':scope > .grupo, :scope > .col > .grupo')];
+      const n = innerWidth >= 900 ? 0 : innerWidth > innerHeight ? 3 : 2;
+      if (grade.dataset.n === String(n)) return;
+      grade.dataset.n = String(n);
+      if (!n) { grade.replaceChildren(...grupos); return; }
+      const cols = [...Array(n)].map(() => { const c = document.createElement('div'); c.className = 'col'; c.peso = 0; return c; });
+      for (const g of grupos) { const c = cols.reduce((a, b) => (b.peso < a.peso ? b : a)); c.append(g); c.peso += g.querySelectorAll('a').length + 1.5; }
+      grade.replaceChildren(...cols);
+    };
+    const encaixar = () => {
+      colunas();
+      if (!aberta || innerWidth >= 900) return;
+      for (const [item, fs, h4] of NIVEIS) {
+        el.style.setProperty('--mk-item', item + 'px'); el.style.setProperty('--mk-fs', fs + 'px'); el.style.setProperty('--mk-h4', h4 + 'px');
+        if (el.scrollHeight <= el.clientHeight + 1) break;
+      }
+    };
+    addEventListener('resize', () => { if (aberta) { const b = document.getElementById('mkBarra'); if (b) el.style.setProperty('--mk-topo', Math.max(0, Math.round(b.getBoundingClientRect().bottom)) + 'px'); encaixar(); } });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && aberta) abrir(false); });
     document.body.append(veu, el);
     G = { abrir, aberta: () => aberta, aoMudar: (f) => ouvintes.push(f) };

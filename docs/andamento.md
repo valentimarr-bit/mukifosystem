@@ -1,5 +1,10 @@
 # Andamento
 
+## 2026-12-14 — Funcionários e escala com avisos da CLT; menu do celular sem rolar (branch `funcionarios-escala`)
+- Feito: `src/dominio/clt.js` (regras puras da CLT, com a EC 141/2026: 42 h e duas folgas a partir de 16/12/2026, 40 h a partir de 16/12/2027), `src/funcionarios.js` (API `/api/funcionarios`, `/api/escala`, `/api/ferias`; mudança que fere a lei volta 409 com os avisos e só salva com `confirmar` ou `ignorar_clt`), migração `0061_funcionarios.sql` (colunas novas em `equipe_pessoa`, tabelas `escala_dia` e `ferias`, configuração `escala_ignorar_clt`), tela `public/funcionarios.html` (Escala, Férias, Cadastro) e módulo novo `funcionarios` (desligado para gestores). ☰ Menu: Caixa do dia e Clientes viraram um item (`/gestao.html#caixa-clientes`, apelido tratado em `gestao.html`); no celular o menu vai para 2 colunas equilibradas e diminui as linhas até caber (conferido a 390×844 e 360×640). Testes em `test/funcionarios.test.js`.
+- Próximo: ponto (batida de entrada e saída) comparado com a escala; banco de horas; regras da convenção coletiva do sindicato (12x36, intervalo reduzido) como opção.
+- Em aberto: a regra do domingo usa a do comércio (1 a cada 3 semanas); confirmar com o contador se a convenção do sindicato dos bares de Porto Alegre pede outra.
+
 ## 2026-12-07 — Sinuquinha, o joguinho do caixa (branch `sinuquinha-do-caixa`)
 - Feito: `public/sinuquinha.html` (jogo inteiro num arquivo, sem API nem banco; placar e ajustes no `localStorage` do aparelho: `sinuca-rec`, `sinuca-placar`, `sinuca-look`, `sinuca-fis`, `sinuca-maluca`). Entrada no `menu.js` (🎱 Jogos → 🎮 Sinuquinha, `modulos: []`, todos veem). Física com deslize → rolamento, giro (seguida/puxada/lateral), 7 formatos de mesa, 2 jogadores, Mesa maluca. A página recalcula o tamanho da mesa quando a barra ☰ Menu entra em cima. Manual e alterações atualizados.
 - Próximo (ideia do dono, não feito): ligar o jogo à gamificação dos gestores (XP, chefão da semana) e liberar o jogo só quando não houver pedido na fila.
