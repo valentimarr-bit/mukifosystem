@@ -536,14 +536,14 @@ function desenharEstoque() {
   $('#faixaAlerta').hidden = !emAlerta.length;
   $('#faixaAlerta').innerHTML = emAlerta.length ? `⚠ <b>${emAlerta.length} ${emAlerta.length === 1 ? 'item em alerta' : 'itens em alerta'}</b>: ${emAlerta.slice(0, 6).map((i) => esc(i.insumo)).join(', ')}${emAlerta.length > 6 ? '…' : ''}` : '';
   $('#tbEstoque').innerHTML = ordenarEstoque(estoque.filter((i) => i.insumo.toLowerCase().includes(b) && (!so || i.alerta)), dia).map((i) => `
-    <tr class="${i.alerta ? 'em-alerta' : ''}" data-insumo="${i.insumo_id}" style="cursor:pointer" title="Toque para ver fornecedores, confiança e histórico de compras"><td><div class="linha-foto">${Fotos.miniatura('insumos', i.insumo_id, 40)}<div>${esc(i.insumo)}${i.confianca === 'pouco' ? ' 🔴' : ''}<div class="mut">${esc(i.embalagem)}${i.minimo_alerta != null ? ` · avisa em ${fmt(i.minimo_alerta, 2)}` : ''}${(dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta) ? ` · ⏰ pedir com ${dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta} dias de antecedência` : ''}</div></div></div></td>
+    <tr class="${i.alerta ? 'em-alerta' : ''}" data-insumo="${i.insumo_id}" style="cursor:pointer" title="Toque para editar o ingrediente"><td><div class="linha-foto">${Fotos.miniatura('insumos', i.insumo_id, 40)}<div>${esc(i.insumo)}${i.confianca === 'pouco' ? ' 🔴' : ''}<div class="mut">${esc(i.embalagem)}${i.minimo_alerta != null ? ` · avisa em ${fmt(i.minimo_alerta, 2)}` : ''}${(dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta) ? ` · ⏰ pedir com ${dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta} dias de antecedência` : ''}</div></div></div></td>
     <td data-l="Tem">${fmt(i.atual, 2)}</td><td data-l="Recomendado">${fmt(dia === 'segunda' ? i.minimo_segunda : i.minimo_quinta)}</td>
     <td data-l="Comprar"><b>${i.sugestao > 0 ? fmt(i.sugestao) : ''}</b></td>
     <td class="${i.situacao.split(' ')[0]}">${esc(i.situacao)}${i.alerta ? '<div class="selo-alerta">⚠ em alerta</div>' : ''}</td>
     <td><button class="btn" data-editar-insumo="${i.insumo_id}" title="Editar" aria-label="Editar ${esc(i.insumo)}">✏️ Editar</button></td></tr>`).join('');
 }
 $('#dia').addEventListener('change', () => { carregarEstoque(); lista = null; });
-$('#tbEstoque').addEventListener('click', (e) => { const ed = e.target.closest('[data-editar-insumo]'); if (ed) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); return window.Ingredientes?.editar(Number(ed.dataset.editarInsumo), carregarEstoque); } const tr = e.target.closest('tr[data-insumo]'); if (tr && window.Insumo) Insumo.abrir(Number(tr.dataset.insumo), carregarEstoque); });
+$('#tbEstoque').addEventListener('click', (e) => { const ed = e.target.closest('[data-editar-insumo]'); if (ed) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); return window.Ingredientes?.editar(Number(ed.dataset.editarInsumo), carregarEstoque); } const tr = e.target.closest('tr[data-insumo]'); if (tr) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); window.Ingredientes?.editar(Number(tr.dataset.insumo), carregarEstoque); } });
 $('#busca').addEventListener('input', desenharEstoque);
 $('#soAlerta').addEventListener('change', desenharEstoque);
 

@@ -84,7 +84,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 Cada item tem o botão **✏️ Editar**, que abre o cadastro do ingrediente (nome, grupo, unidade, custo, fornecedor e caixas). Tocar no resto da linha continua abrindo fornecedores e histórico de compras.
 
 O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, perdas). Nunca é sobrescrito. As colunas são clicáveis para ordenar: um toque ordena, o segundo inverte, o terceiro volta ao normal.
-- **Toque no item** para abrir a janela dele:
+- **Toque no item** (ou no **✏️ Editar**) para abrir a janela de edição do ingrediente (nome, grupo, unidade, fornecedor, caixas). Dentro dela, o botão **📈 Fornecedores, confiança, receita e histórico de compras** abre os detalhes abaixo:
   - **Confiança na entrega** (🟢 muito, 🟡 razoável, 🔴 pouco) e **prazo de entrega** (dias entre pedir e chegar). Vazio = herda do fornecedor principal.
   - **Fornecedores deste item:** o ⭐ é o principal (é o que vale na lista de compras). Toque em ⭐ para trocar o principal, em ✕ para tirar, e em "＋ Adicionar fornecedor" para ligar outro.
   - **🧪 Receita de produção** (só itens de produção da casa, como xarope): quanto uma receita rende e os ingredientes (na unidade da ficha: g, ml…). Quando a produção é registrada (na lista de compras ou no ✅ FEITO das Atividades), os ingredientes saem do estoque na mesma proporção.
