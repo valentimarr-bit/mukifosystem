@@ -14,8 +14,9 @@ export const UNIDADES = ['KG', 'g', 'L', 'ml', 'UN', 'Maço', 'Caixa', 'Pacote']
 export const NIVEIS = ['negativo', 'abaixo', 'ok'];
 
 /** Valida o corpo do cadastro. Devolve { d } ou { erro }. */
-export function lerIngrediente(c) {
+export function lerIngrediente(c, { exigeGrupoFornecedor = false } = {}) {
   const nome = txt(c.nome, 80); if (!nome) return { erro: 'Falta o nome do ingrediente.' };
+  if (exigeGrupoFornecedor && !txt(c.grupo, 40)) return { erro: 'Escolha o grupo do ingrediente.' };
   const unidade = txt(c.unidade_consumo, 20); if (!unidade) return { erro: 'Escolha a unidade de consumo (KG, UN, L…).' };
   const embalagem = txt(c.embalagem, 40) ?? unidade;
   const conteudo = num(c.conteudo) ?? 1;
@@ -25,6 +26,7 @@ export function lerIngrediente(c) {
   if (custo !== null && !(custo >= 0 && custo < 1e7)) return { erro: 'Custo inválido.' };
   const forn = c.fornecedor_id === '' || c.fornecedor_id == null ? null : Number(c.fornecedor_id);
   if (forn !== null && !Number.isInteger(forn)) return { erro: 'Fornecedor inválido.' };
+  if (exigeGrupoFornecedor && forn === null) return { erro: 'Escolha o fornecedor do ingrediente.' };
   return { d: { nome, tipo: txt(c.grupo, 40) ?? 'Sem grupo', unidade, embalagem, conteudo, minimo, custo, forn,
     controla_estoque: bool(c.controla_estoque, 1), controla_cmv: bool(c.controla_cmv, 1), beneficiado: bool(c.beneficiado, 0) } };
 }
@@ -97,7 +99,7 @@ export async function rotearIngredientes(request, env, url) {
   if (!id && m === 'POST' || id && m === 'PUT') {
     let c; try { c = (await request.json()) ?? {}; } catch { return erro('Corpo da requisição não é JSON'); }
     if (id && !(await db.prepare('SELECT 1 AS x FROM insumo WHERE id = ? AND ativo = 1').bind(id).first())) return erro('Ingrediente não encontrado.', 404);
-    const r = lerIngrediente(c); if (r.erro) return erro(r.erro);
+    const r = lerIngrediente(c, { exigeGrupoFornecedor: !id }); if (r.erro) return erro(r.erro);
     const g = await gravar(db, r.d, id); return !id && g.status === 200 ? new Response(g.body, { status: 201, headers: g.headers }) : g;
   }
   if (id && m === 'DELETE') {
