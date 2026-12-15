@@ -20,7 +20,6 @@ window.Menu = (() => {
     { rotulo: '🍹 Produtos e lucro', emoji: '🍹', href: '/gestao.html#produtos', modulos: ['produtos'] },
     { rotulo: '🧩 Combos', emoji: '🧩', href: '/gestao.html#combos', modulos: ['combos'] },
     { rotulo: '➕ Adicionais', emoji: '➕', href: '/gestao.html#adicionais', modulos: ['produtos'] },
-    { rotulo: '📷 Fotos', emoji: '📷', href: '/gestao.html#fotos', modulos: ['fotos'] },
     { rotulo: '🏅 Níveis dos clientes', emoji: '🏅', href: '/gestao.html#alertas', modulos: ['niveis'] },
     { rotulo: '💵 Caixa do dia', emoji: '💵', href: '/gestao.html#financeiro', modulos: ['caixa'] },
     { rotulo: '📥 Importar planilhas', emoji: '📥', href: '/gestao.html#planilhas', modulos: ['excel'] },
@@ -44,7 +43,7 @@ window.Menu = (() => {
   const GRUPOS = [
     ['🍸 Vender', ['/venda.html', '/salao.html', '/producao.html', '/canais.html', '/impressao.html', '/telao.html']],
     ['📦 Estoque e compras', ['/gestao.html#estoque', '/gestao.html#ingredientes', '/gestao.html#registrar', '/gestao.html#lista', '/compras/', '/gestao.html#perdas', '/gestao.html#fornecedores', '/atividades.html']],
-    ['🍹 Cardápio', ['/gestao.html#produtos', '/gestao.html#combos', '/gestao.html#adicionais', '/gestao.html#fotos']],
+    ['🍹 Cardápio', ['/gestao.html#produtos', '/gestao.html#combos', '/gestao.html#adicionais']],
     ['🗂️ Administrativo', ['/relatorios.html#produtos', '/relatorios.html#vendas', '/gestao.html#financeiro', '/gestao.html#clientes', '/relatorios.html#gerencial', '/gestao.html#planilhas', '/gestao.html#alertas']],
     ['💰 Dinheiro', ['/gestao.html#desempenho', '/pix.html', '/fiscal.html']],
     ['🎱 Jogos', ['/mesas.html', '/torneio.html', '/sinuquinha.html']],
