@@ -212,7 +212,7 @@
   </section>
 
   <section id="ficha" hidden>
-    <div class="bar"><input id="fiBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><label><input type="checkbox" id="fiSo"> só sem ficha</label></div>
+    <div class="bar"><button class="btn prim" id="fiNova">＋ Nova ficha técnica</button><input id="fiBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><label><input type="checkbox" id="fiSo"> só sem ficha</label></div>
     <p class="mut" id="fiResumo"></p>
     <table><thead><tr><th>Produto</th><th>CMV</th><th>Lucro %</th><th></th></tr></thead><tbody id="tbFicha"></tbody></table>
   </section>
@@ -654,6 +654,7 @@ function desenharFicha() {
   $('#fiResumo').textContent = `${produtosLista.length - sem} de ${produtosLista.length} produtos com ficha técnica — toque no produto para ver ou montar a ficha.`;
   $('#tbFicha').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q) && (!so || !x.tem_ficha)).map((x) => `<tr><td>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}</td><td>${x.tem_ficha ? brl(x.cmv) : '—'}</td><td class="${x.lucro_pct != null && x.lucro_pct < 60 ? 'neg' : ''}">${x.tem_ficha && x.lucro_pct != null ? fmt(x.lucro_pct) + '%' : '—'}</td><td><button class="btn ${x.tem_ficha ? '' : 'prim'}" data-ficha-produto="${x.id}">${x.tem_ficha ? 'Abrir ficha' : 'Montar ficha'}</button></td></tr>`).join('');
 }
+$('#fiNova').addEventListener('click', async () => { await abrirProduto(null); $('#prodFicha').scrollIntoView({ block: 'center' }); });
 $('#fiBusca').addEventListener('input', desenharFicha);
 $('#fiSo').addEventListener('change', desenharFicha);
 $('#tbFicha').addEventListener('click', (ev) => { const b = ev.target.closest('[data-ficha-produto]'); if (b) abrirProduto(Number(b.dataset.fichaProduto)); });
