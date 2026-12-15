@@ -1,7 +1,7 @@
 # Andamento
 
 ## 2026-12-15 — Ficha técnica no menu e "Recomendação"
-- Feito: item 📋 Ficha técnica no ☰ Menu (Estoque e compras), via #fichas → aba Produtos; "Recomendado" renomeado para "Recomendação" nos rótulos (chave interna do módulo continua `recomendado`).
+- Feito: item 📋 Ficha técnica no ☰ Menu (Estoque e compras), via #fichas → aba Produtos; "Recomendado" renomeado para "Recomendação" nos rótulos (chave interna do módulo continua `recomendado`). Menu: Telão → Painel de senhas (TV), iFood e 99 → Plataformas de delivery, Posição do estoque → Estoque. O dono pediu para manter BALCÃO e KDS como estão.
 
 ## 2026-12-15 — Ingredientes e insumos + ☰ Menu único (branch `ingredientes-e-menu`)
 - Feito: cadastro de ingredientes (`src/ingredientes.js`, `public/ingredientes.js`, migração 0061: `controla_estoque`, `controla_cmv`; "Beneficiado" reaproveita `producao_propria`). Controla estoque desligado tira o item de `/api/estoque`, da lista de compras e dos alertas; controla CMV desligado tira o custo da ficha em `src/desempenho.js`. ☰ Menu refeito (`public/menu.js`): busca, colunas por categoria, ★ Favoritos e 🕘 Histórico (localStorage `mkFavoritos`, `mkHistorico`). A Gestão não tem mais barra de grupos/abas, só título.

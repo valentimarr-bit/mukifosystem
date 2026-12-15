@@ -13,7 +13,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 - **Mensagem de boas-vindas (Início):** cada pessoa vê o próprio nome, um elogio e um comentário do dia (como foi a última sexta, feriado chegando, chuva ou calor). Muda todos os dias.
 - **Início sem botões embaixo:** a tela Início mostra só a boas-vindas, o clima e a tabela das últimas semanas. Para ir a qualquer tela, use o botão **☰ Menu** (veja abaixo); em qualquer tela, o botão **☰ Menu** da barra de cima também abre a lista com todas as telas; toque fora ou em Esc para fechar.
 - **Perguntas e avisos iguais em todas as telas:** antes de apagar, tirar, liberar, sortear ou desfazer, o sistema abre um quadro com **botão grande de confirmar e de voltar** (no lugar da janelinha do navegador). Os avisos aparecem **embaixo do cabeçalho**, nunca sobre os botões. Todos os botões têm pelo menos 44 px de altura para tocar com o dedo.
-- **☰ Menu (em cima, à esquerda):** em **todas as telas do sistema** (inclusive Tarefas e produções, Impressora, Campeonato, Telão, Placar, Sinuca, Manual e as telas do cliente), para quem está logado na equipe, a barra de cima começa com o botão **☰ Menu**, no canto esquerdo. Toque nele: abre o menu com **todas as telas que você pode usar, já abertas e separadas por categoria** (🍸 Vender, 📦 Estoque e compras, 🍹 Cardápio, 🗂️ Administrativo, 💰 Dinheiro, 🎱 Jogos, ⚙️ Sistema). No alto do painel há uma **busca** ("Procure uma página pelo nome ou categoria"); na lateral ficam os **★ Favoritos** (toque na ☆ ao lado de uma página para fixar) e o **🕘 Histórico** (as últimas páginas abertas), guardados neste aparelho. **A Gestão não tem mais barra de grupos e abas: o ☰ Menu é o único jeito de navegar**, e o título da página aparece no alto da Gestão. O grupo **🗂️ Administrativo** reúne **Itens vendidos**, **Vendas por período**, **Caixa do dia**, **Clientes**, o **Relatório gerencial** e **📥 Importar planilhas** (abre direto a aba Excel, onde fica a importação das vendas do caixa). O menu é um painel largo: cada categoria é uma coluna, com o nome escrito em cima e as telas embaixo, sempre à vista. **No computador tudo cabe na tela, sem rolar**; no celular as colunas ficam uma embaixo da outra e o menu rola. Para fechar, toque de novo no mesmo botão (que vira **✕ Fechar menu**), toque fora ou aperte Esc. No fim do menu ficam **Início, Minha senha, 🎨 Visual e Sair**. Não existe mais nenhum botão solto (flutuante) na tela: nem o ☰ Menu redondo nem o 🎨 do canto.
+- **☰ Menu (em cima, à esquerda):** em **todas as telas do sistema** (inclusive Tarefas e produções, Impressora, Campeonato, Painel de senhas, Placar, Sinuca, Manual e as telas do cliente), para quem está logado na equipe, a barra de cima começa com o botão **☰ Menu**, no canto esquerdo. Toque nele: abre o menu com **todas as telas que você pode usar, já abertas e separadas por categoria** (🍸 Vender, 📦 Estoque e compras, 🍹 Cardápio, 🗂️ Administrativo, 💰 Dinheiro, 🎱 Jogos, ⚙️ Sistema). No alto do painel há uma **busca** ("Procure uma página pelo nome ou categoria"); na lateral ficam os **★ Favoritos** (toque na ☆ ao lado de uma página para fixar) e o **🕘 Histórico** (as últimas páginas abertas), guardados neste aparelho. **A Gestão não tem mais barra de grupos e abas: o ☰ Menu é o único jeito de navegar**, e o título da página aparece no alto da Gestão. O grupo **🗂️ Administrativo** reúne **Itens vendidos**, **Vendas por período**, **Caixa do dia**, **Clientes**, o **Relatório gerencial** e **📥 Importar planilhas** (abre direto a aba Excel, onde fica a importação das vendas do caixa). O menu é um painel largo: cada categoria é uma coluna, com o nome escrito em cima e as telas embaixo, sempre à vista. **No computador tudo cabe na tela, sem rolar**; no celular as colunas ficam uma embaixo da outra e o menu rola. Para fechar, toque de novo no mesmo botão (que vira **✕ Fechar menu**), toque fora ou aperte Esc. No fim do menu ficam **Início, Minha senha, 🎨 Visual e Sair**. Não existe mais nenhum botão solto (flutuante) na tela: nem o ☰ Menu redondo nem o 🎨 do canto.
 - **Meta do dia (Início, só para quem vê números):** barra com quanto já vendeu hoje contra a meta (média das últimas semanas do mesmo dia). Medalhas: 🥉 metade da meta, 🥈 meta batida, 🥇 20% acima. Aparece 🔥 quando as vendas crescem semana após semana.
 - **Clima:** vem da Open-Meteo, no endereço do bar (Rua Mariante 627). Se precisar ajustar o ponto, o superadmin cadastra os segredos CLIMA_LAT e CLIMA_LON na Cloudflare.
 - **Promoção no BALCÃO:** produtos em promoção aparecem com selo 🔥 PROMOÇÃO, borda laranja e o preço normal riscado.
@@ -75,7 +75,7 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 | Pagamentos | `/pagamentos.html` | financeiro |
 | Monitor de Pix | `/pix.html` | financeiro |
 | Notas fiscais | `/fiscal.html` | financeiro |
-| iFood e 99Food | `/canais.html` | gerência |
+| Plataformas de delivery (iFood e 99Food) | `/canais.html` | gerência |
 | Manual | `/manual.html` | todos |
 
 ## 2. Gestão
@@ -297,7 +297,7 @@ No topo de `/producao.html`: **👥 − / +** = quantas pessoas estão preparand
 - A estimativa olha a **fila do dia**: o tempo dos itens ainda não prontos dos pedidos pagos antes, mais o do pedido, dividido pelas **pessoas preparando** (👥 no topo da Produção) e multiplicado pelo **fator do dia** (tempo real ÷ estimado dos últimos 10 pedidos prontos, entre 0,5 e 2). Assim, atraso ou adiantamento corrige os próximos sem virar bola de neve.
 - No app, antes de pedir: "⏱ Fica pronto em X min". Depois de pagar: "Fica pronto por volta de 21:40" (a estimativa fica gravada no pedido). No balcão, a mensagem de venda fechada mostra o número e o tempo.
 
-### Telão (TV) — `/telao.html`
+### Painel de senhas (TV) — `/telao.html`
 Página pública para a TV do bar: colunas **Preparando** e **Pronto — retire!** só com os números dos pedidos (nada de nome ou valor). Um bipe curto quando um número fica pronto (toque uma vez em "Tocar som"); o número some 3 minutos depois de retirado.
 
 ### Impressão por setor — `/impressao.html`
@@ -454,7 +454,7 @@ Para Pix que cai **direto na chave**, sem gateway.
 - **Cancelar** pede justificativa de 15 letras ou mais e depende do prazo da SEFAZ.
 - Ainda não existe: emissão automática ao pagar, modo offline (contingência), impressão do DANFE no balcão, NF-e (modelo 55) e NFS-e.
 
-## 10.1. iFood e 99Food {modulo=venda}
+## 10.1. Plataformas de delivery (iFood e 99Food) {modulo=venda}
 - Em `/canais.html` ("iFood/99 →" na gestão). Cada canal vem **desligado**; o superadmin liga depois de guardar as credenciais no Cloudflare.
 - **Como funciona:** o sistema busca os pedidos da plataforma todo minuto (e a cada 30 segundos enquanto a Produção está aberta). O pedido entra na **Produção** como os do app, marcado como "iFood · Nome" ou "99Food · Nome", e **dá baixa no estoque** pela ficha técnica.
 - **Aceite:** por padrão o pedido é aceito na plataforma assim que chega (as plataformas cancelam sozinhas o que ninguém aceita a tempo). O superadmin pode desligar isso.

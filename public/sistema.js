@@ -20,7 +20,7 @@ window.Sistema = (() => {
       { icone: '💳', nome: 'Pedidos pelo celular (chave Pix)', texto: 'Chave Pix do bar para os clientes pedirem e pagarem pelo app.', aba: 'conta', ancora: 'pixChave', so: 'dono' },
       { icone: '💳', nome: 'Pix e pagamentos', texto: 'Monitor de Pix e conferência dos pagamentos recebidos.', pagina: '/pix.html' },
       { icone: '🧾', nome: 'Notas fiscais (NFC-e)', texto: 'Emissão e dados fiscais do bar.', pagina: '/fiscal.html' },
-      { icone: '🛵', nome: 'iFood e 99Food', texto: 'Ligar e acompanhar os canais de delivery.', pagina: '/canais.html' },
+      { icone: '🛵', nome: 'Plataformas de delivery (iFood e 99Food)', texto: 'Ligar e acompanhar os canais de delivery.', pagina: '/canais.html' },
       { icone: '🖨️', nome: 'Impressora', texto: 'Escolher a impressora e testar a impressão das comandas.', pagina: '/impressao.html' },
     ]],
     ['📦 Estoque e compras', [
