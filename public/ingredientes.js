@@ -9,7 +9,7 @@ window.Ingredientes = (() => {
     const r = await fetch(url, { method: m, body: corpo ? JSON.stringify(corpo) : undefined, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() } });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j;
   };
-  const estilo = document.createElement('style'); estilo.textContent = '#ingredientes .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px} #ingredientes .filtros label{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;min-width:0} #ingredientes .filtros .botoes{display:flex;gap:8px;flex:1 1 100%} #ingredientes .filtros .botoes .prim{flex:1} @media (min-width:900px){#ingredientes .filtros .botoes{flex:0 0 auto}}'; document.head.appendChild(estilo);
+  const estilo = document.createElement('style'); estilo.textContent = '#ingredientes .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px} #ingredientes .filtros label{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;min-width:0} #ingredientes .filtros .botoes{display:flex;gap:8px;flex:1 1 100%} #ingredientes .filtros .botoes .prim{flex:1} @media (min-width:900px){#ingredientes .filtros .botoes{flex:0 0 auto}} dialog.ing-dlg label{display:flex;flex-direction:column;gap:4px;margin:10px 0 0;font-size:15px} dialog.ing-dlg input:not([type=checkbox]),dialog.ing-dlg select{width:100%;box-sizing:border-box;min-height:46px} dialog.ing-dlg .bar label{margin-top:0} dialog.ing-dlg .bar{gap:10px;margin-top:10px} dialog.ing-dlg label:has(input[type=checkbox]){flex-direction:row}'; document.head.appendChild(estilo);
   const css = 'max-width:96vw;width:520px;max-height:92vh;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:18px';
   let dados = { itens: [], grupos: [], fornecedores: [], unidades: [] }, pronto = false, dlg = null, timer = null;
 
@@ -72,7 +72,7 @@ window.Ingredientes = (() => {
   }
 
   function formulario(i) {
-    if (!dlg) { dlg = document.createElement('dialog'); dlg.style.cssText = css; document.body.appendChild(dlg); }
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'ing-dlg'; dlg.style.cssText = css; document.body.appendChild(dlg); }
     const x = i ?? { nome: '', grupo: '', unidade_consumo: 'KG', embalagem: '', conteudo: 1, estoque_minimo: null, custo_medio: null, fornecedor_id: null, controla_estoque: true, controla_cmv: true, beneficiado: false };
     const un = [...new Set([...dados.unidades, x.unidade_consumo])];
     const ck = (id, t, v) => `<label style="display:flex;align-items:center;gap:10px;margin:8px 0"><input type="checkbox" id="${id}" ${v ? 'checked' : ''} style="width:24px;height:24px"> ${t}</label>`;
