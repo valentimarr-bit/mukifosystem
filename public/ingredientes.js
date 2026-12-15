@@ -87,7 +87,7 @@ window.Ingredientes = (() => {
         <label>Embalagem de compra<input id="fEmb" value="${esc(x.embalagem)}" placeholder="igual à unidade de consumo" maxlength="40"></label>
         <label>Quanto cabe em 1 embalagem (na unidade de consumo)<input id="fCont" inputmode="decimal" value="${x.conteudo ?? 1}"></label></details>
       <div class="bar"><label style="flex:1">Estoque mínimo<input id="fMin" inputmode="decimal" value="${x.estoque_minimo ?? ''}" placeholder="vazio = sem aviso"></label>
-        <label style="flex:1">Custo por embalagem (R$)<input id="fCusto" inputmode="decimal" value="${x.custo_medio ?? ''}"></label></div>
+        <label style="flex:1">Custo (R$)<input id="fCusto" inputmode="decimal" value="${x.custo_medio ?? ''}"></label></div>
       <label>Fornecedor<select id="fForn">${opcoes(dados.fornecedores.map((f) => [f.id, f.nome]), 'Sem fornecedor')}</select></label>
       ${ck('fEst', 'Controla estoque (entra nos avisos e na lista de compras)', x.controla_estoque)}${ck('fCmv', 'Controla CMV (entra no custo da ficha técnica)', x.controla_cmv)}${ck('fBen', 'Beneficiado (feito em casa a partir de outros ingredientes)', x.beneficiado)}
       <p id="fMsg"></p><div class="bar"><button class="btn" id="fCancela" style="flex:1">Cancelar</button><button class="btn prim" id="fSalva" style="flex:2">Salvar</button></div>`;
