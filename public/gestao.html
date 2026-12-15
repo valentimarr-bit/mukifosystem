@@ -133,7 +133,7 @@
     <button data-aba="estoque" aria-pressed="true">Estoque</button>
     <button data-aba="ingredientes">Ingredientes</button>
     <button data-aba="perdas">Perdas</button>
-    <button data-aba="lista">Recomendado</button>
+    <button data-aba="lista">Recomendação</button>
     <button data-aba="produtos">Produtos e lucro</button>
     <button data-aba="combos">Combos</button>
     <button data-aba="adicionais">Adicionais</button>
@@ -425,7 +425,7 @@ $('#relDia').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 // ---- navegação: só o ☰ Menu. As abas reais continuam no <nav id="navAbas"> (escondido); aqui só se escreve o título da página ----
 const GRUPO_DA_ABA = { estoque: 'Estoque', ingredientes: 'Estoque', perdas: 'Estoque', lista: 'Estoque', registrar: 'Estoque', fornecedores: 'Estoque', produtos: 'Cardápio', combos: 'Cardápio', adicionais: 'Cardápio', fotos: 'Cardápio', desempenho: 'Relatórios', financeiro: 'Financeiro', clientes: 'Clientes', alertas: 'Clientes', sistema: 'Sistema', planilhas: 'Sistema', auditoria: 'Sistema', conta: 'Sistema' };
 const botaoAba = (a) => document.querySelector(`#navAbas button[data-aba="${a}"]`);
-const NOME_DA_ABA = { estoque: 'Posição do estoque', lista: 'Recomendado (previsão)', alertas: 'Níveis dos clientes', registrar: 'Registrar compra ou contagem', desempenho: 'Relatórios e financeiro', sistema: 'Configurações', conta: 'Pessoas e permissões' };
+const NOME_DA_ABA = { estoque: 'Posição do estoque', lista: 'Recomendação (previsão)', alertas: 'Níveis dos clientes', registrar: 'Registrar compra ou contagem', desempenho: 'Relatórios e financeiro', sistema: 'Configurações', conta: 'Pessoas e permissões' };
 function mostrarTitulo(aba) { const b = botaoAba(aba), nome = NOME_DA_ABA[aba] ?? b?.textContent; $('#tituloAba').innerHTML = b ? `${esc(nome)}${GRUPO_DA_ABA[aba] && GRUPO_DA_ABA[aba] !== nome ? `<small>${GRUPO_DA_ABA[aba]}</small>` : ''}` : ''; document.title = (b ? nome + ' · ' : '') + 'Mukifo'; }
 document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#navAbas button').forEach((x) => x.setAttribute('aria-pressed', x === b));
@@ -1317,21 +1317,25 @@ $('#aSalvar').addEventListener('click', async () => {
   } catch (e) { $('#aMsg').innerHTML = `<p class="neg">${esc(e.message)}</p>`; }
 });
 
+// #fichas (☰ Menu → Estoque e compras → Ficha técnica) abre a aba Produtos, onde se edita a ficha de cada produto.
+const APELIDO_DA_ABA = { fichas: 'produtos' };
+const abaDoEndereco = () => { const h = location.hash.slice(1); return APELIDO_DA_ABA[h] ?? h; };
+function tituloFicha() { if (location.hash !== '#fichas') return; $('#tituloAba').innerHTML = 'Ficha técnica<small>Estoque</small>'; document.title = 'Ficha técnica · Mukifo'; }
 async function aplicarPermissoes() { try { const j = await chamarConta('/api/auth/eu', null, 'GET'); Mukifo.atualizarUsuario?.(j.usuario); Cadastros.aplicarModulos(j.usuario.modulos); } catch {} }
 // Primeiro as permissões (esconde abas sem módulo); depois abre a aba do endereço (#aba) se ela estiver visível, senão a primeira visível.
 async function iniciarTelas() {
   if (window.Menu && Mukifo.token()) Menu.barra();
   await aplicarPermissoes();
   const visiveis = [...document.querySelectorAll('#navAbas button[data-aba]')].filter((b) => !b.hidden);
-  const pedida = location.hash.slice(1);
+  const pedida = abaDoEndereco();
   const alvo = visiveis.find((b) => b.dataset.aba === pedida) ?? visiveis[0];
   if (!alvo) return;
-  alvo.click();
+  alvo.click(); tituloFicha();
   if (alvo.dataset.aba === 'estoque') carregarEstoque();   // só com o módulo de estoque
 }
 if (Mukifo.token()) window.addEventListener('load', iniciarTelas); else Mukifo.pedir(() => iniciarTelas());
 // Já na Gestão, o ☰ Menu só muda o #aba do endereço: abre a aba pedida (antes o endereço mudava e a tela ficava igual).
-window.addEventListener('hashchange', () => { const b = [...document.querySelectorAll('#navAbas button[data-aba]')].find((x) => !x.hidden && x.dataset.aba === location.hash.slice(1)); if (b) { b.click(); scrollTo(0, 0); } });
+window.addEventListener('hashchange', () => { const b = [...document.querySelectorAll('#navAbas button[data-aba]')].find((x) => !x.hidden && x.dataset.aba === abaDoEndereco()); if (b) { b.click(); tituloFicha(); scrollTo(0, 0); } });
 </script>
 </body>
 </html>
