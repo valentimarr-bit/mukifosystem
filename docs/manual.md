@@ -94,7 +94,7 @@ O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, per
 ☰ Menu → 📦 Estoque e compras → **Ingredientes e insumos** (Gestão › Ingredientes). É o cadastro de tudo o que o bar compra.
 - **Lista:** ingrediente, unidade de consumo (KG, UN, L…), grupo, estoque mínimo, estoque atual, custo médio, e as caixas **Controla estoque**, **Controla CMV** e **Beneficiado** (dá para marcar direto na lista).
 - **Filtros:** descrição, grupo, fornecedor, controle de estoque, beneficiado e nível de estoque (negativo, zerado ou no mínimo, normal), com **Buscar** e **Limpar filtros**.
-- **＋ Novo ingrediente:** nome, grupo (escolha ou digite um novo), unidade de consumo, estoque mínimo, custo, fornecedor e as três caixas. "Compra em embalagem" (garrafa, caixa, fardo) é opcional e fica recolhida.
+- **＋ Novo ingrediente:** nome, grupo (escolha ou digite um novo), unidade de consumo, estoque mínimo, custo, fornecedor (ou **＋ Novo fornecedor…** na própria lista, só com nome e contato) e as três caixas. "Compra em embalagem" (garrafa, caixa, fardo) é opcional e fica recolhida.
 - **✏️ Editar e 🗑️ Excluir:** na linha do item. Ingrediente sem estoque, compra ou ficha técnica é apagado; com histórico, só sai da lista (fica guardado, para não mudar os números antigos).
 - **Controla estoque desligado:** o item não aparece no estoque, nos avisos de falta nem na lista de compras. **Controla CMV desligado:** o custo dele não entra no CMV da ficha técnica.
 - **Beneficiado** é o insumo feito em casa a partir de outros (a "produção da casa" da lista de compras).

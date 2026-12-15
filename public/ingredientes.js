@@ -88,14 +88,30 @@ window.Ingredientes = (() => {
         <label>Quanto cabe em 1 embalagem (na unidade de consumo)<input id="fCont" inputmode="decimal" value="${x.conteudo ?? 1}"></label></details>
       <div class="bar"><label style="flex:1">Estoque mínimo<input id="fMin" inputmode="decimal" value="${x.estoque_minimo ?? ''}" placeholder="vazio = sem aviso"></label>
         <label style="flex:1">Custo (R$)<input id="fCusto" inputmode="decimal" value="${x.custo_medio ?? ''}"></label></div>
-      <label>Fornecedor<select id="fForn">${opcoes(dados.fornecedores.map((f) => [f.id, f.nome]), 'Sem fornecedor')}</select></label>
+      <label>Fornecedor<select id="fForn">${opcoes(dados.fornecedores.map((f) => [f.id, f.nome]), 'Sem fornecedor')}<option value="__novo">＋ Novo fornecedor…</option></select></label>
+      <div id="fNovoForn" hidden style="border:1px solid var(--borda,#444);border-radius:12px;padding:10px;margin:8px 0">
+        <label>Nome do fornecedor<input id="fnNome" maxlength="80"></label>
+        <label>Contato (telefone ou WhatsApp, se quiser)<input id="fnContato" maxlength="120"></label>
+        <p id="fnMsg"></p><div class="bar"><button type="button" class="btn" id="fnCancela" style="flex:1">Cancelar</button><button type="button" class="btn prim" id="fnSalva" style="flex:2">Salvar fornecedor</button></div></div>
       ${ck('fEst', 'Controla estoque (entra nos avisos e na lista de compras)', x.controla_estoque)}${ck('fCmv', 'Controla CMV (entra no custo da ficha técnica)', x.controla_cmv)}${ck('fBen', 'Beneficiado (feito em casa a partir de outros ingredientes)', x.beneficiado)}
       <p id="fMsg"></p><div class="bar"><button class="btn" id="fCancela" style="flex:1">Cancelar</button><button class="btn prim" id="fSalva" style="flex:2">Salvar</button></div>`;
     $('#fForn', dlg).value = x.fornecedor_id ?? '';
+    const fechaNovoForn = () => { $('#fNovoForn', dlg).hidden = true; $('#fForn', dlg).value = x.fornecedor_id ?? ''; };
+    $('#fForn', dlg).onchange = () => { if ($('#fForn', dlg).value === '__novo') { $('#fNovoForn', dlg).hidden = false; $('#fnNome', dlg).value = ''; $('#fnContato', dlg).value = ''; $('#fnMsg', dlg).textContent = ''; $('#fnNome', dlg).focus(); } else $('#fNovoForn', dlg).hidden = true; };
+    $('#fnCancela', dlg).onclick = fechaNovoForn;
+    $('#fnSalva', dlg).onclick = async () => {
+      try {
+        const r = await api('/api/fornecedores', { nome: $('#fnNome', dlg).value, contato: $('#fnContato', dlg).value }, 'POST');
+        const nome = $('#fnNome', dlg).value.replace(/\s+/g, ' ').trim();
+        dados.fornecedores.push({ id: r.id, nome }); window.Insumo?.esquecerFornecedores?.();
+        const o = document.createElement('option'); o.value = r.id; o.textContent = nome; $('#fForn', dlg).insertBefore(o, $('#fForn option[value="__novo"]', dlg));
+        $('#fForn', dlg).value = r.id; $('#fNovoForn', dlg).hidden = true;
+      } catch (e) { $('#fnMsg', dlg).innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
+    };
     $('#fCancela', dlg).onclick = () => dlg.close();
     $('#fSalva', dlg).onclick = async () => {
       const corpo = { nome: $('#fNome', dlg).value, grupo: $('#fGrupo', dlg).value, unidade_consumo: $('#fUn', dlg).value, embalagem: $('#fEmb', dlg)?.value, conteudo: $('#fCont', dlg).value,
-        estoque_minimo: $('#fMin', dlg).value, custo: $('#fCusto', dlg).value, fornecedor_id: $('#fForn', dlg).value, controla_estoque: $('#fEst', dlg).checked, controla_cmv: $('#fCmv', dlg).checked, beneficiado: $('#fBen', dlg).checked };
+        estoque_minimo: $('#fMin', dlg).value, custo: $('#fCusto', dlg).value, fornecedor_id: $('#fForn', dlg).value === '__novo' ? '' : $('#fForn', dlg).value, controla_estoque: $('#fEst', dlg).checked, controla_cmv: $('#fCmv', dlg).checked, beneficiado: $('#fBen', dlg).checked };
       try { await api(i ? '/api/ingredientes/' + i.id : '/api/ingredientes', corpo, i ? 'PUT' : 'POST'); dlg.close(); await carregar(); }
       catch (e) { $('#fMsg', dlg).innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
     };
