@@ -38,6 +38,7 @@ import { rotearCancelamento } from './cancelamento.js';
 import { rotearPerdas } from './perdas.js';
 import { getAlertasEstoque } from './alertas_estoque.js';
 import { getSistemaInfo } from './versao.js';
+import { rotearIngredientes } from './ingredientes.js';
 import { moduloDaRota } from './dominio/modulos.js';
 import {
   normalizarNome, painelEstoque, consumoPorVendas, cmv, produtosSemFicha, sugestaoCompra,
@@ -113,7 +114,7 @@ async function getEstoque(db, url) {
   const porNome = new Map(insumos.map((i) => [i.nome, i]));
   return json({
     dia, folga: f, folga_confianca: fc,
-    itens: painel.map((l) => {
+    itens: painel.filter((l) => porNome.get(l.insumo)?.controla_estoque !== 0).map((l) => {
       const i = porNome.get(l.insumo);
       return {
         insumo_id: i.id, insumo: l.insumo, tipo: i.tipo, embalagem: i.embalagem, atual: r2(l.atual),
@@ -138,6 +139,7 @@ export async function calcularLista(db, dia) {
   const producao = [];
   for (const l of painel) {
     const i = porNome.get(l.insumo);
+    if (i.controla_estoque === 0) continue;   // não controla estoque: fora da lista de compras
     // Pelo estoque: entra o que acabou, o que está no nível de alerta ou o que não cobre nem até a próxima compra (recomendado de segunda);
     // a quantidade leva o item até o maior recomendado (o de quinta, que cobre o fim de semana).
     const alvo = Math.max(l.minimo_segunda, l.minimo_quinta);
@@ -546,6 +548,7 @@ export async function rotearApi(request, env, url) {
   if (p === '/api/fornecedores' || p.startsWith('/api/fornecedores/')) return rotearFornecedores(request, env, url);
   if (p === '/api/opcionais' || p.startsWith('/api/opcionais/')) { const r = await rotearOpcionais(request, env, url); if (r) return r; }
   if (p.startsWith('/api/atividades') || p.startsWith('/api/equipe')) { const r = await rotearAtividades(request, env, url); if (r) return r; }
+  if (p === '/api/ingredientes' || p.startsWith('/api/ingredientes/')) { const r = await rotearIngredientes(request, env, url); if (r) return r; }
   if (p.startsWith('/api/insumos/') || p === '/api/estoque/folgas') { const r = await rotearInsumos(request, env, url); if (r) return r; }
   if (p === '/api/planilhas' || p.startsWith('/api/planilhas/')) return rotearPlanilhas(request, env, url);
   if (p === '/api/desempenho' && request.method === 'GET') return getDesempenho(request, env, url);

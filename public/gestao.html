@@ -11,6 +11,7 @@
 <script src="/financeiro.js" defer></script>
 <script src="/cadastros.js" defer></script>
 <script src="/insumo.js" defer></script>
+<script src="/ingredientes.js" defer></script>
 <script src="/perdas.js" defer></script>
 <script src="/sistema.js" defer></script>
 <script src="/adicionais.js" defer></script>
@@ -57,15 +58,9 @@
     table { font-size:14px; } th, td { padding:7px 3px; }
     .larga { display:none; }
   }
-  /* menu em grupos: 5 botões + abas do grupo; o <nav> original fica escondido e continua mandando */
+  /* navegação: só o ☰ Menu (painel com busca, favoritos e histórico); o <nav> original fica escondido e continua mandando nas abas */
   #navAbas { display:none !important; }
-  .navg { display:flex; gap:8px; flex:1 1 100%; overflow-x:auto; scrollbar-width:none; }
-  .navg::-webkit-scrollbar { display:none; }
-  .navg button { flex:0 0 auto; white-space:nowrap; background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:10px 14px; font-size:16px; font-weight:600; cursor:pointer; min-height:46px; }
-  .navg button[aria-pressed=true] { background:var(--acc); color:var(--on-acc); border-color:var(--acc); }
-  .navg.sub button { min-height:44px; padding:6px 12px; font-size:14px; font-weight:500; border-radius:999px; }
-  #grupos button { flex:1 1 0; min-width:0; text-align:center; display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 4px; line-height:1.15; }
-  #grupos button span { font-size:20px; } #grupos button small { font-size:12.5px; font-weight:600; }
+  #tituloAba { flex:1 1 100%; margin:2px 0 0; font-size:22px; font-weight:800; line-height:1.2; } #tituloAba small { display:block; font-size:13px; font-weight:500; color:var(--mut); }
   /* celular: o cabeçalho rola junto (antes ele cobria os produtos) e o estoque vira cartões */
   @media (max-width: 760px) {
     header { position:static; gap:8px; padding:10px 12px; }
@@ -133,9 +128,10 @@
 <script src="/entrar.js"></script><script src="/menu.js"></script><script src="/ui.js"></script><script src="/ordenar.js"></script>
 <header>
   <b>MUKIFO</b>
-  <div class="navg" id="grupos"></div><div class="navg sub" id="subabas"></div>
+  <h1 id="tituloAba" aria-live="polite"></h1>
   <nav id="navAbas">
     <button data-aba="estoque" aria-pressed="true">Estoque</button>
+    <button data-aba="ingredientes">Ingredientes</button>
     <button data-aba="perdas">Perdas</button>
     <button data-aba="lista">Recomendado</button>
     <button data-aba="produtos">Produtos e lucro</button>
@@ -165,6 +161,8 @@
     <div id="faixaAlerta" class="faixa-alerta" hidden></div>
     <table id="tabEstoque"><thead><tr><th data-ordem="insumo">Item</th><th data-ordem="atual">Tem</th><th data-ordem="minimo">Recomendado</th><th data-ordem="sugestao">Comprar</th><th data-ordem="situacao">Situação</th></tr></thead><tbody id="tbEstoque"></tbody></table>
   </section>
+
+  <section id="ingredientes" hidden></section>
 
   <section id="perdas" hidden></section>
 
@@ -424,31 +422,20 @@ const hoje = new Date().getDay();
 $('#dia').value = [5, 6, 0, 1].includes(hoje) ? 'segunda' : 'quinta';
 $('#relDia').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 
-// ---- menu em grupos (as abas reais continuam no <nav id="navAbas">, escondido) ----
-const GRUPOS = [['📦 Estoque', ['estoque', 'perdas', 'lista', 'registrar', 'fornecedores']], ['🍹 Cardápio', ['produtos', 'combos', 'adicionais', 'fotos']], ['💰 Resultado', ['desempenho', 'financeiro']], ['👥 Clientes', ['clientes', 'alertas']], ['⚙️ Sistema', ['sistema', 'planilhas', 'auditoria', 'conta']]];
+// ---- navegação: só o ☰ Menu. As abas reais continuam no <nav id="navAbas"> (escondido); aqui só se escreve o título da página ----
+const GRUPO_DA_ABA = { estoque: 'Estoque', ingredientes: 'Estoque', perdas: 'Estoque', lista: 'Estoque', registrar: 'Estoque', fornecedores: 'Estoque', produtos: 'Cardápio', combos: 'Cardápio', adicionais: 'Cardápio', fotos: 'Cardápio', desempenho: 'Relatórios', financeiro: 'Financeiro', clientes: 'Clientes', alertas: 'Clientes', sistema: 'Sistema', planilhas: 'Sistema', auditoria: 'Sistema', conta: 'Sistema' };
 const botaoAba = (a) => document.querySelector(`#navAbas button[data-aba="${a}"]`);
-const ultimaDoGrupo = {};
-function desenharGrupos() {
-  const atual = document.querySelector('#navAbas button[aria-pressed=true]')?.dataset.aba;
-  const g = GRUPOS.findIndex(([, abas]) => abas.includes(atual));
-  if (g >= 0) ultimaDoGrupo[g] = atual;
-  $('#grupos').innerHTML = GRUPOS.map(([nome, abas], i) => abas.some((a) => botaoAba(a) && !botaoAba(a).hidden) ? `<button data-g="${i}" aria-pressed="${i === g}"><span>${nome.split(' ')[0]}</span><small>${nome.split(' ').slice(1).join(' ')}</small></button>` : '').join('');
-  const abas = (GRUPOS[g]?.[1] ?? []).filter((a) => botaoAba(a) && !botaoAba(a).hidden);
-  $('#subabas').innerHTML = abas.length > 1 ? abas.map((a) => `<button data-a="${a}" aria-pressed="${a === atual}">${botaoAba(a).textContent}</button>`).join('') : '';
-  $('#subabas').hidden = abas.length <= 1;
-}
-$('#grupos').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; const i = Number(b.dataset.g), vis = GRUPOS[i][1].filter((a) => botaoAba(a) && !botaoAba(a).hidden); const alvo = vis.includes(ultimaDoGrupo[i]) ? ultimaDoGrupo[i] : vis[0]; if (alvo) botaoAba(alvo).click(); });
-$('#subabas').addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) botaoAba(b.dataset.a)?.click(); });
-new MutationObserver(desenharGrupos).observe($('#navAbas'), { attributes: true, subtree: true, attributeFilter: ['hidden', 'aria-pressed'] });
-desenharGrupos();
+function mostrarTitulo(aba) { const b = botaoAba(aba); $('#tituloAba').innerHTML = b ? `${esc(b.textContent)}${GRUPO_DA_ABA[aba] ? `<small>${GRUPO_DA_ABA[aba]}</small>` : ''}` : ''; document.title = (b ? b.textContent + ' · ' : '') + 'Mukifo'; }
 document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#navAbas button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  mostrarTitulo(b.dataset.aba);
   document.querySelectorAll('main > section').forEach((s) => (s.hidden = s.id !== b.dataset.aba));
   if (b.dataset.aba === 'auditoria') Cadastros.auditoria();
   if (b.dataset.aba === 'clientes') Cadastros.clientes();
   if (b.dataset.aba === 'fornecedores') Cadastros.fornecedores();
   if (b.dataset.aba === 'financeiro') Financeiro.iniciar(Mukifo.usuario()?.modulos?.includes('financeiro') ?? Mukifo.usuario()?.papel === 'superadmin');
   if (b.dataset.aba === 'planilhas') Financeiro.planilhas(true);
+  if (b.dataset.aba === 'ingredientes' && window.Ingredientes) Ingredientes.abrir();
   if (b.dataset.aba === 'perdas' && window.Perdas) Perdas.abrir();
   if (b.dataset.aba === 'sistema' && window.Sistema) Sistema.abrir();
   if (b.dataset.aba === 'lista') { carregarLista(); carregarAvisosCompra(); }

@@ -47,7 +47,7 @@ export async function alertasEstoque(db, hoje = diaDoTurno()) {
   const itens = [];
   for (const l of painel) {
     const i = porNome.get(l.insumo);
-    if (!i || i.ativo === 0) continue;
+    if (!i || i.ativo === 0 || i.controla_estoque === 0) continue;
     const acaba = diaQueAcaba(l.atual, consumo.get(l.insumo) ?? [], hoje);
     const consome = (consumo.get(l.insumo) ?? []).some((v) => v > 0);
     let nivel = null;

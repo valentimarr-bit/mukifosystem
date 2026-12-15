@@ -54,7 +54,7 @@ test('API: KDS guarda quem preparou e o relatório gerencial mostra o atraso e o
 
 test('menu: grupo Relatórios e Configurações; tela de relatórios protegida', () => {
   const m = readFileSync(new URL('../public/menu.js', import.meta.url), 'utf8');
-  assert.match(m, /\['🗂️ Administrativo', \['\/relatorios\.html#produtos', '\/relatorios\.html#vendas', '\/gestao\.html#financeiro', '\/gestao\.html#clientes', '\/relatorios\.html#gerencial', '\/gestao\.html#planilhas'\]\]/);
+  assert.match(m, /\['🗂️ Administrativo', \['\/relatorios\.html#produtos', '\/relatorios\.html#vendas', '\/gestao\.html#financeiro', '\/gestao\.html#clientes', '\/relatorios\.html#gerencial', '\/gestao\.html#planilhas', '\/gestao\.html#alertas'\]\]/);
   assert.match(m, /href: '\/gestao\.html#planilhas', modulos: \['excel'\]/);
   assert.match(m, /'📈 Vendas por período'/); assert.match(m, /'🍹 Itens vendidos'/);
   assert.match(m, /'⚙️ Configurações'.*'\/gestao\.html#sistema'/);

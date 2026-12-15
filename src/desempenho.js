@@ -9,7 +9,7 @@ const VENDA = "p.status NOT IN ('cancelado', 'aberta', 'aguardando_pagamento')";
 const somarDias = (iso, n) => new Date(new Date(iso + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
 /** Custo (R$) de 1 unidade do produto no canal 'salao' ou 'delivery': ficha de 'todos' + a embalagem daquele canal; combo soma os componentes. */
 export function custoSql(canal) {
-  const ficha = (pid) => `(SELECT COALESCE(SUM(ft.quantidade / i.conteudo * COALESCE(i.preco_unidade, i.preco_referencia, 0)), 0) FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = ${pid} AND ft.canal IN ('todos', ${canal}))`;
+  const ficha = (pid) => `(SELECT COALESCE(SUM(ft.quantidade / i.conteudo * COALESCE(i.preco_unidade, i.preco_referencia, 0)), 0) FROM ficha_tecnica ft JOIN insumo i ON i.id = ft.insumo_id WHERE ft.produto_id = ${pid} AND i.controla_cmv = 1 AND ft.canal IN ('todos', ${canal}))`;
   return `(${ficha('p.id')} + (SELECT COALESCE(SUM(ci.quantidade * ${ficha('ci.produto_id')}), 0) FROM combo_item ci WHERE ci.combo_id = p.id))`;
 }
 const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];

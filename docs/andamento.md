@@ -1,5 +1,10 @@
 # Andamento
 
+## 2026-12-15 — Ingredientes e insumos + ☰ Menu único (branch `ingredientes-e-menu`)
+- Feito: cadastro de ingredientes (`src/ingredientes.js`, `public/ingredientes.js`, migração 0061: `controla_estoque`, `controla_cmv`; "Beneficiado" reaproveita `producao_propria`). Controla estoque desligado tira o item de `/api/estoque`, da lista de compras e dos alertas; controla CMV desligado tira o custo da ficha em `src/desempenho.js`. ☰ Menu refeito (`public/menu.js`): busca, colunas por categoria, ★ Favoritos e 🕘 Histórico (localStorage `mkFavoritos`, `mkHistorico`). A Gestão não tem mais barra de grupos/abas, só título.
+- Próximo: reforma dos botões tela por tela, começando por Estoque, Cardápio e Relatórios (regras: 1 botão principal por tela; editar/excluir na linha; filtros numa linha; ação rara no ⋮; sem ação repetida). Depois PDV (Balcão, Salão, KDS).
+- Em aberto: conferir o visual do painel do menu no celular e no PC (não foi aberto no navegador); `docs/decisoes.md` ainda sem a decisão do menu único.
+
 ## 2026-12-07 — Sinuquinha, o joguinho do caixa (branch `sinuquinha-do-caixa`)
 - Feito: `public/sinuquinha.html` (jogo inteiro num arquivo, sem API nem banco; placar e ajustes no `localStorage` do aparelho: `sinuca-rec`, `sinuca-placar`, `sinuca-look`, `sinuca-fis`, `sinuca-maluca`). Entrada no `menu.js` (🎱 Jogos → 🎮 Sinuquinha, `modulos: []`, todos veem). Física com deslize → rolamento, giro (seguida/puxada/lateral), 7 formatos de mesa, 2 jogadores, Mesa maluca. A página recalcula o tamanho da mesa quando a barra ☰ Menu entra em cima. Manual e alterações atualizados.
 - Próximo (ideia do dono, não feito): ligar o jogo à gamificação dos gestores (XP, chefão da semana) e liberar o jogo só quando não houver pedido na fila.
