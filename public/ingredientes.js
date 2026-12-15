@@ -11,7 +11,7 @@ window.Ingredientes = (() => {
   };
   const estilo = document.createElement('style'); estilo.textContent = '#ingredientes .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px} #ingredientes .filtros label{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;min-width:0} #ingredientes .filtros .botoes{display:flex;gap:8px;flex:1 1 100%} #ingredientes .filtros .botoes .prim{flex:1} @media (min-width:900px){#ingredientes .filtros .botoes{flex:0 0 auto}} dialog.ing-dlg label{display:flex;flex-direction:column;gap:4px;margin:10px 0 0;font-size:15px} dialog.ing-dlg input:not([type=checkbox]),dialog.ing-dlg select{width:100%;box-sizing:border-box;min-height:46px} dialog.ing-dlg .bar label{margin-top:0} dialog.ing-dlg .bar{gap:10px;margin-top:10px} dialog.ing-dlg label:has(input[type=checkbox]){flex-direction:row}'; document.head.appendChild(estilo);
   const css = 'max-width:96vw;width:520px;max-height:92vh;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:18px';
-  let dados = { itens: [], grupos: [], fornecedores: [], unidades: [] }, pronto = false, dlg = null, timer = null;
+  let dados = { itens: [], grupos: [], fornecedores: [], unidades: [] }, pronto = false, dlg = null, timer = null, aposSalvar = null;
 
   const filtros = () => {
     const q = new URLSearchParams();
@@ -112,7 +112,7 @@ window.Ingredientes = (() => {
     $('#fSalva', dlg).onclick = async () => {
       const corpo = { nome: $('#fNome', dlg).value, grupo: $('#fGrupo', dlg).value, unidade_consumo: $('#fUn', dlg).value, embalagem: $('#fEmb', dlg)?.value, conteudo: $('#fCont', dlg).value,
         estoque_minimo: $('#fMin', dlg).value, custo: $('#fCusto', dlg).value, fornecedor_id: $('#fForn', dlg).value === '__novo' ? '' : $('#fForn', dlg).value, controla_estoque: $('#fEst', dlg).checked, controla_cmv: $('#fCmv', dlg).checked, beneficiado: $('#fBen', dlg).checked };
-      try { await api(i ? '/api/ingredientes/' + i.id : '/api/ingredientes', corpo, i ? 'PUT' : 'POST'); dlg.close(); await carregar(); }
+      try { await api(i ? '/api/ingredientes/' + i.id : '/api/ingredientes', corpo, i ? 'PUT' : 'POST'); dlg.close(); if (aposSalvar) { const f = aposSalvar; aposSalvar = null; await f(); } else await carregar(); }
       catch (e) { $('#fMsg', dlg).innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
     };
     dlg.showModal(); $('#fNome', dlg).focus();
@@ -125,5 +125,12 @@ window.Ingredientes = (() => {
   }
 
   function abrir() { if (!pronto) { esqueleto(); pronto = true; } carregar(); }
-  return { abrir };
+  /** Editar um ingrediente de fora da tela Ingredientes (ex.: Posição do estoque). */
+  async function editar(id, depois) {
+    try { dados = await api('/api/ingredientes?'); } catch (e) { alert(e.message); return; }
+    const it = dados.itens.find((x) => x.id === Number(id));
+    if (!it) return alert('Ingrediente não encontrado.');
+    aposSalvar = depois ?? null; formulario(it);
+  }
+  return { abrir, editar };
 })();

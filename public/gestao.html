@@ -72,6 +72,7 @@
     #tabEstoque thead, #tabEstoque tbody { display:block; }
     #tabEstoque thead tr { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
     #tabEstoque th { border:1px solid var(--line); border-radius:999px; padding:7px 12px; font-size:13px; text-align:center; background:var(--card); cursor:pointer; }
+    #tabEstoque th:not([data-ordem]) { display:none; }
     #tabEstoque tbody tr { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px 10px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
     #tabEstoque tbody td { border:0; padding:0; text-align:left; }
     #tabEstoque tbody td:first-child, #tabEstoque tbody td:last-child { grid-column:1 / -1; }
@@ -159,7 +160,7 @@
     </div>
     <div id="faltaBox" class="faixa-alerta" hidden></div>
     <div id="faixaAlerta" class="faixa-alerta" hidden></div>
-    <table id="tabEstoque"><thead><tr><th data-ordem="insumo">Item</th><th data-ordem="atual">Tem</th><th data-ordem="minimo">Recomendado</th><th data-ordem="sugestao">Comprar</th><th data-ordem="situacao">Situação</th></tr></thead><tbody id="tbEstoque"></tbody></table>
+    <table id="tabEstoque"><thead><tr><th data-ordem="insumo">Item</th><th data-ordem="atual">Tem</th><th data-ordem="minimo">Recomendado</th><th data-ordem="sugestao">Comprar</th><th data-ordem="situacao">Situação</th><th></th></tr></thead><tbody id="tbEstoque"></tbody></table>
   </section>
 
   <section id="ingredientes" hidden></section>
@@ -461,7 +462,7 @@ async function carregarEstoque() {
     desenharEstoque();
     desenharFalta();
     desenharContagem();
-  } catch (e) { $('#tbEstoque').innerHTML = `<tr><td colspan="5" class="neg">${esc(e.message)}</td></tr>`; }
+  } catch (e) { $('#tbEstoque').innerHTML = `<tr><td colspan="6" class="neg">${esc(e.message)}</td></tr>`; }
 }
 // Ordenar por coluna: 1º toque ordena, 2º inverte, 3º volta à ordem original. Texto começa A→Z; números, do maior para o menor.
 let ordem = { col: null, dir: 1 };
@@ -516,10 +517,11 @@ function desenharEstoque() {
     <tr class="${i.alerta ? 'em-alerta' : ''}" data-insumo="${i.insumo_id}" style="cursor:pointer" title="Toque para ver fornecedores, confiança e histórico de compras"><td><div class="linha-foto">${Fotos.miniatura('insumos', i.insumo_id, 40)}<div>${esc(i.insumo)}${i.confianca === 'pouco' ? ' 🔴' : ''}<div class="mut">${esc(i.embalagem)}${i.minimo_alerta != null ? ` · avisa em ${fmt(i.minimo_alerta, 2)}` : ''}${(dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta) ? ` · ⏰ pedir com ${dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta} dias de antecedência` : ''}</div></div></div></td>
     <td data-l="Tem">${fmt(i.atual, 2)}</td><td data-l="Recomendado">${fmt(dia === 'segunda' ? i.minimo_segunda : i.minimo_quinta)}</td>
     <td data-l="Comprar"><b>${i.sugestao > 0 ? fmt(i.sugestao) : ''}</b></td>
-    <td class="${i.situacao.split(' ')[0]}">${esc(i.situacao)}${i.alerta ? '<div class="selo-alerta">⚠ em alerta</div>' : ''}</td></tr>`).join('');
+    <td class="${i.situacao.split(' ')[0]}">${esc(i.situacao)}${i.alerta ? '<div class="selo-alerta">⚠ em alerta</div>' : ''}</td>
+    <td><button class="btn" data-editar-insumo="${i.insumo_id}" title="Editar" aria-label="Editar ${esc(i.insumo)}">✏️ Editar</button></td></tr>`).join('');
 }
 $('#dia').addEventListener('change', () => { carregarEstoque(); lista = null; });
-$('#tbEstoque').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-insumo]'); if (tr && window.Insumo) Insumo.abrir(Number(tr.dataset.insumo), carregarEstoque); });
+$('#tbEstoque').addEventListener('click', (e) => { const ed = e.target.closest('[data-editar-insumo]'); if (ed) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); return window.Ingredientes?.editar(Number(ed.dataset.editarInsumo), carregarEstoque); } const tr = e.target.closest('tr[data-insumo]'); if (tr && window.Insumo) Insumo.abrir(Number(tr.dataset.insumo), carregarEstoque); });
 $('#busca').addEventListener('input', desenharEstoque);
 $('#soAlerta').addEventListener('change', desenharEstoque);
 
