@@ -81,6 +81,8 @@ Este manual é para quem opera o bar: balcão, cozinha, gerência e dono. Ele é
 ## 2. Gestão
 
 ### Estoque {modulo=estoque}
+Cada item tem o botão **✏️ Editar**, que abre o cadastro do ingrediente (nome, grupo, unidade, custo, fornecedor e caixas). Tocar no resto da linha continua abrindo fornecedores e histórico de compras.
+
 O estoque de cada item é a soma dos movimentos (compras, vendas, contagens, perdas). Nunca é sobrescrito. As colunas são clicáveis para ordenar: um toque ordena, o segundo inverte, o terceiro volta ao normal.
 - **Toque no item** para abrir a janela dele:
   - **Confiança na entrega** (🟢 muito, 🟡 razoável, 🔴 pouco) e **prazo de entrega** (dias entre pedir e chegar). Vazio = herda do fornecedor principal.
