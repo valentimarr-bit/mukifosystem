@@ -81,14 +81,14 @@ window.Ingredientes = (() => {
     const ck = (id, t, v) => `<label style="display:flex;align-items:center;gap:10px;margin:8px 0"><input type="checkbox" id="${id}" ${v ? 'checked' : ''} style="width:24px;height:24px"> ${t}</label>`;
     dlg.innerHTML = `<h3 style="margin-top:0">${i ? 'Editar ingrediente' : 'Novo ingrediente'}</h3>
       <label>Nome<input id="fNome" value="${esc(x.nome)}" maxlength="80" autocomplete="off"></label>
-      <label>Grupo<input id="fGrupo" list="fGrupos" value="${esc(x.grupo)}" placeholder="Escolha ou digite um grupo novo"><datalist id="fGrupos">${dados.grupos.map((g) => `<option value="${esc(g)}">`).join('')}</datalist></label>
+      <label>Grupo <b class="neg" title="Obrigatório">*</b><input id="fGrupo" required list="fGrupos" value="${esc(x.grupo)}" placeholder="Escolha ou digite um grupo novo"><datalist id="fGrupos">${dados.grupos.map((g) => `<option value="${esc(g)}">`).join('')}</datalist></label>
       <label>Unidade de consumo<select id="fUn">${un.map((u) => `<option ${u === x.unidade_consumo ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>
       <details ${i && (x.embalagem !== x.unidade_consumo || x.conteudo !== 1) ? 'open' : ''} style="margin:8px 0"><summary class="mut">Compra em embalagem (garrafa, caixa, fardo…)</summary>
         <label>Embalagem de compra<input id="fEmb" value="${esc(x.embalagem)}" placeholder="igual à unidade de consumo" maxlength="40"></label>
         <label>Quanto cabe em 1 embalagem (na unidade de consumo)<input id="fCont" inputmode="decimal" value="${x.conteudo ?? 1}"></label></details>
       <div class="bar"><label style="flex:1">Estoque mínimo<input id="fMin" inputmode="decimal" value="${x.estoque_minimo ?? ''}" placeholder="vazio = sem aviso"></label>
         <label style="flex:1">Custo (R$)<input id="fCusto" inputmode="decimal" value="${x.custo_medio ?? ''}"></label></div>
-      <label>Fornecedor<select id="fForn">${opcoes(dados.fornecedores.map((f) => [f.id, f.nome]), 'Sem fornecedor')}<option value="__novo">＋ Novo fornecedor…</option></select></label>
+      <label>Fornecedor <b class="neg" title="Obrigatório">*</b><select id="fForn" required>${opcoes(dados.fornecedores.map((f) => [f.id, f.nome]), 'Escolha o fornecedor…')}<option value="__novo">＋ Novo fornecedor…</option></select></label>
       <div id="fNovoForn" hidden style="border:1px solid var(--borda,#444);border-radius:12px;padding:10px;margin:8px 0">
         <label>Nome do fornecedor<input id="fnNome" maxlength="80"></label>
         <label>Contato (telefone ou WhatsApp, se quiser)<input id="fnContato" maxlength="120"></label>
@@ -112,6 +112,8 @@ window.Ingredientes = (() => {
     $('#fSalva', dlg).onclick = async () => {
       const corpo = { nome: $('#fNome', dlg).value, grupo: $('#fGrupo', dlg).value, unidade_consumo: $('#fUn', dlg).value, embalagem: $('#fEmb', dlg)?.value, conteudo: $('#fCont', dlg).value,
         estoque_minimo: $('#fMin', dlg).value, custo: $('#fCusto', dlg).value, fornecedor_id: $('#fForn', dlg).value === '__novo' ? '' : $('#fForn', dlg).value, controla_estoque: $('#fEst', dlg).checked, controla_cmv: $('#fCmv', dlg).checked, beneficiado: $('#fBen', dlg).checked };
+      if (!corpo.grupo.trim()) { $('#fMsg', dlg).innerHTML = '<span class="neg">Escolha o grupo do ingrediente.</span>'; $('#fGrupo', dlg).focus(); return; }
+      if (!corpo.fornecedor_id) { $('#fMsg', dlg).innerHTML = '<span class="neg">Escolha o fornecedor do ingrediente (ou crie um em ＋ Novo fornecedor…).</span>'; $('#fForn', dlg).focus(); return; }
       try { await api(i ? '/api/ingredientes/' + i.id : '/api/ingredientes', corpo, i ? 'PUT' : 'POST'); dlg.close(); if (aposSalvar) { const f = aposSalvar; aposSalvar = null; await f(); } else await carregar(); }
       catch (e) { $('#fMsg', dlg).innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
     };

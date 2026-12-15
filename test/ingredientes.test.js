@@ -25,11 +25,15 @@ test('ingredientes: exige login', async () => {
 test('ingredientes: criar, validar, duplicado, editar e filtrar', async () => {
   assert.equal((await chamar('/api/ingredientes', 'POST', { unidade_consumo: 'KG' })).status, 400);
   assert.equal((await chamar('/api/ingredientes', 'POST', { nome: 'Sem unidade' })).status, 400);
-  const novo = await chamar('/api/ingredientes', 'POST', { nome: 'Queijo Mussarela Fatiado', grupo: 'Focatto / PMI', unidade_consumo: 'KG', estoque_minimo: '5', custo: '37,51', controla_cmv: true });
+  const forn = (await env.DB.prepare('SELECT id FROM fornecedor ORDER BY id LIMIT 1').first()).id;
+  assert.equal((await chamar('/api/ingredientes', 'POST', { nome: 'Sem grupo', unidade_consumo: 'KG', fornecedor_id: forn })).status, 400);
+  assert.equal((await chamar('/api/ingredientes', 'POST', { nome: 'Sem fornecedor', grupo: 'Focatto / PMI', unidade_consumo: 'KG' })).status, 400);
+  assert.equal((await chamar('/api/ingredientes', 'POST', { nome: 'Sem fornecedor', grupo: 'Focatto / PMI', unidade_consumo: 'KG', fornecedor_id: '' })).status, 400);
+  const novo = await chamar('/api/ingredientes', 'POST', { nome: 'Queijo Mussarela Fatiado', grupo: 'Focatto / PMI', fornecedor_id: forn, unidade_consumo: 'KG', estoque_minimo: '5', custo: '37,51', controla_cmv: true });
   assert.equal(novo.status, 201);
   const id = novo.corpo.item.id;
   assert.equal(novo.corpo.item.grupo, 'Focatto / PMI'); assert.equal(novo.corpo.item.custo_medio, 37.51); assert.equal(novo.corpo.item.controla_estoque, true); assert.equal(novo.corpo.item.beneficiado, false);
-  assert.equal((await chamar('/api/ingredientes', 'POST', { nome: 'queijo mussarela fatiado', unidade_consumo: 'KG' })).status, 409);
+  assert.equal((await chamar('/api/ingredientes', 'POST', { nome: 'queijo mussarela fatiado', grupo: 'Focatto / PMI', fornecedor_id: forn, unidade_consumo: 'KG' })).status, 409);
   const ed = await chamar(`/api/ingredientes/${id}`, 'PUT', { nome: 'Queijo Mussarela Fatiado', grupo: 'Focatto / PMI', unidade_consumo: 'KG', estoque_minimo: 8, custo: 40, beneficiado: true });
   assert.equal(ed.status, 200); assert.equal(ed.corpo.item.estoque_minimo, 8); assert.equal(ed.corpo.item.beneficiado, true);
   const lista = await chamar('/api/ingredientes?descricao=mussarela&grupo=' + encodeURIComponent('Focatto / PMI') + '&beneficiado=sim');
@@ -46,18 +50,19 @@ test('ingredientes: criar, validar, duplicado, editar e filtrar', async () => {
 });
 
 test('ingredientes: sem uso é apagado; com histórico só é arquivado', async () => {
-  const a = (await chamar('/api/ingredientes', 'POST', { nome: 'Teste apagar', unidade_consumo: 'UN' })).corpo.item.id;
+  const forn = (await env.DB.prepare('SELECT id FROM fornecedor ORDER BY id LIMIT 1').first()).id;
+  const a = (await chamar('/api/ingredientes', 'POST', { nome: 'Teste apagar', grupo: 'Teste', fornecedor_id: forn, unidade_consumo: 'UN' })).corpo.item.id;
   assert.deepEqual((await chamar(`/api/ingredientes/${a}`, 'DELETE')).corpo, { ok: true, arquivado: false });
   assert.equal((await chamar(`/api/ingredientes/${a}`, 'DELETE')).status, 404);
-  const b = (await chamar('/api/ingredientes', 'POST', { nome: 'Teste arquivar', unidade_consumo: 'UN' })).corpo.item.id;
+  const b = (await chamar('/api/ingredientes', 'POST', { nome: 'Teste arquivar', grupo: 'Teste', fornecedor_id: forn, unidade_consumo: 'UN' })).corpo.item.id;
   await env.DB.prepare("INSERT INTO movimento_estoque (insumo_id, tipo, quantidade) VALUES (?, 'compra', 3)").bind(b).run();
   assert.deepEqual((await chamar(`/api/ingredientes/${b}`, 'DELETE')).corpo, { ok: true, arquivado: true });
   assert.equal((await chamar('/api/ingredientes?descricao=Teste arquivar')).corpo.itens.length, 0);
 });
 
 test('controla estoque desligado: some do estoque e da lista de compras; controla CMV desligado: sai do custo da ficha', async () => {
-  const id = (await chamar('/api/ingredientes', 'POST', { nome: 'Item sem controle', unidade_consumo: 'UN', controla_estoque: false, controla_cmv: false })).corpo.item.id;
+  const id = (await chamar('/api/ingredientes', 'POST', { nome: 'Item sem controle', grupo: 'Teste', fornecedor_id: (await env.DB.prepare('SELECT id FROM fornecedor ORDER BY id LIMIT 1').first()).id, unidade_consumo: 'UN', controla_estoque: false, controla_cmv: false })).corpo.item.id;
   assert.equal((await chamar('/api/estoque')).corpo.itens.some((i) => i.insumo_id === id), false);
-  await chamar(`/api/ingredientes/${id}`, 'PUT', { nome: 'Item sem controle', unidade_consumo: 'UN', controla_estoque: true, controla_cmv: true });
+  await chamar(`/api/ingredientes/${id}`, 'PUT', { nome: 'Item sem controle', grupo: 'Teste', fornecedor_id: (await env.DB.prepare('SELECT id FROM fornecedor ORDER BY id LIMIT 1').first()).id, unidade_consumo: 'UN', controla_estoque: true, controla_cmv: true });
   assert.equal((await chamar('/api/estoque')).corpo.itens.some((i) => i.insumo_id === id), true);
 });
