@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-15 — **Novo fornecedor dentro de Novo ingrediente**: opção "＋ Novo fornecedor…" na lista de fornecedores, com nome e contato; já fica selecionado.
 - 2026-12-15 — **＋ Nova ficha técnica** na tela Ficha técnica: abre um produto novo na parte da ficha.
 - 2026-12-15 — **Ficha técnica no ☰ Menu** (Cardápio › 📋 Ficha técnica): lista de produtos com estado da ficha, filtro "só sem ficha" e botão Montar/Abrir ficha.
 - 2026-12-15 — **Fotos dentro de Produtos**: a aba Fotos saiu; em Produtos toque na foto para pôr/trocar, filtro "só sem foto", contagem de produtos com foto e "Enviar várias fotos de uma vez"; foto de insumo na lista de Ingredientes.
