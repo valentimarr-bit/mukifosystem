@@ -11,7 +11,17 @@ window.Menu = (() => {
     { rotulo: '✅ Tarefas e produções', emoji: '✅', href: '/atividades.html', modulos: ['atividades', 'producao'] },
     { rotulo: '🛵 iFood e 99', emoji: '🛵', href: '/canais.html', modulos: ['venda'] },
     { rotulo: '🛒 Lista de compras', emoji: '🛒', href: '/compras/', modulos: ['registrar', 'recomendado'] },
-    { rotulo: '📦 Estoque e cardápio', emoji: '📦', href: '/gestao.html', modulos: ['estoque', 'recomendado', 'produtos', 'combos', 'fotos', 'niveis', 'registrar', 'fornecedores'] },
+    { rotulo: '📦 Posição do estoque', emoji: '📦', href: '/gestao.html#estoque', modulos: ['estoque'] },
+    { rotulo: '🥕 Ingredientes e insumos', emoji: '🥕', href: '/gestao.html#ingredientes', modulos: ['estoque'] },
+    { rotulo: '📝 Registrar compra ou contagem', emoji: '📝', href: '/gestao.html#registrar', modulos: ['registrar'] },
+    { rotulo: '📋 Recomendado (previsão)', emoji: '📋', href: '/gestao.html#lista', modulos: ['recomendado'] },
+    { rotulo: '🗑️ Perdas', emoji: '🗑️', href: '/gestao.html#perdas', modulos: ['estoque'] },
+    { rotulo: '🚚 Fornecedores', emoji: '🚚', href: '/gestao.html#fornecedores', modulos: ['fornecedores'] },
+    { rotulo: '🍹 Produtos e lucro', emoji: '🍹', href: '/gestao.html#produtos', modulos: ['produtos'] },
+    { rotulo: '🧩 Combos', emoji: '🧩', href: '/gestao.html#combos', modulos: ['combos'] },
+    { rotulo: '➕ Adicionais', emoji: '➕', href: '/gestao.html#adicionais', modulos: ['produtos'] },
+    { rotulo: '📷 Fotos', emoji: '📷', href: '/gestao.html#fotos', modulos: ['fotos'] },
+    { rotulo: '🏅 Níveis dos clientes', emoji: '🏅', href: '/gestao.html#alertas', modulos: ['niveis'] },
     { rotulo: '💵 Caixa do dia', emoji: '💵', href: '/gestao.html#financeiro', modulos: ['caixa'] },
     { rotulo: '📥 Importar planilhas', emoji: '📥', href: '/gestao.html#planilhas', modulos: ['excel'] },
     { rotulo: '📊 Relatórios e financeiro', emoji: '📊', href: '/gestao.html#desempenho', modulos: ['desempenho', 'financeiro'] },
@@ -28,17 +38,28 @@ window.Menu = (() => {
     { rotulo: '📖 Manual', emoji: '📖', href: '/manual.html', modulos: [] },
   ];
   // Só o Dono vê esta tela, além de tudo.
+  const AUDITORIA = { rotulo: '🕵️ Atividades (registro)', emoji: '🕵️', href: '/gestao.html#auditoria', modulos: [] };
   const PESSOAS = { rotulo: '👤 Pessoas e permissões', emoji: '👤', href: '/gestao.html#conta', modulos: [] };
   // Categorias do menu (tudo aparece aberto, separado por categoria). Tela que não estiver aqui cai em "Outras".
   const GRUPOS = [
     ['🍸 Vender', ['/venda.html', '/salao.html', '/producao.html', '/canais.html', '/impressao.html', '/telao.html']],
-    ['📦 Estoque e compras', ['/atividades.html', '/compras/', '/gestao.html']],
-    ['🗂️ Administrativo', ['/relatorios.html#produtos', '/relatorios.html#vendas', '/gestao.html#financeiro', '/gestao.html#clientes', '/relatorios.html#gerencial', '/gestao.html#planilhas']],
+    ['📦 Estoque e compras', ['/gestao.html#estoque', '/gestao.html#ingredientes', '/gestao.html#registrar', '/gestao.html#lista', '/compras/', '/gestao.html#perdas', '/gestao.html#fornecedores', '/atividades.html']],
+    ['🍹 Cardápio', ['/gestao.html#produtos', '/gestao.html#combos', '/gestao.html#adicionais', '/gestao.html#fotos']],
+    ['🗂️ Administrativo', ['/relatorios.html#produtos', '/relatorios.html#vendas', '/gestao.html#financeiro', '/gestao.html#clientes', '/relatorios.html#gerencial', '/gestao.html#planilhas', '/gestao.html#alertas']],
     ['💰 Dinheiro', ['/gestao.html#desempenho', '/pix.html', '/fiscal.html']],
     ['🎱 Jogos', ['/mesas.html', '/torneio.html', '/sinuquinha.html']],
-    ['⚙️ Sistema', ['/gestao.html#sistema', '/manual.html', '/gestao.html#conta']],
+    ['⚙️ Sistema', ['/gestao.html#sistema', '/manual.html', '/gestao.html#auditoria', '/gestao.html#conta']],
   ];
   const CARGO = { superadmin: 'Superadmin', gerente: 'Gestor', atendente: 'Caixa', operacional: 'Operacional' };
+
+  const semAcento = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // Favoritos e histórico: guardados só neste aparelho (localStorage); se o navegador não deixar, o menu segue sem eles.
+  const ler = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; } };
+  const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem armazenamento */ } };
+  const favoritos = () => ler('mkFavoritos'), historico = () => ler('mkHistorico');
+  const alternarFavorito = (h) => { const f = favoritos(); gravar('mkFavoritos', f.includes(h) ? f.filter((x) => x !== h) : [...f, h]); };
+  /** Guarda a página aberta no histórico (as 8 últimas, sem repetir). Só telas que estão no menu. */
+  const lembrar = () => { const h = location.pathname + location.hash, ok = ITENS.some((i) => i.href === h) || h === '/gestao.html#conta'; if (ok) gravar('mkHistorico', [h, ...historico().filter((x) => x !== h)].slice(0, 8)); };
 
   let cache = null;   // usuário já buscado nesta página
   let barraFeita = false;
@@ -49,7 +70,7 @@ window.Menu = (() => {
   /** Telas que este usuário pode abrir, na ordem do menu. */
   function permitidos(u) {
     if (!u) return [];
-    if (u.papel === 'superadmin') return [...ITENS, PESSOAS];
+    if (u.papel === 'superadmin') return [...ITENS, AUDITORIA, PESSOAS];
     const mine = Array.isArray(u.modulos) ? u.modulos : [];
     return ITENS.filter((it) => it.modulos.length === 0 || it.modulos.some((m) => mine.includes(m)));
   }
@@ -107,7 +128,12 @@ window.Menu = (() => {
     #mkSenhaDlg button.ok{background:var(--acc,#ffb347);color:var(--on-acc,#111);border-color:var(--acc,#ffb347);font-weight:600}
     #mkSenhaDlg button:disabled{opacity:.5}
     #mkSenhaDlg .erro{color:var(--bad,#ff8a80);min-height:20px;margin-top:8px;font-size:14px}
-    #mkSenhaDlg .certo{color:var(--ok,#7ddc8a);min-height:20px;margin-top:8px;font-size:14px}`;
+    #mkSenhaDlg .certo{color:var(--ok,#7ddc8a);min-height:20px;margin-top:8px;font-size:14px}
+    #mkBusca{width:100%;min-height:50px;font-size:18px;padding:8px 14px;border-radius:12px;border:1px solid var(--line,#2c2c2c);background:var(--input,#111);color:var(--txt,#f2f2f2);box-sizing:border-box;margin:0 0 12px}
+    #mkGaveta .corpo{display:grid;grid-template-columns:1fr;gap:12px} #mkGaveta .lateral h4{margin:10px 6px 4px;font-size:16px;color:var(--acc,#ffb347)} #mkGaveta .lateral .dica{margin:0 6px;font-size:13px;color:var(--mut,#a8a8a8)}
+    #mkGaveta .linha{display:flex;align-items:center} #mkGaveta .linha a{flex:1;min-width:0} #mkGaveta .linha .fav{flex:0 0 auto;min-height:40px;min-width:40px;border:0;background:none;color:var(--mut,#a8a8a8);font-size:20px;cursor:pointer;border-radius:10px}
+    #mkGaveta .linha .fav.on{color:var(--acc,#ffb347)} #mkGaveta .nada{margin:8px 6px;color:var(--mut,#a8a8a8)}
+    @media (min-width:900px){#mkGaveta .corpo{grid-template-columns:210px 1fr}}`;
 
   function abrirSenha() {
     let d = document.getElementById('mkSenhaDlg');
@@ -243,11 +269,34 @@ window.Menu = (() => {
         const grupos = GRUPOS.map(([nome, hrefs]) => [nome, hrefs.map((x) => lista.find((i) => i.href === x)).filter(Boolean)]);
         const resto = lista.filter((i) => !GRUPOS.some(([, hs]) => hs.includes(i.href)));
         if (resto.length) grupos.push(['Outras', resto]);
-        // Painel largo: cada grupo é uma coluna, com o nome do grupo em cima e as telas embaixo.
+        const todos = grupos.flatMap(([, it]) => it);
+        // Busca no topo (pelo nome da página ou da categoria), favoritos (★) e histórico na lateral, colunas por categoria.
+        const busca = document.createElement('input'); busca.id = 'mkBusca'; busca.type = 'search'; busca.autocomplete = 'off'; busca.placeholder = innerWidth < 520 ? 'Procurar página…' : 'Procure uma página pelo nome ou categoria'; busca.setAttribute('aria-label', 'Procurar página');
+        const corpo = document.createElement('div'); corpo.className = 'corpo';
+        const lateral = document.createElement('div'); lateral.className = 'lateral';
         const grade = document.createElement('div'); grade.className = 'grade';
-        for (const [nome, itens] of grupos) { if (!itens.length) continue;
-          const d = document.createElement('section'); d.className = 'grupo'; const t = document.createElement('h4'); t.textContent = nome; d.append(t); itens.forEach((it) => d.append(link(it))); grade.append(d); }
-        el.append(grade);
+        const linha = (it) => { const l = document.createElement('div'); l.className = 'linha'; l.append(link(it));
+          const f = document.createElement('button'); f.type = 'button'; const on = favoritos().includes(it.href); f.className = 'fav' + (on ? ' on' : ''); f.textContent = on ? '★' : '☆';
+          f.title = on ? 'Tirar dos favoritos' : 'Fixar nos favoritos'; f.setAttribute('aria-label', f.title); f.onclick = () => { alternarFavorito(it.href); desenhar(); busca.focus(); }; l.append(f); return l; };
+        const desenhar = () => {
+          const q = semAcento(busca.value.trim());
+          grade.replaceChildren(); lateral.replaceChildren();
+          let achou = 0;
+          for (const [nome, itens] of grupos) {
+            const casa = q && semAcento(nome).includes(q);
+            const vis = itens.filter((it) => !q || casa || semAcento(it.rotulo).includes(q)); if (!vis.length) continue; achou += vis.length;
+            const d = document.createElement('section'); d.className = 'grupo'; const t = document.createElement('h4'); t.textContent = nome; d.append(t); vis.forEach((it) => d.append(linha(it))); grade.append(d);
+          }
+          if (!achou) { const n = document.createElement('p'); n.className = 'nada'; n.textContent = 'Nenhuma página encontrada.'; grade.append(n); }
+          const bloco = (titulo, hrefs, vazio) => { const h = document.createElement('h4'); h.textContent = titulo; lateral.append(h);
+            const its = hrefs.map((x) => todos.find((i) => i.href === x)).filter(Boolean);
+            if (!its.length) { const p = document.createElement('p'); p.className = 'dica'; p.textContent = vazio; lateral.append(p); } else its.forEach((it) => lateral.append(link(it))); };
+          bloco('★ Favoritos', favoritos(), 'Toque na ☆ de uma página para fixar aqui.');
+          bloco('🕘 Histórico', historico().filter((h) => h !== (location.pathname + location.hash)).slice(0, 5), 'As últimas páginas que você abriu aparecem aqui.');
+        };
+        busca.oninput = desenhar;
+        busca.onkeydown = (e) => { if (e.key === 'Enter') { const a = grade.querySelector('.grupo a'); if (a) { e.preventDefault(); a.click(); } } };
+        el.append(busca); corpo.append(lateral, grade); el.append(corpo); desenhar();
         const rod = document.createElement('div'); rod.className = 'rodape';
         const ini = document.createElement('a'); ini.href = '/inicio.html'; ini.textContent = '🏠 Início';
         const sn = document.createElement('button'); sn.type = 'button'; sn.textContent = '🔑 Minha senha'; sn.onclick = () => { abrir(false); abrirSenha(); };
@@ -259,7 +308,9 @@ window.Menu = (() => {
     };
     // O painel abre ABAIXO da barra e a barra fica por cima do véu: o mesmo botão ☰ Menu fecha.
     const abrir = (v) => { const b = document.getElementById('mkBarra'); el.classList.toggle('sob-barra', !!b);
-      if (v && b) el.style.setProperty('--mk-topo', Math.max(0, Math.round(b.getBoundingClientRect().bottom)) + 'px');
+      // A barra muda de altura quando o botão vira "✕ Fechar menu" (no celular ela quebra em outra linha): mede de novo depois que o texto trocou.
+      const medir = () => { if (b) el.style.setProperty('--mk-topo', Math.max(0, Math.round(b.getBoundingClientRect().bottom)) + 'px'); };
+      if (v) { medir(); requestAnimationFrame(() => requestAnimationFrame(medir)); }
       document.documentElement.classList.toggle('mk-aberto', v); aberta = v; el.classList.toggle('aberta', v); veu.classList.toggle('aberta', v); el.inert = !v; ouvintes.forEach((f) => f(v)); if (v) { montar().then(() => el.querySelector('a')?.focus()); } };
     veu.onclick = () => abrir(false);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && aberta) abrir(false); });
@@ -277,5 +328,6 @@ window.Menu = (() => {
   const vigiar = () => { varrer(); try { new MutationObserver(varrer).observe(document.body, { childList: true }); } catch { /* sem observador: a varrida inicial basta */ } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { ligarBarra(); vigiar(); }); else { ligarBarra(); vigiar(); }
 
+  lembrar(); window.addEventListener('hashchange', lembrar);
   return { ITENS, GRUPOS, permitidos, eu, barra, cargoDe };
 })();
