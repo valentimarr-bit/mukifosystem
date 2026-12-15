@@ -56,7 +56,31 @@ export async function carregarInsumos(db) {
   const { results } = await db.prepare(
     `SELECT i.*, f.nome AS fornecedor, COALESCE(i.confianca, f.confianca) AS confianca_efetiva, COALESCE(i.entrega_dias, f.entrega_dias) AS entrega_efetiva
      FROM insumo i LEFT JOIN fornecedor f ON f.id = i.fornecedor_id WHERE i.ativo = 1 ORDER BY i.id`).all();
-  return results.map((i) => ({ ...i, consumo_inteiro: !!i.consumo_inteiro, producao_propria: !!i.producao_propria }));
+  const lista = results.map((i) => ({ ...i, consumo_inteiro: !!i.consumo_inteiro, producao_propria: !!i.producao_propria }));
+  await custoDosBeneficiados(db, lista);
+  return lista;
+}
+
+/** Beneficiado (feito em casa) sem preço de compra: o custo por embalagem sai da ficha de produção (soma dos ingredientes ÷ rendimento).
+ *  Vale em cadeia (um beneficiado dentro de outro): repete algumas vezes até estabilizar. */
+async function custoDosBeneficiados(db, lista) {
+  const proprios = lista.filter((i) => i.producao_propria && i.preco_unidade == null && i.preco_referencia == null);
+  if (!proprios.length) return;
+  let linhas = [];
+  try { linhas = (await db.prepare('SELECT insumo_id, ingrediente_id, quantidade FROM ficha_producao').all()).results; } catch { return; }
+  const porId = new Map(lista.map((i) => [i.id, i]));
+  for (let volta = 0; volta < 4; volta++) {
+    for (const i of proprios) {
+      const ls = linhas.filter((l) => l.insumo_id === i.id); if (!ls.length) continue;
+      let total = 0, completo = true;
+      for (const l of ls) {
+        const g = porId.get(l.ingrediente_id), preco = g ? precoDe(g) : null;
+        if (preco == null) { completo = false; continue; }
+        total += (l.quantidade / (g.conteudo || 1)) * preco;
+      }
+      if (completo && total > 0) i.preco_unidade = total / (Number(i.rendimento) || 1);
+    }
+  }
 }
 
 export async function carregarProdutos(db) {

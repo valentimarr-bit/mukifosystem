@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-15 — **Ficha técnica: produto final ou beneficiado.** ＋ Nova ficha técnica pergunta o tipo; beneficiado (feito em casa, ex.: hambúrguer) tem receita própria, vira ingrediente das fichas dos produtos finais e o custo dele entra no CMV. Coluna Tipo na lista. Beneficiado não exige fornecedor.
 - 2026-12-15 — **Grupo e fornecedor obrigatórios** em Novo ingrediente (marcados com *; a tela avisa e o servidor também recusa sem eles). Ingredientes antigos sem fornecedor só precisam preencher ao abrir o ✏️ Editar.
 - 2026-12-15 — **Editar no Estoque**: cada item da Posição do estoque tem o botão ✏️ Editar (abre o cadastro do ingrediente).
 - 2026-12-15 — **Novo fornecedor dentro de Novo ingrediente**: opção "＋ Novo fornecedor…" na lista de fornecedores, com nome e contato; já fica selecionado.

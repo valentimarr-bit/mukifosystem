@@ -26,7 +26,7 @@ export function lerIngrediente(c, { exigeGrupoFornecedor = false } = {}) {
   if (custo !== null && !(custo >= 0 && custo < 1e7)) return { erro: 'Custo inválido.' };
   const forn = c.fornecedor_id === '' || c.fornecedor_id == null ? null : Number(c.fornecedor_id);
   if (forn !== null && !Number.isInteger(forn)) return { erro: 'Fornecedor inválido.' };
-  if (exigeGrupoFornecedor && forn === null) return { erro: 'Escolha o fornecedor do ingrediente.' };
+  if (exigeGrupoFornecedor && forn === null && !bool(c.beneficiado, 0)) return { erro: 'Escolha o fornecedor do ingrediente.' };   // beneficiado é feito em casa: sem fornecedor
   return { d: { nome, tipo: txt(c.grupo, 40) ?? 'Sem grupo', unidade, embalagem, conteudo, minimo, custo, forn,
     controla_estoque: bool(c.controla_estoque, 1), controla_cmv: bool(c.controla_cmv, 1), beneficiado: bool(c.beneficiado, 0) } };
 }

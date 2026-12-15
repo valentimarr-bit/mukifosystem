@@ -66,3 +66,22 @@ test('controla estoque desligado: some do estoque e da lista de compras; control
   await chamar(`/api/ingredientes/${id}`, 'PUT', { nome: 'Item sem controle', grupo: 'Teste', fornecedor_id: (await env.DB.prepare('SELECT id FROM fornecedor ORDER BY id LIMIT 1').first()).id, unidade_consumo: 'UN', controla_estoque: true, controla_cmv: true });
   assert.equal((await chamar('/api/estoque')).corpo.itens.some((i) => i.insumo_id === id), true);
 });
+
+test('beneficiado: criado sem fornecedor, com receita; o custo dele entra no CMV do produto final', async () => {
+  const forn = (await env.DB.prepare('SELECT id FROM fornecedor ORDER BY id LIMIT 1').first()).id;
+  // Ingredientes comprados: carne a R$ 30/KG e gordura a R$ 10/KG
+  const carne = (await chamar('/api/ingredientes', 'POST', { nome: 'Carne magra teste', grupo: 'Carnes', fornecedor_id: forn, unidade_consumo: 'KG', custo: 30 })).corpo.item.id;
+  const gordura = (await chamar('/api/ingredientes', 'POST', { nome: 'Gordura teste', grupo: 'Carnes', fornecedor_id: forn, unidade_consumo: 'KG', custo: 10 })).corpo.item.id;
+  // Sem grupo continua recusado; sem fornecedor só passa se for beneficiado
+  assert.equal((await chamar('/api/ingredientes', 'POST', { nome: 'Burger sem grupo', unidade_consumo: 'UN', beneficiado: true })).status, 400);
+  assert.equal((await chamar('/api/ingredientes', 'POST', { nome: 'Burger sem forn', grupo: 'Preparos', unidade_consumo: 'UN' })).status, 400);
+  const b = await chamar('/api/ingredientes', 'POST', { nome: 'Hambúrguer teste', grupo: 'Preparos', unidade_consumo: 'UN', beneficiado: true });
+  assert.equal(b.status, 201); assert.equal(b.corpo.item.beneficiado, true);
+  // Receita: 1,2 KG de carne + 0,3 KG de gordura rendem 10 hambúrgueres → custo (36 + 3) / 10 = R$ 3,90 cada
+  const rec = await chamar(`/api/insumos/${b.corpo.item.id}/producao`, 'PUT', { rendimento: '10', ingredientes: [{ insumo_id: carne, quantidade: '1,2' }, { insumo_id: gordura, quantidade: 0.3 }] });
+  assert.equal(rec.status, 200);
+  const x = await chamar('/api/produtos', 'POST', { nome: 'X-Burger teste', preco_venda: 25, ficha: [{ insumo_id: b.corpo.item.id, quantidade: 1 }] });
+  assert.equal(x.status, 201);
+  const prod = (await chamar('/api/produtos')).corpo.find((p) => p.produto === 'X-Burger teste');
+  assert.equal(prod.cmv, 3.9);
+});
