@@ -123,6 +123,9 @@ Aba **Perdas** (grupo Estoque da Gestão).
 ### Categorias e impressora {modulo=produtos}
 Em **Produtos e lucro**, o botão **🗂️ Categorias e impressora** deixa escolher, para cada categoria do cardápio, em qual impressora ela sai (Drinks, Bebidas, Cozinha, Balcão ou Automático). O setor escolhido dentro do produto continua valendo mais que o da categoria.
 
+### Ficha técnica {modulo=produtos}
+No ☰ Menu, em **Cardápio › 📋 Ficha técnica**: lista os produtos mostrando quem já tem ficha, o CMV e o lucro %. Marque **só sem ficha** para ver o que falta; toque em **Montar ficha** (ou **Abrir ficha**) para abrir a ficha do produto.
+
 ### Produtos e lucro {modulo=produtos}
 Criar produto, trocar nome e preço, escolher se **dá baixa no estoque**, montar a **ficha técnica** (ingredientes e quantidades) e desativar. Mostra custo (CMV) e lucro por produto. O custo de cada drink vem da ficha técnica.
 

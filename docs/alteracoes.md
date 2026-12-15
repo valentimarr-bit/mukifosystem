@@ -3,6 +3,7 @@
 Uma linha por alteração, mais recente em cima. Toda mudança entra aqui **e** no `docs/manual.md`; depois rode `npm run manual`.
 Formato: `- AAAA-MM-DD — o que mudou (onde ver no sistema)`.
 
+- 2026-12-15 — **Ficha técnica no ☰ Menu** (Cardápio › 📋 Ficha técnica): lista de produtos com estado da ficha, filtro "só sem ficha" e botão Montar/Abrir ficha.
 - 2026-12-15 — **Fotos dentro de Produtos**: a aba Fotos saiu; em Produtos toque na foto para pôr/trocar, filtro "só sem foto", contagem de produtos com foto e "Enviar várias fotos de uma vez"; foto de insumo na lista de Ingredientes.
 - 2026-12-15 — **Ingredientes e insumos** (Gestão › Ingredientes, no ☰ Menu em Estoque e compras): cadastro com lista, filtros, novo, editar e excluir; caixas Controla estoque, Controla CMV e Beneficiado (Controla estoque desligado tira o item do estoque e da lista de compras; Controla CMV desligado tira o custo da ficha técnica). Migração 0061.
 - 2026-12-15 — **☰ Menu refeito**: busca no alto, colunas por categoria (novo grupo 🍹 Cardápio e um link por página da Gestão), ★ Favoritos e 🕘 Histórico na lateral. A barra de grupos e abas da Gestão saiu: o ☰ Menu é o único jeito de navegar.
