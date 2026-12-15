@@ -271,7 +271,7 @@ window.Menu = (() => {
         if (resto.length) grupos.push(['Outras', resto]);
         const todos = grupos.flatMap(([, it]) => it);
         // Busca no topo (pelo nome da página ou da categoria), favoritos (★) e histórico na lateral, colunas por categoria.
-        const busca = document.createElement('input'); busca.id = 'mkBusca'; busca.type = 'search'; busca.autocomplete = 'off'; busca.placeholder = 'Procure uma página pelo nome ou categoria'; busca.setAttribute('aria-label', 'Procurar página');
+        const busca = document.createElement('input'); busca.id = 'mkBusca'; busca.type = 'search'; busca.autocomplete = 'off'; busca.placeholder = innerWidth < 520 ? 'Procurar página…' : 'Procure uma página pelo nome ou categoria'; busca.setAttribute('aria-label', 'Procurar página');
         const corpo = document.createElement('div'); corpo.className = 'corpo';
         const lateral = document.createElement('div'); lateral.className = 'lateral';
         const grade = document.createElement('div'); grade.className = 'grade';
@@ -308,7 +308,9 @@ window.Menu = (() => {
     };
     // O painel abre ABAIXO da barra e a barra fica por cima do véu: o mesmo botão ☰ Menu fecha.
     const abrir = (v) => { const b = document.getElementById('mkBarra'); el.classList.toggle('sob-barra', !!b);
-      if (v && b) el.style.setProperty('--mk-topo', Math.max(0, Math.round(b.getBoundingClientRect().bottom)) + 'px');
+      // A barra muda de altura quando o botão vira "✕ Fechar menu" (no celular ela quebra em outra linha): mede de novo depois que o texto trocou.
+      const medir = () => { if (b) el.style.setProperty('--mk-topo', Math.max(0, Math.round(b.getBoundingClientRect().bottom)) + 'px'); };
+      if (v) { medir(); requestAnimationFrame(() => requestAnimationFrame(medir)); }
       document.documentElement.classList.toggle('mk-aberto', v); aberta = v; el.classList.toggle('aberta', v); veu.classList.toggle('aberta', v); el.inert = !v; ouvintes.forEach((f) => f(v)); if (v) { montar().then(() => el.querySelector('a')?.focus()); } };
     veu.onclick = () => abrir(false);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && aberta) abrir(false); });

@@ -425,7 +425,8 @@ $('#relDia').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 // ---- navegação: só o ☰ Menu. As abas reais continuam no <nav id="navAbas"> (escondido); aqui só se escreve o título da página ----
 const GRUPO_DA_ABA = { estoque: 'Estoque', ingredientes: 'Estoque', perdas: 'Estoque', lista: 'Estoque', registrar: 'Estoque', fornecedores: 'Estoque', produtos: 'Cardápio', combos: 'Cardápio', adicionais: 'Cardápio', fotos: 'Cardápio', desempenho: 'Relatórios', financeiro: 'Financeiro', clientes: 'Clientes', alertas: 'Clientes', sistema: 'Sistema', planilhas: 'Sistema', auditoria: 'Sistema', conta: 'Sistema' };
 const botaoAba = (a) => document.querySelector(`#navAbas button[data-aba="${a}"]`);
-function mostrarTitulo(aba) { const b = botaoAba(aba); $('#tituloAba').innerHTML = b ? `${esc(b.textContent)}${GRUPO_DA_ABA[aba] ? `<small>${GRUPO_DA_ABA[aba]}</small>` : ''}` : ''; document.title = (b ? b.textContent + ' · ' : '') + 'Mukifo'; }
+const NOME_DA_ABA = { estoque: 'Posição do estoque', lista: 'Recomendado (previsão)', alertas: 'Níveis dos clientes', registrar: 'Registrar compra ou contagem', desempenho: 'Relatórios e financeiro', sistema: 'Configurações', conta: 'Pessoas e permissões' };
+function mostrarTitulo(aba) { const b = botaoAba(aba), nome = NOME_DA_ABA[aba] ?? b?.textContent; $('#tituloAba').innerHTML = b ? `${esc(nome)}${GRUPO_DA_ABA[aba] && GRUPO_DA_ABA[aba] !== nome ? `<small>${GRUPO_DA_ABA[aba]}</small>` : ''}` : ''; document.title = (b ? nome + ' · ' : '') + 'Mukifo'; }
 document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#navAbas button').forEach((x) => x.setAttribute('aria-pressed', x === b));
   mostrarTitulo(b.dataset.aba);

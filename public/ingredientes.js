@@ -9,6 +9,7 @@ window.Ingredientes = (() => {
     const r = await fetch(url, { method: m, body: corpo ? JSON.stringify(corpo) : undefined, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + Mukifo.token() } });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'Erro ' + r.status); return j;
   };
+  const estilo = document.createElement('style'); estilo.textContent = '#ingredientes .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px} #ingredientes .filtros label{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;min-width:0} #ingredientes .filtros .botoes{display:flex;gap:8px;flex:1 1 100%} #ingredientes .filtros .botoes .prim{flex:1} @media (min-width:900px){#ingredientes .filtros .botoes{flex:0 0 auto}}'; document.head.appendChild(estilo);
   const css = 'max-width:96vw;width:520px;max-height:92vh;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:18px';
   let dados = { itens: [], grupos: [], fornecedores: [], unidades: [] }, pronto = false, dlg = null, timer = null;
 
@@ -22,14 +23,14 @@ window.Ingredientes = (() => {
   function esqueleto() {
     $('#ingredientes').innerHTML = `
       <div class="bar" style="justify-content:space-between"><h3 style="margin:0">🥕 Ingredientes e insumos</h3><button class="btn prim" id="igNovo" style="min-height:48px">＋ Novo ingrediente</button></div>
-      <div class="bar" style="align-items:flex-end;margin-top:10px">
-        <label style="flex:2;min-width:160px">Descrição<input id="igBusca" type="search" placeholder="Buscar por descrição…" autocomplete="off"></label>
-        <label style="flex:1;min-width:130px">Grupo<select id="igGrupo"></select></label>
-        <label style="flex:1;min-width:130px">Fornecedor<select id="igForn"></select></label>
-        <label style="flex:1;min-width:120px">Controle de estoque<select id="igControle">${opcoes([['sim', 'Controla'], ['nao', 'Não controla']])}</select></label>
-        <label style="flex:1;min-width:110px">Beneficiado<select id="igBenef">${opcoes([['sim', 'Sim'], ['nao', 'Não']])}</select></label>
-        <label style="flex:1;min-width:130px">Nível de estoque<select id="igNivel">${opcoes([['negativo', 'Negativo'], ['abaixo', 'Zerado ou no mínimo'], ['ok', 'Normal']])}</select></label>
-        <button class="btn prim" id="igBuscar">🔍 Buscar</button><button class="btn" id="igLimpar">Limpar filtros</button>
+      <div class="filtros">
+        <label style="flex:2 1 220px">Descrição<input id="igBusca" type="search" placeholder="Buscar por descrição…" autocomplete="off"></label>
+        <label>Grupo<select id="igGrupo"></select></label>
+        <label>Fornecedor<select id="igForn"></select></label>
+        <label>Controle de estoque<select id="igControle">${opcoes([['sim', 'Controla'], ['nao', 'Não controla']])}</select></label>
+        <label>Beneficiado<select id="igBenef">${opcoes([['sim', 'Sim'], ['nao', 'Não']])}</select></label>
+        <label>Nível de estoque<select id="igNivel">${opcoes([['negativo', 'Negativo'], ['abaixo', 'Zerado ou no mínimo'], ['ok', 'Normal']])}</select></label>
+        <div class="botoes"><button class="btn prim" id="igBuscar">🔍 Buscar</button><button class="btn" id="igLimpar">Limpar filtros</button></div>
       </div>
       <p id="igMsg"></p>
       <table id="igTab"><thead><tr><th>Ingrediente</th><th>Unidade de consumo</th><th>Grupo</th><th>Estoque mínimo</th><th>Estoque atual</th><th>Custo médio</th><th>Controla estoque</th><th>Controla CMV</th><th>Beneficiado</th><th>Ações</th></tr></thead><tbody id="igCorpo"></tbody></table>`;
