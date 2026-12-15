@@ -1,5 +1,10 @@
 # Andamento
 
+## 2026-12-15 — cópia zerada no mesmo repositório (branch `copia-zerada`)
+- Feito: `wrangler.limpo.jsonc` (worker `mukifosystem-limpo`, banco D1 `mukifo-limpo`, `SEM_DADOS=1`); `src/banco/preparar.js` pula a carga da planilha quando `SEM_DADOS=1` (cria só tabelas e padrões; Pix sem nome/cidade); `npm run deploy:limpo`; teste em `test/banco.test.js`. O Mukifo (`wrangler.jsonc`) não muda.
+- Próximo: o dono publica o segundo worker na Cloudflare e define `CODIGO_PRIMEIRO_ACESSO`/`ADMIN_TOKEN` próprios; depois cria o superadmin no primeiro acesso.
+- Em aberto: marca/cores e regras fixas do Mukifo no código (compras seg/qui, dias de funcionamento, local da fila) continuam iguais nesta cópia.
+
 ## 2026-12-07 — Sinuquinha, o joguinho do caixa (branch `sinuquinha-do-caixa`)
 - Feito: `public/sinuquinha.html` (jogo inteiro num arquivo, sem API nem banco; placar e ajustes no `localStorage` do aparelho: `sinuca-rec`, `sinuca-placar`, `sinuca-look`, `sinuca-fis`, `sinuca-maluca`). Entrada no `menu.js` (🎱 Jogos → 🎮 Sinuquinha, `modulos: []`, todos veem). Física com deslize → rolamento, giro (seguida/puxada/lateral), 7 formatos de mesa, 2 jogadores, Mesa maluca. A página recalcula o tamanho da mesa quando a barra ☰ Menu entra em cima. Manual e alterações atualizados.
 - Próximo (ideia do dono, não feito): ligar o jogo à gamificação dos gestores (XP, chefão da semana) e liberar o jogo só quando não houver pedido na fila.
