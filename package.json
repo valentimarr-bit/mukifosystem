@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "deploy:limpo": "wrangler deploy -c wrangler.limpo.jsonc",
     "db:criar": "wrangler d1 create mukifo",
     "db:migrar:local": "wrangler d1 migrations apply mukifo --local",
     "db:migrar": "wrangler d1 migrations apply mukifo --remote",

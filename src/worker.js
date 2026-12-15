@@ -18,7 +18,7 @@ export default {
       let banco = 'ainda não configurado (fase 2)';
       if (env.DB) {
         try {
-          await prepararBanco(env.DB);
+          await prepararBanco(env.DB, env);
           const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM insumo').first();
           banco = `conectado (${r.n} insumos)`;
         } catch {
@@ -30,7 +30,7 @@ export default {
 
     if (url.pathname.startsWith('/api/')) {
       try {
-        if (env.DB) await prepararBanco(env.DB); // primeiro acesso monta as tabelas e carrega a planilha
+        if (env.DB) await prepararBanco(env.DB, env); // primeiro acesso monta as tabelas e carrega a planilha
         // auditoria: quem agiu e o que enviou são lidos ANTES (o logout apaga a sessão; o corpo só pode ser lido uma vez)
         const auditar = env.DB && deveRegistrar(request, url);
         let ator = null, corpo = null;
@@ -58,7 +58,7 @@ export default {
     }
 
     // Páginas de gestão: só para quem tem login (e o módulo). O resto segue para os arquivos estáticos.
-    if (env.DB) { try { await prepararBanco(env.DB); } catch (e) { console.error('preparar banco (portaria):', e.message); } }   // se falhar, a portaria nega
+    if (env.DB) { try { await prepararBanco(env.DB, env); } catch (e) { console.error('preparar banco (portaria):', e.message); } }   // se falhar, a portaria nega
     const porta = env.DB ? await portaria(request, env, url) : null;
     if (porta) return porta;
 
@@ -67,6 +67,6 @@ export default {
   /** Todo minuto: busca pedidos novos do iFood/99Food e manda alguns convites de WhatsApp da fila. */
   async scheduled(event, env, ctx) {
     if (!env.DB) return;
-    ctx.waitUntil((async () => { try { await prepararBanco(env.DB); try { await expirarPendentes(env.DB); } catch (e) { console.error('expirar pedidos:', e.message); } await sincronizar(env.DB, env); } catch (e) { console.error('sincronizar canais:', e.message); } try { await processarFila(env.DB, env); } catch (e) { console.error('fila whatsapp:', e.message); } })());
+    ctx.waitUntil((async () => { try { await prepararBanco(env.DB, env); try { await expirarPendentes(env.DB); } catch (e) { console.error('expirar pedidos:', e.message); } await sincronizar(env.DB, env); } catch (e) { console.error('sincronizar canais:', e.message); } try { await processarFila(env.DB, env); } catch (e) { console.error('fila whatsapp:', e.message); } })());
   },
 };

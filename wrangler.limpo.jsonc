@@ -1,0 +1,28 @@
+{
+  // CÓPIA ZERADA do sistema: mesmo código, mas worker e banco PRÓPRIOS e totalmente vazios
+  // (sem insumos, produtos, fichas, fornecedores, vendas, clientes). Não encosta no banco do Mukifo.
+  // Publicar: npm run deploy:limpo   (ou criar um segundo projeto na Cloudflare apontando para este arquivo)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mukifosystem-limpo",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "placement": { "mode": "smart" },
+
+  // SEM_DADOS = "1" faz o banco novo nascer só com as tabelas e os padrões, sem carregar a planilha (src/banco/preparar.js).
+  "vars": { "SEM_DADOS": "1" },
+
+  "triggers": { "crons": ["* * * * *"] },
+
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/", "/index.html", "/inicio*", "/gestao*", "/manual*", "/venda*", "/canais*", "/producao*", "/pix*", "/pagamentos*", "/fiscal*", "/mesas*", "/torneio*", "/compras", "/compras/", "/compras/index.html"]
+  },
+
+  // Banco D1 NOVO e separado ("mukifo-limpo"). Sem database_id, o primeiro deploy cria o banco sozinho.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "mukifo-limpo" }
+  ]
+}

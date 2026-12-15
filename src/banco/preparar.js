@@ -5,12 +5,15 @@ import { categoriaDoProduto } from '../dominio/categorias.js';
 
 const prontos = new WeakMap(); // uma vez por banco em cada instância do Worker
 
-export function prepararBanco(db) {
-  if (!prontos.has(db)) prontos.set(db, executar(db).catch((e) => { prontos.delete(db); throw e; }));
+// env.SEM_DADOS = '1' (ver wrangler.limpo.jsonc): cópia zerada. Cria as tabelas e os padrões das migrações,
+// mas NÃO carrega a planilha (insumos, fichas, produtos, fornecedores, vendas). Só vale no primeiro acesso a um banco novo.
+export function prepararBanco(db, env) {
+  const semDados = env?.SEM_DADOS === '1';
+  if (!prontos.has(db)) prontos.set(db, executar(db, semDados).catch((e) => { prontos.delete(db); throw e; }));
   return prontos.get(db);
 }
 
-async function executar(db) {
+async function executar(db, semDados = false) {
   let results;
   try { ({ results } = await db.prepare('SELECT nome FROM _mukifo_migracao').all()); }
   catch { await db.prepare(`CREATE TABLE IF NOT EXISTS _mukifo_migracao (nome TEXT PRIMARY KEY, aplicada_em TEXT NOT NULL DEFAULT (datetime('now')))`).run();
@@ -32,7 +35,9 @@ async function executar(db) {
     if (feitas.has(m.nome)) continue;
     await lote(db, m.nome, m.comandos);
   }
-  if (!feitas.has('seed')) await lote(db, 'seed', SEED);
+  if (!feitas.has('seed')) await lote(db, 'seed', semDados
+    ? ["UPDATE configuracao SET valor = '' WHERE chave IN ('pix_nome', 'pix_cidade')"] // cópia zerada: sem carga e sem o nome/cidade do Mukifo no Pix
+    : SEED);
 
   // Passo de dados (uma vez): sugere categoria para os produtos que ainda não têm. O gerente ajusta depois.
   if (!feitas.has('categorias-v1')) {

@@ -34,3 +34,17 @@ test('banco já montado pelo terminal: não recarrega nem apaga nada', async () 
   assert.match(r.banco, /78 insumos/);
   assert.equal((await db.prepare('SELECT nome FROM insumo WHERE id = 1').first()).nome, 'MARCA');
 });
+
+test('cópia zerada (SEM_DADOS=1): cria tabelas e padrões, mas nenhum insumo, produto, ficha, fornecedor ou venda', async () => {
+  const env = { DB: criarD1(), SEM_DADOS: '1', ADMIN_TOKEN: 'segredo-teste', ASSETS: { fetch: () => new Response('x') } };
+  const r = await (await worker.fetch(new Request('https://x.test/api/saude'), env)).json();
+  assert.match(r.banco, /conectado \(0 insumos\)/);
+  for (const t of ['insumo', 'produto', 'fornecedor', 'ficha_tecnica', 'venda', 'pedido', 'cliente', 'movimento_estoque', 'promocao']) {
+    const ok = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?").bind(t).first();
+    if (!ok) continue; // tabela com outro nome: só confere as que existem
+    const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first();
+    assert.equal(n.n, 0, `${t} deveria estar vazia`);
+  }
+  const { results } = await env.DB.prepare('SELECT nome FROM _mukifo_migracao').all();
+  assert.ok(results.some((x) => x.nome === 'seed'), 'a carga fica marcada como feita, para nunca rodar depois');
+});
