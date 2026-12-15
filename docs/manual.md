@@ -151,7 +151,7 @@ Pacotes de produtos com preço próprio. A baixa de estoque desce nos itens de d
 Define, por item, com quantas embalagens o sistema avisa que está acabando.
 
 ### Fotos {modulo=fotos}
-Grade de fotos de produtos e insumos, com filtro "só os que faltam", tirar ou escolher a foto e remover. Toda foto fica no formato **4:3** (o mesmo do cardápio do cliente).
+As fotos agora ficam **dentro de Produtos** (não existe mais a aba Fotos). Em **Produtos**, toque na foto do produto para pôr, trocar ou remover; marque **só sem foto** para ver o que falta; e abra **📷 Enviar várias fotos de uma vez** para mandar muitas. A foto dos insumos fica na lista de **Ingredientes** (toque na foto do ingrediente). Toda foto fica no formato **4:3** (o mesmo do cardápio do cliente).
 
 **Como ajustar a foto (Ajustar foto):** ao escolher ou tirar uma foto, abre a tela **Ajustar foto** com um quadro 4:3. O que aparece dentro do quadro é exatamente o que vai para o app.
 - **Mover:** arraste a foto com o dedo (ou com o mouse).
@@ -161,9 +161,9 @@ Grade de fotos de produtos e insumos, com filtro "só os que faltam", tirar ou e
 - **Salvar** grava a foto; **Cancelar** (ou Esc) desiste sem mudar nada.
 - Embaixo do quadro aparece uma prévia com o nome e o preço, como no cardápio.
 
-A foto original fica guardada. Para mudar o recorte depois, toque no item (ou no produto, em **Editar**) e em **Ajustar enquadramento**: a foto original abre com o recorte que você tinha salvo. Foto antiga, que já foi cortada antes, abre do jeito que está.
+A foto original fica guardada. Para mudar o recorte depois, toque na foto (ou no produto, em **Editar**) e em **Ajustar enquadramento**: a foto original abre com o recorte que você tinha salvo. Foto antiga, que já foi cortada antes, abre do jeito que está.
 
-**Enviar várias fotos**: escolha vários arquivos de uma vez; cada um vai para o item que tem o nome parecido com o do arquivo (ex.: `caipirinha-de-limao.jpg`, `Heineken.png`). Elas entram centralizadas em 4:3, sem abrir o ajuste de cada uma. Depois, toque no item e em **Ajustar enquadramento** para ajustar. Arquivo que não acha item, ou que combina com mais de um, é listado para você renomear ou subir pelo toque no item.
+**Enviar várias fotos**: escolha vários arquivos de uma vez; cada um vai para o produto que tem o nome parecido com o do arquivo (ex.: `caipirinha-de-limao.jpg`, `Heineken.png`). Elas entram centralizadas em 4:3, sem abrir o ajuste de cada uma. Depois, toque na foto do produto e em **Ajustar enquadramento** para ajustar. Arquivo que não acha produto, ou que combina com mais de um, é listado para você renomear ou subir pelo toque na foto.
 
 ### Registrar {modulo=registrar}
 Registro de compras, contagem de estoque e importação do relatório de vendas.

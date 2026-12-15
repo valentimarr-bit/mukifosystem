@@ -39,7 +39,10 @@ window.Ingredientes = (() => {
     $('#igNovo').onclick = () => formulario(null);
     $('#igBusca').oninput = () => { clearTimeout(timer); timer = setTimeout(carregar, 300); };
     $('#ingredientes').querySelectorAll('select').forEach((s) => { s.onchange = carregar; });
+    document.addEventListener('mk-foto', () => { if (dados) desenhar(); });
     $('#igCorpo').onclick = (e) => {
+      const f = e.target.closest('[data-foto]');
+      if (f) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); return window.abrirFoto?.('insumos', Number(f.dataset.foto), f.dataset.nome); }
       const b = e.target.closest('button[data-id]'); if (!b) return; const it = dados.itens.find((x) => x.id === Number(b.dataset.id)); if (!it) return;
       if (b.dataset.acao === 'editar') formulario(it); else excluir(it);
     };
@@ -59,7 +62,7 @@ window.Ingredientes = (() => {
     const chk = (i, campo) => `<input type="checkbox" data-id="${i.id}" data-campo="${campo}" ${i[campo] ? 'checked' : ''} style="width:24px;height:24px" aria-label="${campo}">`;
     $('#igCorpo').innerHTML = dados.itens.map((i) => {
       const neg = i.estoque_atual < 0, baixo = i.estoque_minimo != null && i.estoque_atual <= i.estoque_minimo;
-      return `<tr><td>${esc(i.nome)}${i.fornecedor ? `<div class="mut">${esc(i.fornecedor)}</div>` : ''}</td><td>${esc(i.unidade_consumo)}<div class="mut">${esc(i.embalagem)}</div></td><td>${esc(i.grupo)}</td>
+      return `<tr><td><div style="display:flex;align-items:center;gap:10px"><span data-foto="${i.id}" data-nome="${esc(i.nome)}" role="button" title="Toque para pôr ou trocar a foto" style="cursor:pointer">${window.Fotos ? Fotos.miniatura('insumos', i.id, 40) : ''}</span><div>${esc(i.nome)}${i.fornecedor ? `<div class="mut">${esc(i.fornecedor)}</div>` : ''}</div></div></td><td>${esc(i.unidade_consumo)}<div class="mut">${esc(i.embalagem)}</div></td><td>${esc(i.grupo)}</td>
         <td>${num(i.estoque_minimo)}</td><td style="${neg ? 'color:var(--bad,#c33);font-weight:700' : baixo ? 'color:var(--warn,#b70)' : ''}">${num(i.estoque_atual)}</td>
         <td>${i.custo_medio == null ? '—' : 'R$ ' + num(i.custo_medio)}</td><td style="text-align:center">${chk(i, 'controla_estoque')}</td><td style="text-align:center">${chk(i, 'controla_cmv')}</td><td style="text-align:center">${chk(i, 'beneficiado')}</td>
         <td style="white-space:nowrap"><button class="btn" data-acao="editar" data-id="${i.id}" title="Editar" aria-label="Editar">✏️</button> <button class="btn" data-acao="excluir" data-id="${i.id}" title="Excluir" aria-label="Excluir">🗑️</button></td></tr>`;
@@ -67,7 +70,7 @@ window.Ingredientes = (() => {
   }
 
   async function carregar() {
-    try { dados = await api('/api/ingredientes?' + filtros()); desenhar(); $('#igMsg').innerHTML = ''; }
+    try { const [d] = await Promise.all([api('/api/ingredientes?' + filtros()), window.Fotos ? Fotos.carregar() : null]); dados = d; desenhar(); $('#igMsg').innerHTML = ''; }
     catch (e) { $('#igMsg').innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
   }
 

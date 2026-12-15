@@ -139,7 +139,6 @@
     <button data-aba="adicionais">Adicionais</button>
     <button data-aba="desempenho">Desempenho</button>
     <button data-aba="alertas">Níveis</button>
-    <button data-aba="fotos">Fotos</button>
     <button data-aba="registrar">Registrar</button>
     <button data-aba="clientes">Clientes</button>
     <button data-aba="fornecedores">Fornecedores</button>
@@ -202,9 +201,11 @@
   <section id="sistema" hidden></section>
 
   <section id="produtos" hidden>
-    <div class="bar"><button class="btn prim" id="novoProduto">＋ Novo produto</button><input id="pBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><button class="btn" id="verArquivados">Ver arquivados</button></div>
+    <div class="bar"><button class="btn prim" id="novoProduto">＋ Novo produto</button><input id="pBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><label><input type="checkbox" id="pSoSemFoto"> só sem foto</label><button class="btn" id="verArquivados">Ver arquivados</button></div>
+    <p class="mut" id="pFotoResumo"></p>
     <p class="mut">Toque num produto para editar nome, preço, ficha e <b>📦 embalagem</b> (logo abaixo dos ingredientes, no fim da ficha). CMV = custo dos ingredientes pela ficha. Enquanto não houver compra registrada, o custo usa o preço estimado da planilha.</p>
     <table><thead><tr><th>Produto</th><th>Preço</th><th>CMV</th><th class="larga">Lucro</th><th>Lucro %</th><th></th></tr></thead><tbody id="tbProdutos"></tbody></table>
+    <details id="fotosBox" style="margin:10px 0"><summary class="btn" style="display:inline-block">📷 Enviar várias fotos de uma vez</summary><p class="mut">Escolha as fotos de uma vez. O nome do arquivo diz de qual produto é (ex.: <b>caipirinha.jpg</b>). Depois toque na foto do produto para enquadrar.</p><button type="button" class="btn prim" id="fVarias">Escolher fotos</button><input type="file" id="fVariasArq" accept="image/jpeg,image/png,image/webp" multiple hidden><p class="mut" id="fVariasMsg"></p></details>
     <details id="catBox" style="margin:10px 0"><summary class="btn" style="display:inline-block">🗂️ Categorias e impressora</summary><p class="mut">Escolha em qual impressora sai cada categoria. O setor escolhido dentro do produto continua valendo mais. “Automático” usa o nome da categoria.</p><div id="catLista"></div></details>
     <div id="arquivadosBox" hidden><h3>Arquivados</h3><p class="mut">Produtos que já foram vendidos e saíram do cardápio. Continuam no histórico e no custo. Toque em Restaurar para voltarem.</p><div id="listaArquivados"></div></div>
   </section>
@@ -239,19 +240,6 @@
       <button class="btn prim" id="aSalvar">Salvar</button></div>
     <div id="aMsg"></div>
     <table><thead><tr><th>Item</th><th>Tem</th><th class="larga">Auto seg.</th><th class="larga">Auto qui.</th><th>Recomendado segunda</th><th>Recomendado quinta</th><th>Avisar quando tiver</th></tr></thead><tbody id="tbAlertas"></tbody></table>
-  </section>
-
-  <section id="fotos" hidden>
-    <div class="bar">
-      <label>Fotos de <select id="fTipo"><option value="produtos">Produtos (o que vende)</option><option value="insumos">Insumos (o que compra)</option></select></label>
-      <input id="fBusca" type="search" autocomplete="off" placeholder="Buscar" style="flex:1;min-width:140px">
-      <label><input type="checkbox" id="fSo"> só os que faltam</label>
-      <button type="button" id="fVarias">Enviar várias fotos</button>
-      <input type="file" id="fVariasArq" accept="image/jpeg,image/png,image/webp" multiple hidden>
-    </div>
-    <p class="mut" id="fVariasMsg"></p>
-    <p class="mut" id="fResumo"></p>
-    <div class="gradefoto" id="fGrade"></div>
   </section>
 
   <section id="registrar" hidden>
@@ -423,7 +411,7 @@ $('#dia').value = [5, 6, 0, 1].includes(hoje) ? 'segunda' : 'quinta';
 $('#relDia').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 
 // ---- navegação: só o ☰ Menu. As abas reais continuam no <nav id="navAbas"> (escondido); aqui só se escreve o título da página ----
-const GRUPO_DA_ABA = { estoque: 'Estoque', ingredientes: 'Estoque', perdas: 'Estoque', lista: 'Estoque', registrar: 'Estoque', fornecedores: 'Estoque', produtos: 'Cardápio', combos: 'Cardápio', adicionais: 'Cardápio', fotos: 'Cardápio', desempenho: 'Relatórios', financeiro: 'Financeiro', clientes: 'Clientes', alertas: 'Clientes', sistema: 'Sistema', planilhas: 'Sistema', auditoria: 'Sistema', conta: 'Sistema' };
+const GRUPO_DA_ABA = { estoque: 'Estoque', ingredientes: 'Estoque', perdas: 'Estoque', lista: 'Estoque', registrar: 'Estoque', fornecedores: 'Estoque', produtos: 'Cardápio', combos: 'Cardápio', adicionais: 'Cardápio', desempenho: 'Relatórios', financeiro: 'Financeiro', clientes: 'Clientes', alertas: 'Clientes', sistema: 'Sistema', planilhas: 'Sistema', auditoria: 'Sistema', conta: 'Sistema' };
 const botaoAba = (a) => document.querySelector(`#navAbas button[data-aba="${a}"]`);
 const NOME_DA_ABA = { estoque: 'Posição do estoque', lista: 'Recomendado (previsão)', alertas: 'Níveis dos clientes', registrar: 'Registrar compra ou contagem', desempenho: 'Relatórios e financeiro', sistema: 'Configurações', conta: 'Pessoas e permissões' };
 function mostrarTitulo(aba) { const b = botaoAba(aba), nome = NOME_DA_ABA[aba] ?? b?.textContent; $('#tituloAba').innerHTML = b ? `${esc(nome)}${GRUPO_DA_ABA[aba] && GRUPO_DA_ABA[aba] !== nome ? `<small>${GRUPO_DA_ABA[aba]}</small>` : ''}` : ''; document.title = (b ? nome + ' · ' : '') + 'Mukifo'; }
@@ -442,7 +430,6 @@ document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('
   if (b.dataset.aba === 'lista') { carregarLista(); carregarAvisosCompra(); }
   if (b.dataset.aba === 'produtos') carregarProdutos();
   if (b.dataset.aba === 'conta') carregarConta();
-  if (b.dataset.aba === 'fotos') carregarFotos();
   if (b.dataset.aba === 'alertas') desenharAlertas();
   if (b.dataset.aba === 'combos') carregarCombos();
   if (b.dataset.aba === 'adicionais' && window.Adicionais) Adicionais.abrir();
@@ -639,14 +626,17 @@ async function carregarProdutos() {
   if (!$('#arquivadosBox').hidden) mostrarArquivados();
 }
 function desenharProdutos() {
-  const q = $('#pBusca').value.toLowerCase();
-  $('#tbProdutos').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q)).map((x) => `<tr><td><div class="linha-foto">${Fotos.miniatura('produtos', x.id, 40)}<div>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}${x.promo_agora ? ' <span class="tag-promo">🏷️ Promoção agora</span>' : ''}</div></div></td>
+  const q = $('#pBusca').value.toLowerCase(), so = $('#pSoSemFoto').checked;
+  const com = produtosLista.filter((x) => Fotos.tem('produtos', x.id)).length;
+  $('#pFotoResumo').textContent = `${com} de ${produtosLista.length} produtos com foto — toque na foto para adicionar ou trocar.`;
+  $('#tbProdutos').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q) && (!so || !Fotos.tem('produtos', x.id))).map((x) => `<tr><td><div class="linha-foto"><span class="foto-toque" data-foto-produto="${x.id}" data-nome="${esc(x.produto)}" role="button" title="Toque para pôr ou trocar a foto" style="cursor:pointer">${Fotos.miniatura('produtos', x.id, 40)}</span><div>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}${x.promo_agora ? ' <span class="tag-promo">🏷️ Promoção agora</span>' : ''}</div></div></td>
     <td>${brl(x.preco_venda)}</td><td>${x.tem_ficha ? brl(x.cmv) + (x.cmv_delivery > x.cmv ? `<div class="mut">delivery ${brl(x.cmv_delivery)}</div>` : '') : '—'}</td><td class="larga">${x.tem_ficha ? brl(x.lucro) : '—'}</td>
     <td class="${x.lucro_pct != null && x.lucro_pct < 60 ? 'neg' : ''}">${x.tem_ficha && x.lucro_pct != null ? fmt(x.lucro_pct) + '%' : '—'}</td>
     <td><button class="btn" data-editar-produto="${x.id}">Editar</button></td></tr>`).join('');
 }
 $('#pBusca').addEventListener('input', desenharProdutos);
-$('#tbProdutos').addEventListener('click', (ev) => { const b = ev.target.closest('[data-editar-produto]'); if (b) abrirProduto(Number(b.dataset.editarProduto)); });
+$('#pSoSemFoto').addEventListener('change', desenharProdutos);
+$('#tbProdutos').addEventListener('click', (ev) => { const f = ev.target.closest('[data-foto-produto]'); if (f) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); return abrirFoto('produtos', Number(f.dataset.fotoProduto), f.dataset.nome); } const b = ev.target.closest('[data-editar-produto]'); if (b) abrirProduto(Number(b.dataset.editarProduto)); });
 $('#novoProduto').addEventListener('click', () => abrirProduto(null));
 
 // ---- editar produto ----
@@ -730,7 +720,7 @@ $('#prodExcluir').addEventListener('click', async () => {
   $('#prodExcluir').disabled = true;
   try {
     const r = await chamar('/api/produtos/' + pEdit.id, 'DELETE');
-    $('#dlgProduto').close(); fCatalogo.produtos = null; await carregarProdutos();
+    $('#dlgProduto').close(); await carregarProdutos();
     alertar(r.apagado ? 'Produto excluído ✓' : 'Produto arquivado ✓ (está em Arquivados, se precisar voltar)', 'pos');
   } catch (e) { $('#prodMsg').textContent = e.message; }
   $('#prodExcluir').disabled = false;
@@ -755,7 +745,7 @@ $('#listaArquivados').addEventListener('click', async (ev) => {
   b.disabled = true;
   try {
     await chamar('/api/produtos/' + b.dataset.restaurar + '/restaurar', 'POST', {});
-    fCatalogo.produtos = null; await carregarProdutos();
+    await carregarProdutos();
     alertar('Produto restaurado ✓', 'pos');
   } catch (e) { alertar(e.message, 'neg'); b.disabled = false; }
 });
@@ -783,7 +773,7 @@ $('#prodSalvar').addEventListener('click', async () => {
   $('#prodSalvar').disabled = true;
   try {
     await chamar(pEdit.id ? '/api/produtos/' + pEdit.id : '/api/produtos', pEdit.id ? 'PUT' : 'POST', corpo);
-    $('#dlgProduto').close(); fCatalogo.produtos = null; await carregarProdutos(); alertar('Produto salvo ✓', 'pos');
+    $('#dlgProduto').close(); await carregarProdutos(); alertar('Produto salvo ✓', 'pos');
   } catch (e) { $('#prodMsg').textContent = e.message; }
   $('#prodSalvar').disabled = false;
 });
@@ -860,7 +850,7 @@ $('#promoSalvar').addEventListener('click', async () => {
     promosDoProduto = r.promocoes; promoDesenhar();
     $('#promoPreco').value = ''; preencherJanela('promo', {});
     $('#promoMsg').textContent = 'Promoção salva ✓';
-    fCatalogo.produtos = null; await carregarProdutos();
+    await carregarProdutos();
   } catch (e) { $('#promoMsg').textContent = e.message; }
   $('#promoSalvar').disabled = false;
 });
@@ -875,7 +865,7 @@ $('#promoLista').addEventListener('click', async (ev) => {
       const r = await chamar('/api/promocoes/' + d.dataset.apagarPromo, 'DELETE');
       promosDoProduto = r.promocoes;
     } else return;
-    promoDesenhar(); fCatalogo.produtos = null; await carregarProdutos();
+    promoDesenhar(); await carregarProdutos();
   } catch (e) { $('#promoMsgLista').textContent = e.message; }
 });
 async function agendaSalvar(corpo) {
@@ -884,7 +874,7 @@ async function agendaSalvar(corpo) {
     await chamar('/api/produtos/' + pEdit.id + '/agenda', 'PUT', corpo);
     pEdit.agenda = Object.values(corpo).some((v) => v && (!Array.isArray(v) || v.length)) ? corpo : null;
     $('#agendaMsg').textContent = 'Horário salvo ✓';
-    fCatalogo.produtos = null; await carregarProdutos();
+    await carregarProdutos();
   } catch (e) { $('#agendaMsg').textContent = e.message; }
 }
 $('#agendaSalvar').addEventListener('click', () => agendaSalvar(lerJanelaForm('agenda')));
@@ -1192,34 +1182,10 @@ $('#tbUsuarios').addEventListener('click', async (ev) => {
 });
 $('#sair').addEventListener('click', () => Mukifo.sair());
 
-// ---- fotos ----
-let fCatalogo = { produtos: null, insumos: null }, fAtual = null;
-async function catalogoFotos(tipo) {
-  if (!fCatalogo[tipo]) {
-    fCatalogo[tipo] = tipo === 'produtos'
-      ? (await api('/api/produtos')).map((x) => ({ id: x.id, nome: x.produto }))
-      : (await api('/api/estoque?dia=quinta')).itens.map((x) => ({ id: x.insumo_id, nome: x.insumo }));
-  }
-  return fCatalogo[tipo];
-}
-async function carregarFotos() {
-  const tipo = $('#fTipo').value;
-  try { await Promise.all([catalogoFotos(tipo), Fotos.carregar()]); } catch (e) { $('#fResumo').textContent = e.message; return; }
-  const q = $('#fBusca').value.toLowerCase(), so = $('#fSo').checked;
-  const todos = fCatalogo[tipo];
-  const com = todos.filter((x) => Fotos.tem(tipo, x.id)).length;
-  $('#fResumo').textContent = `${com} de ${todos.length} com foto — toque no item para adicionar ou trocar.`;
-  $('#fGrade').innerHTML = todos
-    .filter((x) => x.nome.toLowerCase().includes(q) && (!so || !Fotos.tem(tipo, x.id)))
-    .sort((a, b) => Fotos.tem(tipo, a.id) - Fotos.tem(tipo, b.id) || a.nome.localeCompare(b.nome))
-    .map((x) => `<div class="cartao-foto ${Fotos.tem(tipo, x.id) ? '' : 'falta'}" data-id="${x.id}" data-nome="${esc(x.nome)}">${Fotos.miniatura(tipo, x.id, 130)}<div>${esc(x.nome)}</div></div>`).join('');
-}
-['fTipo', 'fBusca', 'fSo'].forEach((id) => $('#' + id).addEventListener('input', carregarFotos));
-$('#fGrade').addEventListener('click', (ev) => {
-  const c = ev.target.closest('.cartao-foto'); if (!c) return;
-  if (!Mukifo.token()) return Mukifo.pedir(() => carregarFotos());
-  abrirFoto($('#fTipo').value, Number(c.dataset.id), c.dataset.nome);
-});
+// ---- fotos (dentro de Produtos e de Ingredientes) ----
+let fAtual = null;
+const aoMudarFoto = () => { if (typeof desenharProdutos === 'function' && produtosLista.length) desenharProdutos(); document.dispatchEvent(new Event('mk-foto')); };
+async function catalogoProdutos() { return (await api('/api/produtos')).map((x) => ({ id: x.id, nome: x.produto })); }
 function abrirFoto(tipo, id, nome) {
   fAtual = { tipo, id, nome };
   $('#fotoNome').textContent = nome;
@@ -1228,6 +1194,7 @@ function abrirFoto(tipo, id, nome) {
   atualizarPrevia();
   $('#dlgFoto').showModal();
 }
+window.abrirFoto = abrirFoto;
 function atualizarPrevia() {
   const u = Fotos.url(fAtual.tipo, fAtual.id);
   $('#fotoPrevia').src = u || 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
@@ -1240,16 +1207,16 @@ $('#fotoArquivo').addEventListener('change', async () => {
   const f = $('#fotoArquivo').files[0]; $('#fotoArquivo').value = '';
   if (!f) return;
   $('#fotoMsg').textContent = 'Enviando…';
-  try { const v = await Fotos.novaFoto(fAtual.tipo, fAtual.id, f, Mukifo.token(), fAtual.nome); $('#fotoMsg').textContent = v ? 'Foto salva ✓' : 'Nada foi trocado.'; atualizarPrevia(); carregarFotos(); }
+  try { const v = await Fotos.novaFoto(fAtual.tipo, fAtual.id, f, Mukifo.token(), fAtual.nome); $('#fotoMsg').textContent = v ? 'Foto salva ✓' : 'Nada foi trocado.'; atualizarPrevia(); aoMudarFoto(); }
   catch (e) { $('#fotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
 });
 $('#fotoAjustar').addEventListener('click', async () => {
   $('#fotoMsg').textContent = 'Abrindo a foto original…';
-  try { const v = await Fotos.ajustarFoto(fAtual.tipo, fAtual.id, Mukifo.token(), fAtual.nome); $('#fotoMsg').textContent = v ? 'Enquadramento salvo ✓' : 'Nada foi trocado.'; atualizarPrevia(); carregarFotos(); }
+  try { const v = await Fotos.ajustarFoto(fAtual.tipo, fAtual.id, Mukifo.token(), fAtual.nome); $('#fotoMsg').textContent = v ? 'Enquadramento salvo ✓' : 'Nada foi trocado.'; atualizarPrevia(); aoMudarFoto(); }
   catch (e) { $('#fotoMsg').textContent = e.message; if (/Entre/.test(e.message)) Mukifo.pedir(); }
 });
 $('#fotoRemover').addEventListener('click', async () => {
-  try { await Fotos.remover(fAtual.tipo, fAtual.id, Mukifo.token()); atualizarPrevia(); carregarFotos(); $('#fotoMsg').textContent = 'Foto removida.'; }
+  try { await Fotos.remover(fAtual.tipo, fAtual.id, Mukifo.token()); atualizarPrevia(); aoMudarFoto(); $('#fotoMsg').textContent = 'Foto removida.'; }
   catch (e) { $('#fotoMsg').textContent = e.message; }
 });
 // Várias de uma vez: o nome do arquivo diz de quem é (ex.: "caipirinha.jpg"); a foto entra centralizada em 4:3, sem editor.
@@ -1257,8 +1224,8 @@ $('#fVarias').addEventListener('click', () => { if (!Mukifo.token()) return Muki
 $('#fVariasArq').addEventListener('change', async () => {
   const arqs = [...$('#fVariasArq').files]; $('#fVariasArq').value = '';
   if (!arqs.length) return;
-  const tipo = $('#fTipo').value, msg = $('#fVariasMsg');
-  const cat = await catalogoFotos(tipo);
+  const tipo = 'produtos', msg = $('#fVariasMsg');
+  const cat = await catalogoProdutos();
   let ok = 0; const sem = [], falhou = [];
   for (const [i, f] of arqs.entries()) {
     msg.textContent = `Enviando ${i + 1} de ${arqs.length}…`;
@@ -1267,8 +1234,8 @@ $('#fVariasArq').addEventListener('change', async () => {
     try { await Fotos.enviar(tipo, item.id, f, Mukifo.token()); ok++; }
     catch (e) { if (/Entre/.test(e.message)) { Mukifo.pedir(); break; } falhou.push(f.name + ' (' + e.message + ')'); }
   }
-  msg.textContent = `${ok} foto(s) enviada(s). Toque em Ajustar para enquadrar.` + (sem.length ? ` Sem item correspondente: ${sem.join(', ')} — renomeie o arquivo com o nome do produto ou use o toque no item.` : '') + (falhou.length ? ` Falharam: ${falhou.join('; ')}.` : '');
-  carregarFotos();
+  msg.textContent = `${ok} foto(s) enviada(s). Toque na foto do produto para enquadrar.` + (sem.length ? ` Sem produto correspondente: ${sem.join(', ')} — renomeie o arquivo com o nome do produto.` : '') + (falhou.length ? ` Falharam: ${falhou.join('; ')}.` : '');
+  aoMudarFoto();
 });
 $('#fotoFechar').addEventListener('click', () => $('#dlgFoto').close());
 
