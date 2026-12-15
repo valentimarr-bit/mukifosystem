@@ -137,6 +137,7 @@
     <button data-aba="produtos">Produtos e lucro</button>
     <button data-aba="combos">Combos</button>
     <button data-aba="adicionais">Adicionais</button>
+    <button data-aba="ficha">Ficha técnica</button>
     <button data-aba="desempenho">Desempenho</button>
     <button data-aba="alertas">Níveis</button>
     <button data-aba="registrar">Registrar</button>
@@ -208,6 +209,12 @@
     <details id="fotosBox" style="margin:10px 0"><summary class="btn" style="display:inline-block">📷 Enviar várias fotos de uma vez</summary><p class="mut">Escolha as fotos de uma vez. O nome do arquivo diz de qual produto é (ex.: <b>caipirinha.jpg</b>). Depois toque na foto do produto para enquadrar.</p><button type="button" class="btn prim" id="fVarias">Escolher fotos</button><input type="file" id="fVariasArq" accept="image/jpeg,image/png,image/webp" multiple hidden><p class="mut" id="fVariasMsg"></p></details>
     <details id="catBox" style="margin:10px 0"><summary class="btn" style="display:inline-block">🗂️ Categorias e impressora</summary><p class="mut">Escolha em qual impressora sai cada categoria. O setor escolhido dentro do produto continua valendo mais. “Automático” usa o nome da categoria.</p><div id="catLista"></div></details>
     <div id="arquivadosBox" hidden><h3>Arquivados</h3><p class="mut">Produtos que já foram vendidos e saíram do cardápio. Continuam no histórico e no custo. Toque em Restaurar para voltarem.</p><div id="listaArquivados"></div></div>
+  </section>
+
+  <section id="ficha" hidden>
+    <div class="bar"><input id="fiBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><label><input type="checkbox" id="fiSo"> só sem ficha</label></div>
+    <p class="mut" id="fiResumo"></p>
+    <table><thead><tr><th>Produto</th><th>CMV</th><th>Lucro %</th><th></th></tr></thead><tbody id="tbFicha"></tbody></table>
   </section>
 
   <section id="desempenho" hidden>
@@ -411,9 +418,9 @@ $('#dia').value = [5, 6, 0, 1].includes(hoje) ? 'segunda' : 'quinta';
 $('#relDia').value = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 
 // ---- navegação: só o ☰ Menu. As abas reais continuam no <nav id="navAbas"> (escondido); aqui só se escreve o título da página ----
-const GRUPO_DA_ABA = { estoque: 'Estoque', ingredientes: 'Estoque', perdas: 'Estoque', lista: 'Estoque', registrar: 'Estoque', fornecedores: 'Estoque', produtos: 'Cardápio', combos: 'Cardápio', adicionais: 'Cardápio', desempenho: 'Relatórios', financeiro: 'Financeiro', clientes: 'Clientes', alertas: 'Clientes', sistema: 'Sistema', planilhas: 'Sistema', auditoria: 'Sistema', conta: 'Sistema' };
+const GRUPO_DA_ABA = { estoque: 'Estoque', ingredientes: 'Estoque', ficha: 'Cardápio', perdas: 'Estoque', lista: 'Estoque', registrar: 'Estoque', fornecedores: 'Estoque', produtos: 'Cardápio', combos: 'Cardápio', adicionais: 'Cardápio', desempenho: 'Relatórios', financeiro: 'Financeiro', clientes: 'Clientes', alertas: 'Clientes', sistema: 'Sistema', planilhas: 'Sistema', auditoria: 'Sistema', conta: 'Sistema' };
 const botaoAba = (a) => document.querySelector(`#navAbas button[data-aba="${a}"]`);
-const NOME_DA_ABA = { estoque: 'Posição do estoque', lista: 'Recomendado (previsão)', alertas: 'Níveis dos clientes', registrar: 'Registrar compra ou contagem', desempenho: 'Relatórios e financeiro', sistema: 'Configurações', conta: 'Pessoas e permissões' };
+const NOME_DA_ABA = { ficha: 'Ficha técnica', estoque: 'Posição do estoque', lista: 'Recomendado (previsão)', alertas: 'Níveis dos clientes', registrar: 'Registrar compra ou contagem', desempenho: 'Relatórios e financeiro', sistema: 'Configurações', conta: 'Pessoas e permissões' };
 function mostrarTitulo(aba) { const b = botaoAba(aba), nome = NOME_DA_ABA[aba] ?? b?.textContent; $('#tituloAba').innerHTML = b ? `${esc(nome)}${GRUPO_DA_ABA[aba] && GRUPO_DA_ABA[aba] !== nome ? `<small>${GRUPO_DA_ABA[aba]}</small>` : ''}` : ''; document.title = (b ? nome + ' · ' : '') + 'Mukifo'; }
 document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#navAbas button').forEach((x) => x.setAttribute('aria-pressed', x === b));
@@ -429,6 +436,7 @@ document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('
   if (b.dataset.aba === 'sistema' && window.Sistema) Sistema.abrir();
   if (b.dataset.aba === 'lista') { carregarLista(); carregarAvisosCompra(); }
   if (b.dataset.aba === 'produtos') carregarProdutos();
+  if (b.dataset.aba === 'ficha') carregarProdutos().then(desenharFicha);
   if (b.dataset.aba === 'conta') carregarConta();
   if (b.dataset.aba === 'alertas') desenharAlertas();
   if (b.dataset.aba === 'combos') carregarCombos();
@@ -638,6 +646,17 @@ $('#pBusca').addEventListener('input', desenharProdutos);
 $('#pSoSemFoto').addEventListener('change', desenharProdutos);
 $('#tbProdutos').addEventListener('click', (ev) => { const f = ev.target.closest('[data-foto-produto]'); if (f) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); return abrirFoto('produtos', Number(f.dataset.fotoProduto), f.dataset.nome); } const b = ev.target.closest('[data-editar-produto]'); if (b) abrirProduto(Number(b.dataset.editarProduto)); });
 $('#novoProduto').addEventListener('click', () => abrirProduto(null));
+
+// ---- ficha técnica (lista dos produtos com o estado da ficha; toque abre a ficha no editar) ----
+function desenharFicha() {
+  const q = $('#fiBusca').value.toLowerCase(), so = $('#fiSo').checked;
+  const sem = produtosLista.filter((x) => !x.tem_ficha).length;
+  $('#fiResumo').textContent = `${produtosLista.length - sem} de ${produtosLista.length} produtos com ficha técnica — toque no produto para ver ou montar a ficha.`;
+  $('#tbFicha').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q) && (!so || !x.tem_ficha)).map((x) => `<tr><td>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}</td><td>${x.tem_ficha ? brl(x.cmv) : '—'}</td><td class="${x.lucro_pct != null && x.lucro_pct < 60 ? 'neg' : ''}">${x.tem_ficha && x.lucro_pct != null ? fmt(x.lucro_pct) + '%' : '—'}</td><td><button class="btn ${x.tem_ficha ? '' : 'prim'}" data-ficha-produto="${x.id}">${x.tem_ficha ? 'Abrir ficha' : 'Montar ficha'}</button></td></tr>`).join('');
+}
+$('#fiBusca').addEventListener('input', desenharFicha);
+$('#fiSo').addEventListener('change', desenharFicha);
+$('#tbFicha').addEventListener('click', (ev) => { const b = ev.target.closest('[data-ficha-produto]'); if (b) abrirProduto(Number(b.dataset.fichaProduto)); });
 
 // ---- editar produto ----
 let insumosLista = [], pEdit = null;
