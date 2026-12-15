@@ -13,8 +13,9 @@ window.Menu = (() => {
     { rotulo: '🛒 Lista de compras', emoji: '🛒', href: '/compras/', modulos: ['registrar', 'recomendado'] },
     { rotulo: '📦 Posição do estoque', emoji: '📦', href: '/gestao.html#estoque', modulos: ['estoque'] },
     { rotulo: '🥕 Ingredientes e insumos', emoji: '🥕', href: '/gestao.html#ingredientes', modulos: ['estoque'] },
+    { rotulo: '📋 Ficha técnica', emoji: '📋', href: '/gestao.html#fichas', modulos: ['produtos'] },
     { rotulo: '📝 Registrar compra ou contagem', emoji: '📝', href: '/gestao.html#registrar', modulos: ['registrar'] },
-    { rotulo: '📋 Recomendado (previsão)', emoji: '📋', href: '/gestao.html#lista', modulos: ['recomendado'] },
+    { rotulo: '📋 Recomendação (previsão)', emoji: '📋', href: '/gestao.html#lista', modulos: ['recomendado'] },
     { rotulo: '🗑️ Perdas', emoji: '🗑️', href: '/gestao.html#perdas', modulos: ['estoque'] },
     { rotulo: '🚚 Fornecedores', emoji: '🚚', href: '/gestao.html#fornecedores', modulos: ['fornecedores'] },
     { rotulo: '🍹 Produtos e lucro', emoji: '🍹', href: '/gestao.html#produtos', modulos: ['produtos'] },
@@ -43,7 +44,7 @@ window.Menu = (() => {
   // Categorias do menu (tudo aparece aberto, separado por categoria). Tela que não estiver aqui cai em "Outras".
   const GRUPOS = [
     ['🍸 Vender', ['/venda.html', '/salao.html', '/producao.html', '/canais.html', '/impressao.html', '/telao.html']],
-    ['📦 Estoque e compras', ['/gestao.html#estoque', '/gestao.html#ingredientes', '/gestao.html#registrar', '/gestao.html#lista', '/compras/', '/gestao.html#perdas', '/gestao.html#fornecedores', '/atividades.html']],
+    ['📦 Estoque e compras', ['/gestao.html#estoque', '/gestao.html#ingredientes', '/gestao.html#fichas', '/gestao.html#registrar', '/gestao.html#lista', '/compras/', '/gestao.html#perdas', '/gestao.html#fornecedores', '/atividades.html']],
     ['🍹 Cardápio', ['/gestao.html#produtos', '/gestao.html#combos', '/gestao.html#adicionais', '/gestao.html#fotos']],
     ['🗂️ Administrativo', ['/relatorios.html#produtos', '/relatorios.html#vendas', '/gestao.html#financeiro', '/gestao.html#clientes', '/relatorios.html#gerencial', '/gestao.html#planilhas', '/gestao.html#alertas']],
     ['💰 Dinheiro', ['/gestao.html#desempenho', '/pix.html', '/fiscal.html']],

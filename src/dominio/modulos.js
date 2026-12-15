@@ -6,7 +6,7 @@ export const MODULOS = [
   { id: 'cancelar', nome: 'Cancelar pedidos (com motivo; fica no histórico)', padrao: true },
   { id: 'caixa', nome: 'Caixa do turno (sangria e fechamento)', padrao: true },
   { id: 'estoque', nome: 'Estoque', padrao: true },
-  { id: 'recomendado', nome: 'Recomendado (segunda e quinta)', padrao: true },
+  { id: 'recomendado', nome: 'Recomendação (segunda e quinta)', padrao: true },
   { id: 'produtos', nome: 'Produtos e lucro', padrao: true },
   { id: 'combos', nome: 'Combos', padrao: true },
   { id: 'atividades', nome: 'Atividades da casa (cadastro, equipe e horário de chegada)', padrao: true },
