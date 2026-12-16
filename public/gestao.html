@@ -215,7 +215,7 @@
   <section id="ficha" hidden>
     <div class="bar"><button class="btn prim" id="fiNova">＋ Nova ficha técnica</button><input id="fiBusca" type="search" autocomplete="off" placeholder="Buscar produto" style="flex:1;min-width:140px"><label><input type="checkbox" id="fiSo"> só sem ficha</label></div>
     <p class="mut" id="fiResumo"></p>
-    <table><thead><tr><th>Produto</th><th>CMV</th><th>Lucro %</th><th></th></tr></thead><tbody id="tbFicha"></tbody></table>
+    <table><thead><tr><th>Produto</th><th>Tipo</th><th>CMV</th><th>Lucro %</th><th></th></tr></thead><tbody id="tbFicha"></tbody></table>
   </section>
 
   <section id="desempenho" hidden>
@@ -343,6 +343,28 @@
     <div class="acoes"><button class="btn" id="rdCancelar" type="button">Cancelar</button><button class="btn prim" id="rdOk" type="button">Salvar senha</button></div>
   </dialog>
 
+  <dialog id="dlgTipoFicha">
+    <h3>＋ Nova ficha técnica</h3>
+    <p class="mut">Que tipo de ficha é essa?</p>
+    <button class="btn prim" id="tipoFinal" style="display:block;width:100%;min-height:56px;margin:8px 0">🍔 Produto final<br><span class="mut" style="font-weight:normal">é vendido ao cliente (aparece no cardápio e na venda)</span></button>
+    <button class="btn" id="tipoBenef" style="display:block;width:100%;min-height:56px;margin:8px 0">🥩 Beneficiado<br><span class="mut" style="font-weight:normal">feito em casa e usado como ingrediente em outras fichas (ex.: hambúrguer, molho, xarope)</span></button>
+    <div class="acoes"><button class="btn" id="tipoCancela">Cancelar</button></div>
+  </dialog>
+
+  <dialog id="dlgBenef">
+    <h3 id="beTitulo">Ficha de beneficiado</h3>
+    <p class="mut">Produto feito em casa a partir de outros ingredientes. Depois de salvo, ele aparece na lista de ingredientes das fichas dos produtos finais.</p>
+    <label for="beNome">Nome do beneficiado</label><input id="beNome" autocomplete="off" maxlength="80" placeholder="ex.: Hambúrguer artesanal">
+    <label for="beGrupo">Grupo <b class="neg">*</b></label><input id="beGrupo" list="dlBeGrupos" autocomplete="off" placeholder="Escolha ou digite um grupo novo"><datalist id="dlBeGrupos"></datalist>
+    <label for="beUn">Unidade em que ele é usado nas fichas</label><select id="beUn"></select>
+    <label for="beRend">Uma receita rende quanto? (na unidade acima)</label><input id="beRend" inputmode="decimal" placeholder="ex.: 10 (a receita abaixo faz 10 unidades)">
+    <h4>Receita — o que vai nele</h4>
+    <div id="beFicha"></div>
+    <button class="btn" id="beAddIng">＋ Ingrediente</button>
+    <p class="mut" id="beMsg"></p>
+    <div class="acoes"><button class="btn" id="beCancela">Cancelar</button><button class="btn prim" id="beSalvar">Salvar</button></div>
+  </dialog>
+
   <dialog id="dlgProduto">
     <h3 id="prodTitulo"></h3>
     <div class="linha-foto" style="margin-top:8px"><img class="foto-mini vazia" id="prodFotoPrevia" alt="">
@@ -437,7 +459,7 @@ document.querySelectorAll('#navAbas button').forEach((b) => b.addEventListener('
   if (b.dataset.aba === 'sistema' && window.Sistema) Sistema.abrir();
   if (b.dataset.aba === 'lista') { carregarLista(); carregarAvisosCompra(); }
   if (b.dataset.aba === 'produtos') carregarProdutos();
-  if (b.dataset.aba === 'ficha') carregarProdutos().then(desenharFicha);
+  if (b.dataset.aba === 'ficha') Promise.all([carregarProdutos(), carregarBeneficiados()]).then(desenharFicha);
   if (b.dataset.aba === 'conta') carregarConta();
   if (b.dataset.aba === 'alertas') desenharAlertas();
   if (b.dataset.aba === 'combos') carregarCombos();
@@ -514,14 +536,14 @@ function desenharEstoque() {
   $('#faixaAlerta').hidden = !emAlerta.length;
   $('#faixaAlerta').innerHTML = emAlerta.length ? `⚠ <b>${emAlerta.length} ${emAlerta.length === 1 ? 'item em alerta' : 'itens em alerta'}</b>: ${emAlerta.slice(0, 6).map((i) => esc(i.insumo)).join(', ')}${emAlerta.length > 6 ? '…' : ''}` : '';
   $('#tbEstoque').innerHTML = ordenarEstoque(estoque.filter((i) => i.insumo.toLowerCase().includes(b) && (!so || i.alerta)), dia).map((i) => `
-    <tr class="${i.alerta ? 'em-alerta' : ''}" data-insumo="${i.insumo_id}" style="cursor:pointer" title="Toque para ver fornecedores, confiança e histórico de compras"><td><div class="linha-foto">${Fotos.miniatura('insumos', i.insumo_id, 40)}<div>${esc(i.insumo)}${i.confianca === 'pouco' ? ' 🔴' : ''}<div class="mut">${esc(i.embalagem)}${i.minimo_alerta != null ? ` · avisa em ${fmt(i.minimo_alerta, 2)}` : ''}${(dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta) ? ` · ⏰ pedir com ${dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta} dias de antecedência` : ''}</div></div></div></td>
+    <tr class="${i.alerta ? 'em-alerta' : ''}" data-insumo="${i.insumo_id}" style="cursor:pointer" title="Toque para editar o ingrediente"><td><div class="linha-foto">${Fotos.miniatura('insumos', i.insumo_id, 40)}<div>${esc(i.insumo)}${i.confianca === 'pouco' ? ' 🔴' : ''}<div class="mut">${esc(i.embalagem)}${i.minimo_alerta != null ? ` · avisa em ${fmt(i.minimo_alerta, 2)}` : ''}${(dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta) ? ` · ⏰ pedir com ${dia === 'segunda' ? i.antecedencia_segunda : i.antecedencia_quinta} dias de antecedência` : ''}</div></div></div></td>
     <td data-l="Tem">${fmt(i.atual, 2)}</td><td data-l="Recomendado">${fmt(dia === 'segunda' ? i.minimo_segunda : i.minimo_quinta)}</td>
     <td data-l="Comprar"><b>${i.sugestao > 0 ? fmt(i.sugestao) : ''}</b></td>
     <td class="${i.situacao.split(' ')[0]}">${esc(i.situacao)}${i.alerta ? '<div class="selo-alerta">⚠ em alerta</div>' : ''}</td>
     <td><button class="btn" data-editar-insumo="${i.insumo_id}" title="Editar" aria-label="Editar ${esc(i.insumo)}">✏️ Editar</button></td></tr>`).join('');
 }
 $('#dia').addEventListener('change', () => { carregarEstoque(); lista = null; });
-$('#tbEstoque').addEventListener('click', (e) => { const ed = e.target.closest('[data-editar-insumo]'); if (ed) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); return window.Ingredientes?.editar(Number(ed.dataset.editarInsumo), carregarEstoque); } const tr = e.target.closest('tr[data-insumo]'); if (tr && window.Insumo) Insumo.abrir(Number(tr.dataset.insumo), carregarEstoque); });
+$('#tbEstoque').addEventListener('click', (e) => { const ed = e.target.closest('[data-editar-insumo]'); if (ed) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); return window.Ingredientes?.editar(Number(ed.dataset.editarInsumo), carregarEstoque); } const tr = e.target.closest('tr[data-insumo]'); if (tr) { if (!Mukifo.token()) return Mukifo.pedir(() => {}); window.Ingredientes?.editar(Number(tr.dataset.insumo), carregarEstoque); } });
 $('#busca').addEventListener('input', desenharEstoque);
 $('#soAlerta').addEventListener('change', desenharEstoque);
 
@@ -650,16 +672,25 @@ $('#tbProdutos').addEventListener('click', (ev) => { const f = ev.target.closest
 $('#novoProduto').addEventListener('click', () => abrirProduto(null));
 
 // ---- ficha técnica (lista dos produtos com o estado da ficha; toque abre a ficha no editar) ----
+let beneficiadosLista = [];
+async function carregarBeneficiados() {
+  try { beneficiadosLista = (await chamar('/api/ingredientes?beneficiado=sim', 'GET')).itens; } catch { beneficiadosLista = []; }
+}
 function desenharFicha() {
   const q = $('#fiBusca').value.toLowerCase(), so = $('#fiSo').checked;
   const sem = produtosLista.filter((x) => !x.tem_ficha).length;
-  $('#fiResumo').textContent = `${produtosLista.length - sem} de ${produtosLista.length} produtos com ficha técnica — toque no produto para ver ou montar a ficha.`;
-  $('#tbFicha').innerHTML = produtosLista.filter((x) => x.produto.toLowerCase().includes(q) && (!so || !x.tem_ficha)).map((x) => `<tr><td>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}</td><td>${x.tem_ficha ? brl(x.cmv) : '—'}</td><td class="${x.lucro_pct != null && x.lucro_pct < 60 ? 'neg' : ''}">${x.tem_ficha && x.lucro_pct != null ? fmt(x.lucro_pct) + '%' : '—'}</td><td><button class="btn ${x.tem_ficha ? '' : 'prim'}" data-ficha-produto="${x.id}">${x.tem_ficha ? 'Abrir ficha' : 'Montar ficha'}</button></td></tr>`).join('');
+  $('#fiResumo').textContent = `${produtosLista.length - sem} de ${produtosLista.length} produtos finais com ficha técnica e ${beneficiadosLista.length} beneficiado(s) — toque no item para ver ou montar a ficha.`;
+  const finais = produtosLista.filter((x) => x.produto.toLowerCase().includes(q) && (!so || !x.tem_ficha)).map((x) => `<tr><td>${esc(x.produto)}${x.tem_ficha ? '' : ' <span class="mut">· sem ficha</span>'}</td><td>🍔 Final</td><td>${x.tem_ficha ? brl(x.cmv) : '—'}</td><td class="${x.lucro_pct != null && x.lucro_pct < 60 ? 'neg' : ''}">${x.tem_ficha && x.lucro_pct != null ? fmt(x.lucro_pct) + '%' : '—'}</td><td><button class="btn ${x.tem_ficha ? '' : 'prim'}" data-ficha-produto="${x.id}">${x.tem_ficha ? 'Abrir ficha' : 'Montar ficha'}</button></td></tr>`);
+  const benef = so ? [] : beneficiadosLista.filter((x) => x.nome.toLowerCase().includes(q)).map((x) => `<tr><td>${esc(x.nome)}</td><td>🥩 Beneficiado<div class="mut">${esc(x.unidade_consumo)}</div></td><td>—</td><td>—</td><td><button class="btn" data-ficha-benef="${x.id}">Abrir ficha</button></td></tr>`);
+  $('#tbFicha').innerHTML = finais.concat(benef).join('');
 }
-$('#fiNova').addEventListener('click', async () => { await abrirProduto(null); $('#prodFicha').scrollIntoView({ block: 'center' }); });
+$('#fiNova').addEventListener('click', () => $('#dlgTipoFicha').showModal());
+$('#tipoCancela').addEventListener('click', () => $('#dlgTipoFicha').close());
+$('#tipoFinal').addEventListener('click', async () => { $('#dlgTipoFicha').close(); await abrirProduto(null); $('#prodTitulo').textContent = 'Novo produto final'; $('#prodFicha').scrollIntoView({ block: 'center' }); });
+$('#tipoBenef').addEventListener('click', () => { $('#dlgTipoFicha').close(); abrirBeneficiado(null); });
 $('#fiBusca').addEventListener('input', desenharFicha);
 $('#fiSo').addEventListener('change', desenharFicha);
-$('#tbFicha').addEventListener('click', (ev) => { const b = ev.target.closest('[data-ficha-produto]'); if (b) abrirProduto(Number(b.dataset.fichaProduto)); });
+$('#tbFicha').addEventListener('click', (ev) => { const b = ev.target.closest('[data-ficha-produto]'); if (b) return abrirProduto(Number(b.dataset.fichaProduto)); const bb = ev.target.closest('[data-ficha-benef]'); if (bb) abrirBeneficiado(Number(bb.dataset.fichaBenef)); });
 
 // ---- editar produto ----
 let insumosLista = [], pEdit = null;
@@ -800,6 +831,64 @@ $('#prodSalvar').addEventListener('click', async () => {
   $('#prodSalvar').disabled = false;
 });
 $('#prodFechar').addEventListener('click', () => $('#dlgProduto').close());
+
+// ---- ficha de beneficiado (insumo feito em casa; entra como ingrediente nas fichas dos produtos finais) ----
+let beEdit = null;
+const UNIDADES_BENEF = ['KG', 'g', 'L', 'ml', 'UN', 'Maço', 'Caixa', 'Pacote'];
+async function abrirBeneficiado(id) {
+  if (!Mukifo.token()) return Mukifo.pedir(() => abrirBeneficiado(id));
+  try {
+    if (!insumosLista.length) insumosLista = await api('/api/insumos');
+    $('#dlInsumos').innerHTML = insumosLista.filter((i) => i.id !== id).map((i) => `<option value="${esc(i.nome)}">`).join('');
+    const todos = await chamar('/api/ingredientes?', 'GET');
+    $('#dlBeGrupos').innerHTML = todos.grupos.map((g) => `<option value="${esc(g)}">`).join('');
+    beEdit = id ? { item: todos.itens.find((x) => x.id === id), det: await chamar('/api/insumos/' + id, 'GET') } : null;
+    if (id && !beEdit.item) throw new Error('Beneficiado não encontrado.');
+  } catch (e) { return alertar(e.message, 'neg'); }
+  const x = beEdit?.item;
+  $('#beTitulo').textContent = x ? 'Ficha de beneficiado' : 'Novo beneficiado';
+  $('#beNome').value = x?.nome ?? ''; $('#beGrupo').value = x?.grupo ?? '';
+  $('#beUn').innerHTML = [...new Set([...UNIDADES_BENEF, x?.unidade_consumo].filter(Boolean))].map((u) => `<option ${u === (x?.unidade_consumo ?? 'KG') ? 'selected' : ''}>${esc(u)}</option>`).join('');
+  const pr = beEdit?.det?.producao;
+  $('#beRend').value = pr?.rendimento == null ? '' : String(pr.rendimento).replace('.', ',');
+  $('#beFicha').innerHTML = (pr?.ingredientes ?? []).map((l) => linhaFicha({ insumo_id: l.insumo_id, quantidade: l.quantidade, unidade_ficha: l.unidade })).join('');
+  $('#beMsg').textContent = '';
+  $('#dlgBenef').showModal(); $('#beNome').focus();
+}
+$('#beAddIng').addEventListener('click', () => $('#beFicha').insertAdjacentHTML('beforeend', linhaFicha()));
+$('#beFicha').addEventListener('click', (ev) => { if (ev.target.closest('[data-tirar]')) ev.target.closest('.lfi').remove(); });
+$('#beFicha').addEventListener('change', (ev) => {
+  if (!ev.target.classList.contains('fi-insumo')) return;
+  const i = insumoPorNome(ev.target.value);
+  ev.target.closest('.lfi').querySelector('.fi-un').textContent = i?.unidade_ficha ?? '';
+  ev.target.style.borderColor = ev.target.value && !i ? 'var(--bad)' : '';
+});
+$('#beCancela').addEventListener('click', () => $('#dlgBenef').close());
+$('#beSalvar').addEventListener('click', async () => {
+  const msg = (t) => { $('#beMsg').textContent = t; };
+  const nome = $('#beNome').value.trim(), grupo = $('#beGrupo').value.trim();
+  if (!nome) return msg('Falta o nome do beneficiado.');
+  if (!grupo) return msg('Escolha o grupo do beneficiado.');
+  const linhas = [...document.querySelectorAll('#beFicha .lfi')].filter((l) => l.querySelector('.fi-insumo').value.trim());
+  const ruim = linhas.find((l) => !insumoPorNome(l.querySelector('.fi-insumo').value));
+  if (ruim) return msg(`Não achei o ingrediente “${ruim.querySelector('.fi-insumo').value}”. Escolha um da lista que aparece ao digitar.`);
+  if (!linhas.length) return msg('Coloque pelo menos um ingrediente na receita.');
+  const ingredientes = linhas.map((l) => ({ insumo_id: insumoPorNome(l.querySelector('.fi-insumo').value).id, quantidade: lerNumero(l.querySelector('.fi-qtd').value) }));
+  if (ingredientes.some((g) => !(g.quantidade > 0))) return msg('Preencha a quantidade de cada ingrediente.');
+  const un = $('#beUn').value, x = beEdit?.item;
+  const corpo = x
+    ? { nome, grupo, unidade_consumo: un, embalagem: x.embalagem, conteudo: x.conteudo, estoque_minimo: x.estoque_minimo, custo: x.custo ?? x.custo_medio, fornecedor_id: x.fornecedor_id, controla_estoque: !!x.controla_estoque, controla_cmv: !!x.controla_cmv, beneficiado: true }
+    : { nome, grupo, unidade_consumo: un, embalagem: un, conteudo: 1, controla_estoque: true, controla_cmv: true, beneficiado: true };
+  $('#beSalvar').disabled = true;
+  try {
+    const r = await chamar(x ? '/api/ingredientes/' + x.id : '/api/ingredientes', x ? 'PUT' : 'POST', corpo);
+    const id = x ? x.id : r.item.id;
+    await chamar(`/api/insumos/${id}/producao`, 'PUT', { rendimento: $('#beRend').value.trim(), ingredientes });
+    insumosLista = [];   // o beneficiado novo passa a aparecer na lista de ingredientes das fichas
+    $('#dlgBenef').close(); await carregarBeneficiados(); desenharFicha(); alertar('Beneficiado salvo ✓ — já pode usar nas fichas dos produtos finais.', 'pos');
+  } catch (e) { msg(e.message); }
+  $('#beSalvar').disabled = false;
+});
 
 // ---- promoções e agenda ("Só aparece em") ----
 const DIAS_NOMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];

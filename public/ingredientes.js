@@ -94,6 +94,7 @@ window.Ingredientes = (() => {
         <label>Contato (telefone ou WhatsApp, se quiser)<input id="fnContato" maxlength="120"></label>
         <p id="fnMsg"></p><div class="bar"><button type="button" class="btn" id="fnCancela" style="flex:1">Cancelar</button><button type="button" class="btn prim" id="fnSalva" style="flex:2">Salvar fornecedor</button></div></div>
       ${ck('fEst', 'Controla estoque (entra nos avisos e na lista de compras)', x.controla_estoque)}${ck('fCmv', 'Controla CMV (entra no custo da ficha técnica)', x.controla_cmv)}${ck('fBen', 'Beneficiado (feito em casa a partir de outros ingredientes)', x.beneficiado)}
+      ${i ? '<button type="button" class="btn" id="fDetalhes" style="width:100%;margin:6px 0">📈 Fornecedores, confiança, receita e histórico de compras</button>' : ''}
       <p id="fMsg"></p><div class="bar"><button class="btn" id="fCancela" style="flex:1">Cancelar</button><button class="btn prim" id="fSalva" style="flex:2">Salvar</button></div>`;
     $('#fForn', dlg).value = x.fornecedor_id ?? '';
     const fechaNovoForn = () => { $('#fNovoForn', dlg).hidden = true; $('#fForn', dlg).value = x.fornecedor_id ?? ''; };
@@ -109,6 +110,7 @@ window.Ingredientes = (() => {
       } catch (e) { $('#fnMsg', dlg).innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
     };
     $('#fCancela', dlg).onclick = () => dlg.close();
+    if (i) $('#fDetalhes', dlg).onclick = () => { const depois = aposSalvar; dlg.close(); window.Insumo?.abrir(i.id, depois ?? carregar); };
     $('#fSalva', dlg).onclick = async () => {
       const corpo = { nome: $('#fNome', dlg).value, grupo: $('#fGrupo', dlg).value, unidade_consumo: $('#fUn', dlg).value, embalagem: $('#fEmb', dlg)?.value, conteudo: $('#fCont', dlg).value,
         estoque_minimo: $('#fMin', dlg).value, custo: $('#fCusto', dlg).value, fornecedor_id: $('#fForn', dlg).value === '__novo' ? '' : $('#fForn', dlg).value, controla_estoque: $('#fEst', dlg).checked, controla_cmv: $('#fCmv', dlg).checked, beneficiado: $('#fBen', dlg).checked };
